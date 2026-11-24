@@ -71,6 +71,15 @@ $usuario=$_SESSION['usuario'];
         <div id="datosSesion" data-id-empleado="<?php echo htmlspecialchars((string)($_SESSION['id_empleado'] ?? $_SESSION['id_usuario'] ?? '')); ?>"></div>
         <legend>Datos de la cita</legend>
 
+        <input type="hidden" name="metodo_pago" id="hMetodoPago">
+        <input type="hidden" name="monto_recibido" id="hMontoRecibido">
+        <input type="hidden" name="referencia" id="hReferencia">
+        <input type="hidden" name="numero_tarjeta" id="hNumeroTarjeta">
+        <input type="hidden" name="vencimiento" id="hVencimiento">
+        <input type="hidden" name="cvv" id="hCvv">
+
+
+
         <div class="grid-formulario">
           <div>
             <label class="label-campo" for="claveCliente">Clave del cliente *:</label>

@@ -555,37 +555,48 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // mandar datos 
 
-            const datosPago = new FormData();
-            datosPago.append('id_cliente', idCliente);
-            datosPago.append('id_empleado', idEmpleado);
-            datosPago.append('metodo_pago', metodoSeleccionado ?? '');
-            datosPago.append('total', total);
-            datosPago.append('monto_recibido', MontoResivido);
-            datosPago.append('iva', iva);
-            datosPago.append('referencia', referencia);
+            const form = document.getElementById('formCita');
 
-
-            try
-            {
-                const respuesta = await fetch('../controllers/abonoCitas.php', {
-                    method: 'POST',
-                    body: datosPago
-                });
-
-                const data = await respuesta.json();
-                console.log("respuerst:", data);
-
-                if (data.ok) {
-                    modalPagarVenta.close();
-                } else {
-                    alert(data.mensaje || "No se pudo registrar el anticipo.");
-                }
+            if (!form.checkValidity()) {
+                modalPagarVenta.close();
+                form.reportValidity();
+                return;
             }
-            catch (error)
-            {
-                console.log("hubo un error" + error);
-                alert("Hubo un error.")
-            }
+
+            document.getElementById('hMetodoPago').value = metodoSeleccionado ?? '';
+            document.getElementById('hMontoRecibido').value = MontoResivido;
+            document.getElementById('hReferencia').value = referencia;
+            document.getElementById('hNumeroTarjeta').value = numTarjeta;
+            document.getElementById('hVencimiento').value = document.getElementById('vencimientoTarjeta')?.value || '';
+            document.getElementById('hCvv').value = document.getElementById('cvvTarjeta')?.value || '';
+
+            btnConfirmar.disabled = true;
+            modalPagarVenta.close();
+            form.submit();
+            
+
+
+            // try
+            // {
+            //     const respuesta = await fetch('../controllers/abonoCitas.php', {
+            //         method: 'POST',
+            //         body: datosPago
+            //     });
+
+            //     const data = await respuesta.json();
+            //     console.log("respuerst:", data);
+
+            //     if (data.ok) {
+            //         modalPagarVenta.close();
+            //     } else {
+            //         alert(data.mensaje || "No se pudo registrar el anticipo.");
+            //     }
+            // }
+            // catch (error)
+            // {
+            //     console.log("hubo un error" + error);
+            //     alert("Hubo un error.")
+            // }
         })
 
     // mostrar el cambio devuelro de el pago
