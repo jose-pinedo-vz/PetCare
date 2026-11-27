@@ -569,6 +569,7 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById('hNumeroTarjeta').value = numTarjeta;
             document.getElementById('hVencimiento').value = document.getElementById('vencimientoTarjeta')?.value || '';
             document.getElementById('hCvv').value = document.getElementById('cvvTarjeta')?.value || '';
+            document.getElementById('hTitular').value = titular;
 
             btnConfirmar.disabled = true;
             modalPagarVenta.close();
@@ -619,14 +620,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const respuestaServicio = await datosServicio(idServicio);
-        const precio = Number(respuestaServicio?.precio ?? respuestaServicio);
+        const precio = Number(respuestaServicio?.precio ?? respuestaServicio) * 0.10;
 
         // precio ottal iva izqu
-        totalIva = precio * 1.16; 
-        var iva = precio * 0.16;
+        //totalIva = precio * 1.16; 
+
+        const subtotal = precio / 1.16;
+        var iva = precio - subtotal;
+        totalIva = precio;          
+
         const totalesPago = modalPagarVenta.querySelectorAll('.pago-totales strong');
         if (totalesPago.length >= 3) {
-            totalesPago[0].textContent = '$' + precio.toFixed(2); // subotoal 1
+            //totalesPago[0].textContent = '$' + precio.toFixed(2); // subotoal 1
+            totalesPago[0].textContent = '$' + (precio / 1.16).toFixed(2); 
             totalesPago[1].textContent = '$' + iva.toFixed(2);
             totalesPago[2].textContent = '$' + totalIva.toFixed(2);
         }

@@ -24,7 +24,7 @@ $usuario=$_SESSION['usuario'];
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Agendar cita</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
-  <script src="js/agendarCitas.js?v=4"></script>
+  <script src="js/agendarCitas.js?v=5"></script>
 </head>
 
 
@@ -66,20 +66,24 @@ $usuario=$_SESSION['usuario'];
 
 
     <!-- <form id="formCita" action="../controllers/citas.php" method="POST"> -->
-    <form action="../controllers/citas.php?accion=agendar_cita" method="POST">
+    <!-- <form action="../controllers/citas.php?accion=agendar_cita" method="POST"> -->
+    <form id="formCita" action="../controllers/citas.php?accion=agendar_cita" method="POST">
       <fieldset>
         <div id="datosSesion" data-id-empleado="<?php echo htmlspecialchars((string)($_SESSION['id_empleado'] ?? $_SESSION['id_usuario'] ?? '')); ?>"></div>
         <legend>Datos de la cita</legend>
 
+          <!-- datos inviciles -->
         <input type="hidden" name="metodo_pago" id="hMetodoPago">
         <input type="hidden" name="monto_recibido" id="hMontoRecibido">
         <input type="hidden" name="referencia" id="hReferencia">
         <input type="hidden" name="numero_tarjeta" id="hNumeroTarjeta">
         <input type="hidden" name="vencimiento" id="hVencimiento">
         <input type="hidden" name="cvv" id="hCvv">
+        <input type="hidden" name="titular" id="hTitular">
 
 
 
+        <!-- demas codigo -->
         <div class="grid-formulario">
           <div>
             <label class="label-campo" for="claveCliente">Clave del cliente *:</label>

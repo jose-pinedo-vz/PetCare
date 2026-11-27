@@ -5,6 +5,7 @@ declare(strict_types=1);
 date_default_timezone_set('America/Mexico_City');
 
 require_once __DIR__ . '/../models/citas.php';
+require_once __DIR__ . '/../models/PagosAdmin.php';
 // session_start();
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -55,6 +56,15 @@ function errorSession(string $error)
     $_SESSION['oldServicio'] = $_POST['servicio'] ?? '';
     $_SESSION['oldResponsable'] = $_POST['responsable'] ?? '';
 
+
+    // aqui se teiene que poner los datos del pago, ne caso de que alla algun error
+    $_SESSION['old_hMetodoPago'] = trim($_POST['hMetodoPago'] ?? '');
+    $_SESSION['old_hMontoRecibido'] = trim($_POST['hMontoRecibido'] ?? '');
+    $_SESSION['old_hReferencia'] = trim($_POST['hReferencia'] ?? '');
+    $_SESSION['old_hNumeroTarjeta'] = trim($_POST['hNumeroTarjeta'] ?? '');
+    $_SESSION['old_hVencimiento'] = trim($_POST['hVencimiento'] ?? '');
+    $_SESSION['old_hCvv'] = trim($_POST['hCvv'] ?? '');
+
     header("Location: ../views/agendarCita.php");
     exit();
 }
@@ -77,6 +87,46 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
     $responsable = trim($_POST['responsable'] ?? '');
     $horarioConsulta = trim($_POST['horarioConsulta'] ?? '');
     //$orararioConsulta = trim($_POST['horarioConsulta'] ?? $_POST['orararioConsulta'] ?? ''); 
+
+
+    // aqui hay que recojer los nuevos datos
+    // $hMetodoPago = trim($_POST['hMetodoPago'] ?? '');
+    // $hMontoRecibido = trim($_POST['hMontoRecibido'] ?? '');
+    // $hReferencia = trim($_POST['hReferencia'] ?? '');
+    // $hNumeroTarjeta = trim($_POST['hNumeroTarjeta'] ?? '');
+    // $hVencimiento = trim($_POST['hVencimiento'] ?? '');
+    // $hCvv = trim($_POST['hCvv'] ?? '');
+
+    $metodoPago    = trim($_POST['metodo_pago'] ?? '');
+    $referencia    = trim($_POST['referencia'] ?? '');
+    $numeroTarjeta = trim($_POST['numero_tarjeta'] ?? '');
+    $titular       = trim($_POST['titular'] ?? '');
+    $vencimiento   = trim($_POST['vencimiento'] ?? '');
+    $cvv           = trim($_POST['cvv'] ?? '');
+
+    // hay que validar datos nuevos
+
+    if ($metodoPago === '')
+    {
+        errorSession("Los datos de pago tienen que estar completos.");
+        exit(); 
+    }
+
+    if ($metodoPago === "Tarjeta")
+    {
+        if ($numeroTarjeta === '' || $vencimiento === "" || $cvv === '' || $titular === '')
+        {
+            errorSession("La tarjeta no existe y hoy un valor mal.");
+            exit(); 
+        }
+    }
+
+
+
+
+
+    
+
 
     // validar campos obligatorios
     if ($claveCliente === "" || $fecha === "" || $motivoConsulta === "" || $horarioConsulta === "")
@@ -153,16 +203,37 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
         exit();
     }
 
+
+
+    // transaccino completa
     try
     {
-        $seInserto = $consultasCitas->insertarCita((int)$claveCliente,(int)$mascota,(int)$servicio, (int) $responsable, "pendiente",(int) $duracion, $motivoConsulta, "sin atender", $fechaHoraFinal,  $motivoConsulta,(string) 0);
+        $consultasCitas->insertarCita((int)$claveCliente,(int)$mascota,(int)$servicio, (int)$responsable, "pendiente",(int)$duracion, $motivoConsulta, "sin atender", $fechaHoraFinal, $motivoConsulta,(string)0);
     }
     catch (Throwable $e)
     {
-        errorSession("Se encontro un error en la insercion de los datos, revise sus datos, intente de nuevo o consulte a un profecional.");
+        errorSession("Se encontró un error al guardar la cita, intente de nuevo.");
     }
 
-    //$_SESSION['exito'] = "Cita agendada correctamente para el cliente #$claveCliente.";
+    // cobrar el anticipo de la cita recién guardada
+    $db = ConexionDB::obtenerConexion();
+    $idCita = (int)$db->lastInsertId();
+
+    $precio = (float)ConexionesClientes::datosServicio((int)$servicio);
+    $anticipo = round($precio * 0.10, 2);
+
+    $tarjeta = [];
+    if ($metodoPago === 'Tarjeta') {
+        $tarjeta = ['numero' => $numeroTarjeta, 'titular' => $titular, 'vencimiento' => $vencimiento, 'cvv' => $cvv];
+    }
+
+    $res = PagosAdmin::registrarPagoServicio($db, 'cita', $idCita, $anticipo, $metodoPago, $tarjeta, $referencia, (int)($_SESSION['id_empleado'] ?? 0));
+
+    if (!$res['ok']) {
+        $db->prepare("DELETE FROM citas WHERE id_cita = ?")->execute([$idCita]);
+        errorSession($res['error']);
+    }
+
     header("Location: ../views/citas.php?exito=1");
     exit();
 
@@ -191,7 +262,7 @@ function horarios()
     $empleado = (int)($_GET['responsable'] ?? 0);
     $Horarios = [];
     $entradaMatutino = 9;
-    $salidaMatutino = 13; // aqui al mostrarse hasta la una como ultima hora, es a proposito, no hay error, la una es la utlima hora que se muestra, par que no reserves a las 2
+    $salidaMatutino = 14; // aqui al mostrarse hasta la una como ultima hora, es a proposito, no hay error, la una es la utlima hora que se muestra, par que no reserves a las 2
     $entradaVespertino = 16;
     $salidaVespertino = 18;
     $horasPorConsulta = 1;
@@ -207,7 +278,7 @@ function horarios()
     if ($Veterinarios)
     {
         $currentMatutino = DateTime::createFromFormat('H:i:s', '09:00:00');
-        $limiteMatutino = DateTime::createFromFormat('H:i:s', '13:00:00');
+        $limiteMatutino = DateTime::createFromFormat('H:i:s', '14:00:00');
         while ($currentMatutino < $limiteMatutino)
         {
             $fechaHoraActual = $fechaSeleccionada . " " . $currentMatutino->format('H:i:s');
