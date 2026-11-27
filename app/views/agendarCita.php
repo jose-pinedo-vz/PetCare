@@ -219,12 +219,13 @@ $usuario=$_SESSION['usuario'];
 
 
         </div>
-       <button type="button" class="btn btn-chico" id="btnAnticipo">Anticipo</button>
+       
       </fieldset>
 
       <div class="acciones-formulario">
         <a class="btn btn-secundario btn-chico" href="citas.php">Cancelar</a>
-        <button type="submit" class="btn btn-chico">Guardar cita</button>
+        <!-- <button type="submit" class="btn btn-chico">Guardar cita</button> -->
+        <button type="button" class="btn btn-chico" id="btnAnticipo">Agendar cita y anticipo</button>
         
       </div>
     </form>
