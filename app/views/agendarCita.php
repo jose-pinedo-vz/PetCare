@@ -138,7 +138,7 @@ $usuario=$_SESSION['usuario'];
 
           <div>
             <label class="label-campo" for="duracion">Duración estimada (minutos) *:</label>
-            <input type="number" class="campo" id="duracion" name="duracion" required min="1" max="480" placeholder="Ej. 60" readonly
+            <input type="number" class="campo" id="duracion" name="duracion" required min="1" max="480" placeholder="Eliga primero un servicio." readonly
               value="<?php echo htmlspecialchars((string)($_SESSION['oldDuracion'] ?? '')); unset($_SESSION['oldDuracion']); ?>">
           </div>
 
