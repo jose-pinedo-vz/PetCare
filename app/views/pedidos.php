@@ -74,12 +74,13 @@ try {
 						$idPedido = (int) $pedido['clave_compra'];
 						$estadoPedido = strtolower((string) $pedido['estado']);
 						$esPendiente = $estadoPedido === 'pendiente';
+						$esPagado = $estadoPedido === 'pagado';
 						$claseEstado = in_array($estadoPedido, ['entregado', 'pagado'], true)
 							? 'pagada'
 							: ($estadoPedido === 'cancelado' ? 'cancelada' : 'pendiente');
 						$textoEstado = $estadoPedido === 'entregado'
 							? 'Entregado'
-							: ($estadoPedido === 'pagado' ? 'Pagado' : ($estadoPedido === 'cancelado' ? 'Cancelado' : 'Pendiente'));
+							: ($esPagado ? 'Pagado' : ($estadoPedido === 'cancelado' ? 'Cancelado' : 'Pendiente'));
 						$mostrarTotal = in_array($estadoPedido, ['entregado', 'pagado'], true);
 						?>
 					<article class="pedido-tarjeta" data-pedido data-pedido-id="<?= $idPedido ?>" data-estado="<?= $escaparPedido($estadoPedido) ?>">
