@@ -407,6 +407,156 @@ class PagosAdmin
         return ['ok' => true];
     }
 
+    // Pedidos a proveedor ya recibidos (estado 'entregado') que faltan por pagar desde caja
+    public static function pedidosPorPagar(PDO $db): array
+    {
+        $filas = $db->query(
+            "SELECT o.clave_compra AS id, o.fecha_solicitud AS fecha,
+                    COALESCE(NULLIF(TRIM(p.nombre_comercial), ''), p.razon_social) AS proveedor,
+                    COALESCE(SUM(d.cantidad * COALESCE(d.precio_unitario, 0)), 0) AS total,
+                    COALESCE(SUM(d.cantidad), 0) AS piezas,
+                    GROUP_CONCAT(CONCAT(pr.nombre, ' x', d.cantidad) ORDER BY d.id_detalle SEPARATOR ', ') AS productos
+             FROM orden_compra o
+             INNER JOIN proveedores p ON p.id_proveedor = o.id_proveedor
+             LEFT JOIN detalle_orden_compra d ON d.clave_compra = o.clave_compra
+             LEFT JOIN productos pr ON pr.id_producto = d.id_producto
+             WHERE o.estado = 'entregado'
+             GROUP BY o.clave_compra, o.fecha_solicitud, proveedor
+             ORDER BY o.fecha_solicitud DESC, o.clave_compra DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($filas as &$f) {
+            $f['id'] = (int)$f['id'];
+            $f['total'] = round((float)$f['total'], 2);
+            $f['piezas'] = (int)$f['piezas'];
+        }
+        unset($f);
+        return $filas;
+    }
+
+    // Paga un pedido entregado con efectivo de la caja: valida fondos, registra el gasto,
+    // anota la entrada en el kardex y pasa el pedido a 'pagado'. Todo en una sola transaccion.
+    // El stock ya subio al recibir el pedido (lotes), por eso aqui no se crean lotes nuevos.
+    public static function pagarPedido(PDO $db, int $idPedido, int $empleado): array
+    {
+        if ($idPedido <= 0) {
+            return ['ok' => false, 'error' => 'Pedido no válido.'];
+        }
+        self::preparar($db);
+        $corte = CorteCaja::obtenerCorteAbierto($db, $empleado);
+        if (!$corte) {
+            return ['ok' => false, 'error' => 'Debes abrir caja para pagar pedidos.'];
+        }
+        $idCorte = (int)$corte['id'];
+
+        $db->beginTransaction();
+        try {
+            $st = $db->prepare(
+                "SELECT id FROM corte_de_caja
+                 WHERE id = :id AND empleado_apertura = :e AND tipo = 'diario' AND estado = 'abierto'
+                 FOR UPDATE"
+            );
+            $st->execute([':id' => $idCorte, ':e' => $empleado]);
+            if (!$st->fetchColumn()) {
+                throw new DomainException('El corte no está abierto o no te pertenece.');
+            }
+
+            $st = $db->prepare(
+                "SELECT o.estado, COALESCE(NULLIF(TRIM(p.nombre_comercial), ''), p.razon_social) AS proveedor
+                 FROM orden_compra o
+                 INNER JOIN proveedores p ON p.id_proveedor = o.id_proveedor
+                 WHERE o.clave_compra = :id FOR UPDATE"
+            );
+            $st->execute([':id' => $idPedido]);
+            $pedido = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$pedido) {
+                throw new DomainException('El pedido no existe.');
+            }
+            $estado = strtolower((string)$pedido['estado']);
+            if ($estado === 'pagado') {
+                throw new DomainException('Este pedido ya fue pagado.');
+            }
+            if ($estado !== 'entregado') {
+                throw new DomainException('Solo se pueden pagar pedidos entregados.');
+            }
+
+            $st = $db->prepare(
+                "SELECT d.id_producto, d.cantidad, d.precio_unitario, pr.nombre
+                 FROM detalle_orden_compra d
+                 INNER JOIN productos pr ON pr.id_producto = d.id_producto
+                 WHERE d.clave_compra = :id ORDER BY d.id_detalle"
+            );
+            $st->execute([':id' => $idPedido]);
+            $detalles = $st->fetchAll(PDO::FETCH_ASSOC);
+            if (!$detalles) {
+                throw new DomainException('El pedido no tiene productos.');
+            }
+            $total = 0.0;
+            foreach ($detalles as $d) {
+                if ((int)$d['cantidad'] <= 0 || (float)$d['precio_unitario'] <= 0) {
+                    throw new DomainException('El producto ' . $d['nombre'] . ' no tiene cantidad o precio de compra válido.');
+                }
+                $total += (int)$d['cantidad'] * (float)$d['precio_unitario'];
+            }
+            $total = round($total, 2);
+            if ($total <= 0 || $total > 99999999.99) {
+                throw new DomainException('El total del pedido no es válido.');
+            }
+
+            $disponible = CorteCaja::efectivoDisponible($db, $idCorte);
+            if ($total > $disponible) {
+                $faltante = round($total - max($disponible, 0), 2);
+                throw new DomainException('No hay efectivo suficiente en caja. Disponible $' . number_format(max($disponible, 0), 2)
+                    . ', el pedido cuesta $' . number_format($total, 2) . '; faltan $' . number_format($faltante, 2) . '.');
+            }
+
+            $db->prepare(
+                "INSERT INTO movimientos_de_caja (corte, fecha, tipo, concepto, importe, empleado, empleado_beneficiario, observaciones)
+                 VALUES (:corte, NOW(), 'gasto', :concepto, :importe, :empleado, NULL, :obs)"
+            )->execute([
+                ':corte' => $idCorte,
+                ':concepto' => 'Pago de pedido ORD-' . $idPedido . ': ' . $pedido['proveedor'],
+                ':importe' => $total,
+                ':empleado' => $empleado,
+                ':obs' => 'Orden de compra ' . $idPedido,
+            ]);
+
+            $stStock = $db->prepare("SELECT COALESCE(SUM(cantidad), 0) FROM lote_productos WHERE id_producto = ?");
+            $stMov = $db->prepare(
+                "INSERT INTO movimientos_inventario
+                    (producto, fecha, tipo_movimiento, cantidad, existencia_anterior, existencia_posterior, motivo, empleado_responsable, numero_factura, observaciones)
+                 VALUES (?, CURDATE(), 'entrada', ?, ?, ?, 'Pedido pagado', ?, ?, ?)"
+            );
+            foreach ($detalles as $d) {
+                $stStock->execute([(int)$d['id_producto']]);
+                $stock = (int)$stStock->fetchColumn();
+                $stMov->execute([
+                    (int)$d['id_producto'], (int)$d['cantidad'], $stock, $stock, $empleado,
+                    'ORD-' . $idPedido, 'Entrada ya sumada al inventario al recibir el pedido',
+                ]);
+            }
+
+            $up = $db->prepare("UPDATE orden_compra SET estado = 'pagado', total_estimado = :t WHERE clave_compra = :id AND estado = 'entregado'");
+            $up->execute([':t' => $total, ':id' => $idPedido]);
+            if ($up->rowCount() !== 1) {
+                throw new DomainException('El pedido cambió mientras se pagaba. Recarga e inténtalo de nuevo.');
+            }
+
+            $db->commit();
+            return ['ok' => true, 'total' => $total, 'proveedor' => (string)$pedido['proveedor']];
+        } catch (DomainException $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            return ['ok' => false, 'error' => $e->getMessage()];
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('Pagar pedido: ' . $e->getMessage());
+            return ['ok' => false, 'error' => 'No se pudo registrar el pago del pedido.'];
+        }
+    }
+
     public static function abonarCaja(PDO $db, int $empleadoSesion, float $monto, string $concepto): array
     {
         $corte = CorteCaja::obtenerCorteAbierto($db, $empleadoSesion);

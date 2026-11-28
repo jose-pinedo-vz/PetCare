@@ -291,13 +291,13 @@
             document.getElementById('modal-pedido-total').textContent = formatoDinero(pedido.total_estimado);
             establecerVisibilidad(
                 document.getElementById('resumen-total-pedido'),
-                pedido.estado === 'entregado'
+                ['entregado', 'pagado'].includes(pedido.estado)
             );
             const estadoModal = document.getElementById('modal-pedido-estado');
             estadoModal.textContent = pedido.estado === 'entregado'
                 ? 'Entregado'
-                : pedido.estado === 'cancelado' ? 'Cancelado' : 'Pendiente';
-            estadoModal.className = `historial-estado ${pedido.estado === 'entregado' ? 'pagada' : pedido.estado === 'cancelado' ? 'cancelada' : 'pendiente'}`;
+                : pedido.estado === 'pagado' ? 'Pagado' : pedido.estado === 'cancelado' ? 'Cancelado' : 'Pendiente';
+            estadoModal.className = `historial-estado ${['entregado', 'pagado'].includes(pedido.estado) ? 'pagada' : pedido.estado === 'cancelado' ? 'cancelada' : 'pendiente'}`;
 
             const cuerpo = document.getElementById('modal-pedido-productos');
             cuerpo.replaceChildren(...pedido.productos.map((producto) => {
