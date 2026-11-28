@@ -14,13 +14,27 @@ $idServicio = (int)($_POST['servicio'] ?? 0);
 $idMascota = (int)($_POST['mascota'] ?? 0);
 $fecha = (string)($_POST['fecha'] ?? '');
 $hora = (string)($_POST['hora'] ?? '');
-$res = CitasCliente::agendar((int)$_SESSION['id_cliente'], $idMascota, $idServicio, $fecha, $hora, (string)($_POST['motivo'] ?? ''));
-if (!$res['ok']) {
-    $_SESSION['error_cita'] = $res['error'];
-    // El motivo no viaja en la URL (puede ser informacion de salud); se guarda en sesion
+$idEmpleado = (int)($_POST['id_empleado'] ?? 0);
+
+// Regresa al formulario con el error; el motivo no viaja en la URL (puede ser
+// informacion de salud), se guarda en sesion
+function errorSession(string $error, int $idServicio, int $idMascota, int $idEmpleado, string $fecha): void
+{
+    $_SESSION['error_cita'] = $error;
     $_SESSION['old'] = ['motivo' => (string)($_POST['motivo'] ?? '')];
-    header('Location: agendar_cita.php?' . http_build_query(['servicio' => $idServicio, 'mascota' => $idMascota, 'fecha' => $fecha]));
+    header('Location: agendar_cita.php?' . http_build_query([
+        'servicio' => $idServicio, 'mascota' => $idMascota, 'empleado' => $idEmpleado, 'fecha' => $fecha
+    ]));
     exit;
+}
+
+// El empleado debe existir, estar activo y poder dar ese servicio
+if (!CitasCliente::empleadoPuedeDarServicio($idServicio, $idEmpleado)) {
+    errorSession('Elige un empleado válido para este servicio.', $idServicio, $idMascota, 0, $fecha);
+}
+$res = CitasCliente::agendar((int)$_SESSION['id_cliente'], $idMascota, $idServicio, $fecha, $hora, (string)($_POST['motivo'] ?? ''), $idEmpleado);
+if (!$res['ok']) {
+    errorSession($res['error'], $idServicio, $idMascota, $idEmpleado, $fecha);
 }
 $cita = CitasCliente::obtener($res['id'], (int)$_SESSION['id_cliente']);
 $total = (float)$cita['precio'];
@@ -49,6 +63,9 @@ $total = (float)$cita['precio'];
 
                     <dt class="resumen-cita__dato">Mascota</dt>
                     <dd class="resumen-cita__valor"><?= htmlspecialchars($cita['mascota']) ?></dd>
+
+                    <dt class="resumen-cita__dato">Atiende</dt>
+                    <dd class="resumen-cita__valor"><?= htmlspecialchars((string)$cita['empleado']) ?></dd>
 
                     <dt class="resumen-cita__dato">Fecha y hora</dt>
                     <dd class="resumen-cita__valor"><?= htmlspecialchars(date('d/m/Y · H:i', strtotime($cita['fecha']))) ?></dd>

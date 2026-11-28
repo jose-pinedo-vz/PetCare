@@ -46,25 +46,104 @@ class CitasCliente
         return (int)$r->fetchColumn();
     }
 
-    public static function horasOcupadas(int $idServicio, string $fecha, int $excluirCita = 0): array
+    // Puesto que atiende cada categoria de servicio (misma regla que el panel del personal)
+    private static function puestoDeCategoria(string $categoria): string
+    {
+        if ($categoria === 'Estética') {
+            return 'Estilista';
+        }
+        if ($categoria === 'Salud') {
+            return 'Veterinario';
+        }
+        return '';
+    }
+
+    // Empleados activos que pueden dar el servicio: [['id_empleado' => , 'nombre' => ], ...]
+    public static function empleadosParaServicio(int $idServicio): array
+    {
+        $srv = $idServicio > 0 ? self::servicio($idServicio) : null;
+        if (!$srv) {
+            return [];
+        }
+        $puesto = self::puestoDeCategoria((string)$srv['categoria']);
+        if ($puesto === '') {
+            return [];
+        }
+        $db = ConexionDB::obtenerConexion();
+        // LIKE para incluir tambien "Veterinario/a"
+        $s = $db->prepare(
+            "SELECT id_empleado, CONCAT(nombre, ' ', apellido) AS nombre FROM empleados
+             WHERE puesto LIKE ? AND esta_activo + 0 = 1 ORDER BY nombre"
+        );
+        $s->execute([$puesto . '%']);
+        return $s->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // true si el empleado existe, esta activo y puede dar ese servicio
+    public static function empleadoPuedeDarServicio(int $idServicio, int $idEmpleado): bool
+    {
+        if ($idEmpleado <= 0) {
+            return false;
+        }
+        foreach (self::empleadosParaServicio($idServicio) as $e) {
+            if ((int)$e['id_empleado'] === $idEmpleado) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Horas de inicio (de HORAS) que se encimarian con otra cita del empleado ese dia,
+    // tomando en cuenta la duracion de la cita existente y la del servicio nuevo.
+    public static function horasOcupadas(int $idServicio, string $fecha, int $excluirCita = 0, int $idEmpleado = 0): array
     {
         $db = ConexionDB::obtenerConexion();
         $srv = self::servicio($idServicio);
         if (!$srv) {
             return [];
         }
-        $emp = self::empleadoDe($db, $srv);
+        if ($idEmpleado <= 0 && $excluirCita > 0) {
+            // reprogramar: el empleado es el de la cita
+            $q = $db->prepare("SELECT empleado FROM citas WHERE id_cita = ?");
+            $q->execute([$excluirCita]);
+            $idEmpleado = (int)$q->fetchColumn();
+        }
+        $emp = $idEmpleado > 0 ? $idEmpleado : self::empleadoDe($db, $srv);
         $s = $db->prepare(
-            "SELECT DATE_FORMAT(" . self::momento($db, 'c') . ", '%H:%i') FROM citas c
+            "SELECT DATE_FORMAT(" . self::momento($db, 'c') . ", '%H:%i') AS inicio, c.duracion_estimada FROM citas c
              WHERE c.empleado = ? AND DATE(c.fecha) = ? AND c.id_cita <> ?
                AND LOWER(c.estado_cita) NOT IN ('cancelada', 'cancelado')"
         );
         $s->execute([$emp, $fecha, $excluirCita]);
-        return $s->fetchAll(PDO::FETCH_COLUMN);
+        $citas = [];
+        foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $ini = self::aMinutos($r['inicio']);
+            $dur = (int)$r['duracion_estimada'] > 0 ? (int)$r['duracion_estimada'] : 60;
+            $citas[] = [$ini, $ini + $dur];
+        }
+        $durNueva = (int)$srv['duracion'] > 0 ? (int)$srv['duracion'] : 60;
+        $ocupadas = [];
+        foreach (self::HORAS as $h) {
+            $ini = self::aMinutos($h);
+            $fin = $ini + $durNueva;
+            foreach ($citas as [$ci, $cf]) {
+                if ($ini < $cf && $ci < $fin) { // los intervalos se encuentran
+                    $ocupadas[] = $h;
+                    break;
+                }
+            }
+        }
+        return $ocupadas;
+    }
+
+    private static function aMinutos(string $hhmm): int
+    {
+        [$h, $m] = array_map('intval', explode(':', substr($hhmm, 0, 5)));
+        return $h * 60 + $m;
     }
 
     // Valida fecha/hora: futura, dentro de horario y libre. Devuelve mensaje de error o ''
-    public static function validarHorario(int $idServicio, string $fecha, string $hora, int $excluirCita = 0): string
+    public static function validarHorario(int $idServicio, string $fecha, string $hora, int $excluirCita = 0, int $idEmpleado = 0): string
     {
         $d = DateTime::createFromFormat('Y-m-d', $fecha);
         if (!$d || $d->format('Y-m-d') !== $fecha) {
@@ -81,13 +160,13 @@ class CitasCliente
         if ($cuando > (new DateTime('now', $zona))->modify('+6 months')) {
             return 'Solo se agenda con máximo 6 meses de anticipación.';
         }
-        if (in_array($hora, self::horasOcupadas($idServicio, $fecha, $excluirCita), true)) {
-            return 'Esa hora ya fue tomada, elige otra.';
+        if (in_array($hora, self::horasOcupadas($idServicio, $fecha, $excluirCita, $idEmpleado), true)) {
+            return 'Ese empleado ya tiene una cita que se encima con ese horario, elige otra hora.';
         }
         return '';
     }
 
-    public static function agendar(int $idCliente, int $idMascota, int $idServicio, string $fecha, string $hora, string $motivo): array
+    public static function agendar(int $idCliente, int $idMascota, int $idServicio, string $fecha, string $hora, string $motivo, int $idEmpleado): array
     {
         try {
             $db = ConexionDB::obtenerConexion();
@@ -100,13 +179,16 @@ class CitasCliente
             if (!$m->fetchColumn()) {
                 return ['ok' => false, 'error' => 'La mascota no es tuya.'];
             }
-            $err = self::validarHorario($idServicio, $fecha, $hora);
+            if (!self::empleadoPuedeDarServicio($idServicio, $idEmpleado)) {
+                return ['ok' => false, 'error' => 'Elige un empleado válido para este servicio.'];
+            }
+            $err = self::validarHorario($idServicio, $fecha, $hora, 0, $idEmpleado);
             if ($err !== '') {
                 return ['ok' => false, 'error' => $err];
             }
             $motivo = mb_substr(trim($motivo), 0, 250);
             $datos = [
-                $idCliente, $idMascota, $idServicio, self::empleadoDe($db, $srv),
+                $idCliente, $idMascota, $idServicio, $idEmpleado,
                 (int)$srv['duracion'], $motivo
             ];
             if (self::conHora($db)) {
