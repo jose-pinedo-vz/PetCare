@@ -121,7 +121,8 @@
           </div>
 
         <div class="acciones-formulario">
-            <button type="button" class="btn-secundario">Regresar</button>
+            <!-- <button type="button" class="btn-secundario" href="citas.php">Regresar</button> -->
+            <button type="button" class="btn-secundario" onclick="window.location.href='citas.php'">Regresar</button>
             <button type="submit" class="btn">Continuar</button>
         </div>
 
