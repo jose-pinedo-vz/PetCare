@@ -69,6 +69,15 @@ if (!preg_match('/^[0-9]{10}$/', $emergencia_telefono)) {
     $errores[] = 'El teléfono de emergencia debe ser distinto a tu teléfono.';
 }
 
+// Dirección opcional
+if ($direccion !== '') {
+    if (mb_strlen($direccion) > 100) {
+        $errores[] = 'La dirección no puede tener más de 100 caracteres.';
+    } elseif (!preg_match('/^[\p{L}0-9\s.,#\-\/]+$/u', $direccion)) {
+        $errores[] = 'La dirección solo puede tener letras, números, espacios y . , # - /';
+    }
+}
+
 if ($emergencia_nombre === '') {
     $errores[] = 'El nombre de emergencia es obligatorio.';
 } elseif (mb_strlen($emergencia_nombre) > 100) {
