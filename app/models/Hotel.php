@@ -716,13 +716,14 @@ class Hotel
                         $mascota['raza'] ?? '',
                         $mascota['sexo'] ?? '',
                         $mascota['edad'] ?? null,
-                        $mascota['color'] ?? '',
+                        mb_substr(trim((string) ($mascota['color'] ?? '')) ?: 'Sin dato', 0, 20),
                         $mascota['peso'] ?? null,
                         trim((string) ($mascota['temperamento'] ?? '')) ?: 'Sin datos',
                         $mascota['fotografia'] ?? '',
                         'Abandonada en el hotel (reservacion ' . (int) $r['id_reservacion'] . ', mascota ' . $mascota['nombre'] . ')',
-                        $mascota['vacunas'] ?? '',
-                        $mascota['ultima_desparasitacion'] ?? '',
+                        (string) ($mascota['vacunas'] ?? ''),
+                        // desparasitacion es fecha obligatoria en animal_venta
+                        (strtotime((string) ($mascota['ultima_desparasitacion'] ?? '')) ? date('Y-m-d', strtotime((string) $mascota['ultima_desparasitacion'])) : date('Y-m-d')),
                         'Pasada a adopcion por abandono de ' . self::DIAS_ABANDONO . ' dias en el hotel',
                     ]);
                     $conexion->prepare("UPDATE mascotas SET esta_activo = 0 WHERE id_mascota = ?")
