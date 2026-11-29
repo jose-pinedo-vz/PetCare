@@ -83,11 +83,7 @@ $paginaActiva = '';
                             <label class="campo__etiqueta" for="telefono">Teléfono <span class="campo__obligatorio">*</span></label>
                             <input class="campo__entrada" type="tel" id="telefono" name="telefono" placeholder="10 dígitos" maxlength="10" pattern="[0-9]{10}" value="<?= $v('telefono') ?>" required>
                         </div>
-
-                        <div class="campo">
-                            <label class="campo__etiqueta" for="direccion">Dirección (opcional)</label>
-                            <input class="campo__entrada" type="text" id="direccion" name="direccion" maxlength="100" value="<?= $v('direccion') ?>">
-                        </div>
+                        <!-- La dirección se llena en Mi perfil -->
                     </div>
                 </fieldset>
 

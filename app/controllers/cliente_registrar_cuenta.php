@@ -8,7 +8,6 @@ $confirmar  = $_POST['confirmar_contrasena'] ?? '';
 $nombres  = trim($_POST['nombres'] ?? '');
 $apellidos  = trim($_POST['apellidos'] ?? '');
 $telefono  = trim($_POST['telefono'] ?? '');
-$direccion  = trim($_POST['direccion'] ?? '');
 $emergencia_nombre  = trim($_POST['emergencia_nombre'] ?? '');
 $emergencia_telefono  = trim($_POST['emergencia_telefono'] ?? '');
 
@@ -69,15 +68,6 @@ if (!preg_match('/^[0-9]{10}$/', $emergencia_telefono)) {
     $errores[] = 'El teléfono de emergencia debe ser distinto a tu teléfono.';
 }
 
-// Dirección opcional
-if ($direccion !== '') {
-    if (mb_strlen($direccion) > 100) {
-        $errores[] = 'La dirección no puede tener más de 100 caracteres.';
-    } elseif (!preg_match('/^[\p{L}0-9\s.,#\-\/]+$/u', $direccion)) {
-        $errores[] = 'La dirección solo puede tener letras, números, espacios y . , # - /';
-    }
-}
-
 if ($emergencia_nombre === '') {
     $errores[] = 'El nombre de emergencia es obligatorio.';
 } elseif (mb_strlen($emergencia_nombre) > 100) {
@@ -103,7 +93,6 @@ $resultado = Cliente::registrarCuenta([
     'apellido' => $apellidos,
     'telefono' => $telefono,
     'correo' => $correo,
-    'direccion' => $direccion,
     'contacto_emergencia' => $emergencia_nombre,
     'telefono_emergencia' => $emergencia_telefono,
     'contrasena' => password_hash($contrasena, PASSWORD_DEFAULT),
