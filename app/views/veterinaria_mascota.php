@@ -12,8 +12,10 @@ $detMascotas = $datos['detMascotas'];
 $detProp = $datos['detProp'];
 $edad = $datos['edad'];
 $vacunas_mascota = $datos['vacunas'] ?? [];
+$imagenes_mascota = $datos['imagenes'] ?? [];
 
-$urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#';
+/* $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#'; */
+$urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota : '#';
 $urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) : '#';
 
 /* $idConsulta    = 0; */
@@ -47,10 +49,83 @@ unset($_SESSION['error']);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Datos Mascota</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
-  <style>
+  <style> 
     .columna-lateral .barra-acciones {
-    margin-top: 16px;
+        margin-top: 16px;
+        flex-shrink: 0;
     }
+
+    .columna-principal {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .tarjeta .tabla-envoltura {
+        overflow-y: auto;
+    }
+
+    .tarjeta .tabla-envoltura thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+
+    @media (min-width: 769px) {
+        main {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        main .panel-inicio {
+            flex: 1;
+            min-height: 0;
+            align-items: stretch;
+        }
+
+        .columna-principal,
+        .columna-lateral {
+            min-height: 0;
+        }
+
+        .columna-principal .tarjeta {
+            flex: 0 0 auto;
+        }
+
+        .columna-lateral {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: 100%;
+        }
+
+        .columna-lateral .tarjeta {
+            flex: 0 0 auto;
+        }
+
+        .columna-lateral .tarjeta:last-child {
+            flex: 0 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .columna-lateral .tarjeta:last-child .tabla-envoltura {
+            flex: 0 1 auto;
+            min-height: 0;
+            max-height: none;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .tarjeta .tabla-envoltura {
+            max-height: 360px;
+        }
+    }
+
   </style>
 </head>
 
@@ -104,6 +179,48 @@ unset($_SESSION['error']);
                 <p><strong>Nombre:</strong> <?php echo muestra($detProp, 'nombre') ?></p>
                 <p><strong>Telefono:</strong> <?php echo muestra($detProp, 'telefono') ?></p>
                 <p><strong>Correo:</strong> <?php echo muestra($detProp, 'correo') ?></p>
+            </div>
+          </div>
+
+          <div class="tarjeta">
+            <h2>Historial de imágenes</h2>
+            <div class="tabla-envoltura">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Imagen</th>
+                    <th>Consulta</th>
+                    <th>Fecha</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php if (empty($imagenes_mascota)): ?>
+                    <tr>
+                      <td colspan="3">
+                        <?php echo $idMascota > 0 ? 'Esta mascota no tiene imágenes registradas' : 'Primero seleccione una mascota' ?>
+                      </td>
+                    </tr>
+                  <?php endif; ?>
+                  <?php foreach ($imagenes_mascota as $img): ?>
+                    <?php
+                      $rutaImg = '../../' . (string)$img['ruta'];
+                      $tituloImg = $img['motivo_de_consulta'] ?: ('Consulta #' . (int)$img['id_consulta']);
+                    ?>
+                    <tr>
+                      <td>
+                        <img src="<?php echo htmlspecialchars($rutaImg) ?>"
+                             alt="Imagen médica"
+                             class="foto-miniatura"
+                             title="Click para ampliar imagen"
+                             data-full="<?php echo htmlspecialchars($rutaImg) ?>"
+                             data-title="<?php echo htmlspecialchars($tituloImg) ?>">
+                      </td>
+                      <td><?php echo htmlspecialchars($tituloImg) ?></td>
+                      <td><?php echo !empty($img['fecha_subida']) ? htmlspecialchars(formatearFechaEsp((string)$img['fecha_subida'])) : 'Sin fecha' ?></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -165,5 +282,6 @@ unset($_SESSION['error']);
       </div>
     </main>
   </div>
+  <script src="js/visor_imagen.js"></script>
 </body>
 </html>

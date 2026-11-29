@@ -1,4 +1,6 @@
 <?php
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
 require_once __DIR__ . '/../controllers/veterinaria.php';
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -92,13 +94,19 @@ $citas = extraerCitasHoy();
             <div class="lista-accesos">
               <a class="btn" href="agendarCita.php">Nueva consulta</a>
               <a class="btn" href="citas.php">Revisar mis consultas</a>
-              <a class="btn" href="citas.php" id="accesoVeterinario">Acceder como otro veterinario</a> <!--Aqui mandara al historial de vacunas o al historial de citas, pero ese modulo debe de pedir un veterinario responsable-->
-              <div id="formularioAcceso" style="display: none;">
-                <input type="text" id="codigoAcceso" placeholder="Introduce el codigo de acecso">
-                <button type="button" class="btn" id="confirmarAcceso">Acceder</button>
-              </div>
-              <button type="button" class="btn" id="generarCodigo">Compartir acceso temporal</button> <!-- Al darle clic en este boton debe de aparecer en el text de abajo el codigo, si crees que es mejor por gmail me avisas para quitar el text y poner una mini interfaz para que le diga a que correo -->
-              <input type="text" id="codigo" readonly>
+
+              <button type="button" class="btn" onclick="abrirAcceso()">Acceder como otro veterinario</button>
+
+              <form method="POST" action="../controllers/veterinaria_acceso.php">
+                <input type="hidden" name="accion" value="generarCodigo">
+                <button type="submit" class="btn">Compartir acceso temporal</button>
+              </form>
+
+              <input type="text" class="campo" id="codigo"
+                  value="<?= htmlspecialchars($_SESSION['codigo_generado'] ?? '') ?>"
+                  placeholder="Código de acceso" readonly>
+
+              <?php unset($_SESSION['codigo_generado']); ?>
             </div>
           </div>
         </div>
@@ -106,31 +114,51 @@ $citas = extraerCitasHoy();
     </main>
   </div>
 
+  <dialog id="modalAcceso" class="inventario-dialog">
+    <h2>Acceder como otro veterinario</h2>
+    <form method="POST" action="../controllers/veterinaria_acceso.php">
+      <input type="hidden" name="accion" value="validarCodigo">
+          <?php if (!empty($_SESSION['error_acceso'])): ?>
+            <div class="msg-error">
+              <?= htmlspecialchars($_SESSION['error_acceso']) ?>
+            </div>
+          <?php endif; ?>
+
+          <label class="label-campo">Código de acceso:</label>
+          <input type="text" class="campo" name="codigo" placeholder="Introduce el código" maxlength="8" minlength="8" pattern="[0-9]{8}" inputmode="numeric" required>
+          <?php if (!empty($_SESSION['error_generar'])): ?>
+              <div class="msg-error">
+                  <?= htmlspecialchars($_SESSION['error_generar']) ?>
+              </div>
+            <?php unset($_SESSION['error_generar']); ?>
+          <?php endif; ?>
+          <div class="inventario-dialog-acciones">
+              <button type="button" class="btn-secundario" onclick="cerrarAcceso()">Cancelar</button>
+              <button type="submit" class="btn">Acceder</button>
+          </div>
+    </form>        
+  </dialog>
+
 </body>
 </html>
 
 <!-- Esto no lo hice yo si quieres cambialo, solo queria que quedara el ejemplo de como seria mas o menos -->
 <script>
-    // Mostrar u ocultar el formulario
-    document.getElementById("accederVeterinario").addEventListener("click", function() {
-        const formulario = document.getElementById("formularioAcceso");
 
-        if (formulario.style.display === "none") {
-            formulario.style.display = "block";
-        } else {
-            formulario.style.display = "none";
-        }
-    });
+function abrirAcceso() {
+    document.getElementById('modalAcceso').showModal();
+}
 
-    // Acceder con código
-    document.getElementById("confirmarAcceso").addEventListener("click", function() {
-        const codigo = document.getElementById("codigoAcceso").value.trim();
+function cerrarAcceso() {
+    document.getElementById('modalAcceso').close();
+}
 
-        if (codigo === "") {
-            alert("Introduce un código de acceso");
-            return;
-        }
+<?php if (!empty($_SESSION['error_acceso'])): ?>
 
-        window.location.href = "accesoVeterinario.php?codigo=" + encodeURIComponent(codigo);
-    });
+    abrirAcceso();
+
+    <?php unset($_SESSION['error_acceso']); ?>
+
+<?php endif; ?>
+
 </script>
