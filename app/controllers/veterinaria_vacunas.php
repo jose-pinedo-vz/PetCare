@@ -17,8 +17,30 @@ function listado_Especies(): array {
     return Veterinaria::obtenerEspecies();
 }
 
+function veterinarioActual(): int {
+    $idUsuario = (int) ($_SESSION['id_usuario'] ?? 0);
+
+    return Veterinaria::obtenerIdVeterinario($idUsuario);
+}
+
 function listado_HistorialVacunas(): array {
-    return Veterinaria::historialVacunas();
+    $idVeterinario = veterinarioActual();
+
+    if ($idVeterinario <= 0) {
+        return [];
+    }
+
+    return Veterinaria::historialVacunas($idVeterinario);
+}
+
+function listado_HistorialDesparasitaciones(): array {
+    $idVeterinario = veterinarioActual();
+
+    if ($idVeterinario <= 0) {
+        return [];
+    }
+
+    return Veterinaria::historialDesparasitaciones($idVeterinario);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

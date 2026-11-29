@@ -172,28 +172,65 @@ function historialImagenesMascota(int $id_mascota): array {
     }
 }
 
-function historialVacunas(): array {
+function historialVacunas(int $idVeterinario): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
+
         $sql = "
-            SELECT m.id_mascota, m.nombre AS mascota, lv.nombre AS tipo_vacunas,
-                   v.fecha_aplicacion, v.lote, v.fecha_proxima
-            FROM vacunas v, mascotas m, lista_vacunas lv
-            WHERE v.id_mascota = m.id_mascota AND v.vacuna_puesta = lv.id AND m.esta_activo = 1
-            ORDER BY v.fecha_aplicacion IS NULL, v.fecha_aplicacion DESC, v.id_vacuna DESC
-            LIMIT 100
+            SELECT m.id_mascota,
+                   m.nombre AS mascota,
+                   lv.nombre AS tipo_vacunas,
+                   v.fecha_aplicacion,
+                   v.lote,
+                   v.fecha_proxima
+            FROM vacunas v
+            INNER JOIN mascotas m
+                ON v.id_mascota = m.id_mascota
+            INNER JOIN lista_vacunas lv
+                ON v.vacuna_puesta = lv.id
+            WHERE v.veterinario = ?
+            ORDER BY v.fecha_aplicacion DESC
         ";
 
-        $resultado = $conexion -> query($sql);
+        $consulta = $conexion->prepare($sql);
+        $consulta->execute([$idVeterinario]);
 
-        if (!$resultado) {
-            return [];
-        }
-
-        return $resultado -> fetchAll(PDO::FETCH_ASSOC);
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
 
     } catch (Exception $error) {
-        error_log("Error al obtener el historial de vacunas " . $error -> getMessage());
+        error_log($error->getMessage());
+        return [];
+    }
+}
+
+function historialDesparasitaciones(int $idVeterinario): array {
+    try {
+        $conexion = ConexionDB::obtenerConexion();
+
+        $sql = "
+            SELECT m.id_mascota,
+                   m.nombre AS mascota,
+                   c.fecha,
+                   d.tipo,
+                   d.producto_utilizado,
+                   d.dosis,
+                   d.proxima_aplicacion
+            FROM servicio_desparasitacion d
+            INNER JOIN citas c
+                ON d.id_cita = c.id_cita
+            INNER JOIN mascotas m
+                ON c.mascota = m.id_mascota
+            WHERE d.veterinario = ?
+            ORDER BY c.fecha DESC
+        ";
+
+        $consulta = $conexion->prepare($sql);
+        $consulta->execute([$idVeterinario]);
+
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
+
+    } catch (Exception $error) {
+        error_log($error->getMessage());
         return [];
     }
 }
@@ -291,6 +328,128 @@ function eliminarVacuna(int $id): bool {
     }
 }
 
+function obtenerIdVeterinario(int $idUsuario): int {
+        $conexion = ConexionDB::obtenerConexion();
+
+        $sql = "
+            SELECT u.empleado_asociado
+            FROM usuarios u
+            INNER JOIN empleados e
+                ON u.empleado_asociado = e.id_empleado
+            WHERE u.id_usuario = ?
+            AND u.rol = 'Veterinario'
+            AND u.estado = 'Activo'
+            AND e.esta_activo = 1
+        ";
+
+        $consulta = $conexion->prepare($sql);
+        $consulta->execute([$idUsuario]);
+
+        return (int) $consulta->fetchColumn();
+    }
+
+//Genera el codigo
+function generarCodigoVeterinario(int $idVeterinario): string {
+    $conexion = ConexionDB::obtenerConexion();
+
+    $codigo = (string) random_int(10000000, 99999999);
+
+    $sql = "
+        INSERT INTO acceso_veterinario
+        (veterinario, codigo, fecha_expiracion)
+        VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))
+    ";
+
+    $consulta = $conexion->prepare($sql);
+    $consulta->execute([$idVeterinario, $codigo]);
+
+    return $codigo;
+}
+
+//Validacion para que no se use un codigo ya usado por otro y lo asigna a un veterinario
+
+function validarCodigoVeterinario(string $codigo, int $idVeterinario): ?int {
+
+    $conexion = ConexionDB::obtenerConexion();
+
+    try {
+        $conexion->beginTransaction();
+
+        $sql = "
+            SELECT id, veterinario, utilizado_por
+            FROM acceso_veterinario
+            WHERE codigo = ?
+            AND fecha_expiracion > NOW()
+            AND veterinario != ?
+            AND (
+                utilizado_por IS NULL
+                OR utilizado_por = ?
+            )
+            FOR UPDATE
+        ";
+
+        $consulta = $conexion->prepare($sql);
+
+        $consulta->execute([$codigo,$idVeterinario,$idVeterinario]);
+
+        $resultado = $consulta->fetch(PDO::FETCH_ASSOC);
+
+        if (!$resultado) {$conexion->rollBack();return null;}
+
+        $sql = "
+            UPDATE acceso_veterinario
+            SET utilizado_por = ?
+            WHERE id = ?
+        ";
+
+        $consulta = $conexion->prepare($sql);
+
+        $consulta->execute([$idVeterinario,$resultado['id']]);
+
+        $conexion->commit();
+
+        return (int) $resultado['id'];
+
+    } catch (Throwable $error) {
+        if ($conexion->inTransaction()) {
+            $conexion->rollBack();}
+        throw $error;
+    }
+}
+
+//Impide que se usen codigos ya expirados
+function obtenerAccesoVeterinario(int $idAcceso, int $idVeterinario): ?array {
+    $conexion = ConexionDB::obtenerConexion();
+
+    $sql = "
+        SELECT a.veterinario,
+               a.fecha_expiracion,
+               CONCAT(e.nombre, ' ', e.apellido) AS nombre
+        FROM acceso_veterinario a
+        INNER JOIN empleados e
+            ON a.veterinario = e.id_empleado
+        WHERE a.id = ?
+        AND a.utilizado_por = ?
+        AND a.fecha_expiracion > NOW()
+        AND e.esta_activo = 1
+        AND EXISTS (
+            SELECT 1 FROM usuarios u
+            WHERE u.empleado_asociado = e.id_empleado
+            AND u.rol = 'veterinario'
+            AND u.estado = 'Activo'
+        )
+    ";
+
+    $consulta = $conexion->prepare($sql);
+
+    $consulta->execute([$idAcceso,$idVeterinario]);
+
+    $resultado = $consulta->fetch(PDO::FETCH_ASSOC);
+
+    return $resultado ?: null;
+}
+
+
 class Veterinaria {
 
     public static function listaMascotas(): array {
@@ -322,8 +481,8 @@ class Veterinaria {
         return historialImagenesMascota($id_mascota);
     }
 
-    public static function historialVacunas(): array {
-        return historialVacunas();
+    public static function historialVacunas(int $idVeterinario): array {
+        return historialVacunas($idVeterinario);
     }
 
     public static function estaRepetida(string $nombre, int $especie, ?int $id = null): bool {
@@ -345,5 +504,26 @@ class Veterinaria {
     public static function eliminarVacuna(int $id): bool {
         return eliminarVacuna($id);
     }
+
+    public static function obtenerIdVeterinario(int $idUsuario): int {
+        return obtenerIdVeterinario($idUsuario);
+    }
+
+    public static function historialDesparasitaciones(int $idVeterinario): array {
+        return historialDesparasitaciones($idVeterinario);
+    }
+
+    public static function generarCodigoVeterinario(int $id): string {
+        return generarCodigoVeterinario($id);
+    }
+
+    public static function validarCodigoVeterinario(string $codigo,int $id): ?int {
+        return validarCodigoVeterinario($codigo, $id);
+    }
+
+    public static function obtenerAccesoVeterinario(int $idAcceso,int $id): ?array {
+        return obtenerAccesoVeterinario($idAcceso, $id);
+    }
 }
+
 ?>

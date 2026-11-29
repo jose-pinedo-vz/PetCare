@@ -2,15 +2,9 @@
 require_once __DIR__ . '/../controllers/veterinaria_vacunas.php';
 
 $lista_vacunas=listado_Vacunas()['listaVacunas'];
-
-/* $vacunas = $vacunas ?? []; */
 $vacunas = listado_HistorialVacunas();
-$lista_vacunas = $lista_vacunas ?? [];
 $especies = listado_Especies();
-
-$desparasitaciones = $desparasitaciones ?? [];
-$catalogoVacunas = $catalogoVacunas ?? [];
-
+$desparasitaciones = listado_HistorialDesparasitaciones();
 
 $modalError = $_SESSION['modalError'] ?? '';
 $mensajeError = $_SESSION['error'] ?? '';
@@ -203,17 +197,23 @@ if ($modalError === 'eliminar') {
                         <th>Dosis</th>
                       </tr>
                     </thead>
-                    <tbody id="tablaDespara">
-                      <?php foreach ($desparasitaciones as $d): ?>
-                        <tr>
-                          <td><?= htmlspecialchars($d['fecha']) ?></td> <!--La fecha de aqui saldra de la tabla citas-->
-                          <td><?= htmlspecialchars($d['tipo']) ?></td>
-                          <td><?= htmlspecialchars($d['producto_utilizado']) ?></td>
-                          <td><?= htmlspecialchars($d['dosis']) ?></td>
-                          <td> <a class="btn" href="datosMascota.php?id_mascota=<?= urlencode((string)$m['id_mascota']) ?>"> Ver datos</a></td>
-                        </tr>
-                      <?php endforeach; ?>
-                    </tbody>
+                      <tbody id="tablaDespara">
+                        <?php foreach ($desparasitaciones as $d): ?>
+                          <tr>
+                            <td><?= htmlspecialchars($d['mascota']) ?></td>
+                            <td><?= htmlspecialchars($d['fecha']) ?></td>
+                            <td><?= htmlspecialchars($d['tipo']) ?></td>
+                            <td><?= htmlspecialchars((string)$d['producto_utilizado']) ?></td>
+                            <td><?= htmlspecialchars((string)$d['dosis']) ?></td>
+                          </tr>
+                        <?php endforeach; ?>
+                          
+                        <?php if (empty($desparasitaciones)): ?>
+                          <tr>
+                            <td colspan="5" style="text-align: center;">No hay desparasitaciones registradas</td>
+                          </tr>
+                        <?php endif; ?>
+                      </tbody>
                   </table>
                 </div>
             </div>
