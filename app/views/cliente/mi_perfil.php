@@ -183,6 +183,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
                             <label class="campo__etiqueta" for="sexo">Sexo</label>
                             <?php $sexoActual = $old['sexo'] ?? $cliente['sexo'] ?? ''; ?>
                             <select class="campo__entrada" id="sexo" name="sexo">
+                                <option value="">Prefiero no decirlo</option>
                                 <?php foreach (['Femenino', 'Masculino', 'Otro'] as $opcion): ?>
                                     <option value="<?= $opcion ?>" <?= $sexoActual === $opcion ? 'selected' : '' ?>><?= $opcion ?></option>
                                 <?php endforeach; ?>
