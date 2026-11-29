@@ -55,6 +55,11 @@ if (!is_numeric($peso) || round((float) $peso, 2) < 0.01 || (float) $peso > 100)
     $peso = round((float) $peso, 2);
 }
 
+// Tamaño de la lista
+if (!in_array($tamanio, ['Pequeño', 'Mediano', 'Grande', 'Gigante'], true)) {
+    $errores[] = 'Elige un tamaño de la lista.';
+}
+
 // fecha de nacimiento: obligatoria, no futura y maximo 40 años
 $fechaNac = DateTime::createFromFormat('!Y-m-d', $edad);
 if ($edad === '') {
