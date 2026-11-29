@@ -14,7 +14,7 @@ class VentaMascotas
 {
     // Roles que pueden vender o dar en adopcion
     const ROLES = ['admin', 'gerente', 'vendedor'];
-    const TAMANIOS = ['Pequeño', 'Mediano', 'Grande'];
+    const TAMANIOS = ['Pequeño', 'Mediano', 'Grande', 'Gigante'];
 
     // Misma regla que usa Adopcion y venta: estado Adopcion o precio 0 es adopcion
     public static function esAdopcion(array $a): bool

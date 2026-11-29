@@ -654,6 +654,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 <option value="Pequeño">Pequeño</option>
                 <option value="Mediano">Mediano</option>
                 <option value="Grande">Grande</option>
+                <option value="Gigante">Gigante</option>
             </select>
             <div id="cobroMascota">
                 <label class="label-campo" for="metodoPagoMascota">Forma de pago *</label>
