@@ -71,10 +71,10 @@ $total = (float)$cita['precio'];
                     <dd class="resumen-cita__valor"><?= htmlspecialchars(date('d/m/Y · H:i', strtotime($cita['fecha']))) ?></dd>
 
                     <dt class="resumen-cita__dato">Estado</dt>
-                    <dd class="resumen-cita__valor">Pendiente de anticipo</dd>
+                    <dd class="resumen-cita__valor">Pendiente de anticipo (obligatorio para confirmar)</dd>
                 </dl>
                 <p class="resumen-cita__total"><span>Total</span> <span>$<?= number_format($total, 2) ?></span></p>
-                <p class="tarjeta__subtitulo">Anticipo: $<?= number_format(CitasCliente::anticipo($total), 2) ?></p>
+                <p class="tarjeta__subtitulo">Anticipo obligatorio (10%): $<?= number_format(CitasCliente::anticipo($total), 2) ?></p>
             </div>
 
             <div class="grupo-botones">

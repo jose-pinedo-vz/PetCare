@@ -25,7 +25,8 @@ class CitasCliente
 
     public static function anticipo(float $total): float
     {
-        return round($total / 3, 2);
+        // Anticipo obligatorio del 10%
+        return round($total * 0.10, 2);
     }
 
     public static function servicio(int $id): ?array
