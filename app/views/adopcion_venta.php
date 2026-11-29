@@ -151,7 +151,7 @@ $animales = listar_adopciones_ventas();
                 <div class="tabla-envoltura">
                     <table id="registrosAdopcionVenta" border="1">
                         <thead>
-                            <tr data-registro>
+                            <tr>
                                 <th>ID</th>
                                 <th>Especie</th>
                                 <th>Raza</th>
@@ -175,7 +175,7 @@ $animales = listar_adopciones_ventas();
                         <tbody>
                             <?php if (!empty($animales)): ?>
                                 <?php foreach ($animales as $animal): ?>
-                                    <tr>
+                                    <tr data-registro>
                                         <td><?= htmlspecialchars((string)$animal['id_animal']) ?></td>
                                         <td><?= htmlspecialchars((string)($animal['especie'] ?? '-')) ?></td>
                                         <td><?= htmlspecialchars((string)($animal['raza'] ?? '-')) ?></td>
@@ -221,8 +221,8 @@ $animales = listar_adopciones_ventas();
                                         <td><?= htmlspecialchars((string)$animal['procedencia']) ?></td>
                                         <td><?= htmlspecialchars((string)$animal['fecha_de_ingreso']) ?></td>
                                         <td><?= ($animal['costo_de_adquisicion'] !== null && $animal['costo_de_adquisicion'] !== '') ? '$' . number_format((float)$animal['costo_de_adquisicion'], 2) : '-' ?></td>
-                                        <td><?= ($animal['precio_de_venta'] > 0) ? '$' . number_format((float)$animal['precio_de_venta'], 2) : 'No aplica (adopción)' ?></td>
-                                        <td><?= htmlspecialchars((string)($animal['estado'] ?? 'Disponible')) ?></td>
+                                        <td><?= ($animal['estado'] !== 'Adopcion' && $animal['estado'] !== 'Adopción' && $animal['precio_de_venta'] > 0) ? '$' . number_format((float)$animal['precio_de_venta'], 2) : 'No aplica (adopción)' ?></td>
+                                        <td><?= htmlspecialchars(($animal['estado'] ?? 'Disponible') === 'Adopcion' ? 'Adopción' : (string)($animal['estado'] ?? 'Disponible')) ?></td>
                                         <td><?= htmlspecialchars((string)$animal['vacunas']) ?></td>
                                         <td><?= htmlspecialchars(substr((string)$animal['desparasitacion'], 0, 10)) ?></td>
                                         <td><?= htmlspecialchars((string)$animal['observaciones']) ?></td>
