@@ -224,12 +224,12 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="numero_exterior">Número exterior</label>
-                            <input class="campo__entrada" type="text" id="numero_exterior" name="numero_exterior" maxlength="15" pattern="[A-Za-z0-9.\-\/ ]+" title="Números, letras, guiones y diagonal" placeholder="Ej. 123" value="<?= valorPerfil($old, $cliente, 'numero_exterior') ?>">
+                            <input class="campo__entrada" type="text" id="numero_exterior" name="numero_exterior" maxlength="15" pattern="[A-Za-z0-9.\-\/ ]*[0-9][A-Za-z0-9.\-\/ ]*|[Ss][\/.]?[Nn][.]?" title="Debe llevar números (ej. 123 o 12-A) o S/N si no tiene" placeholder="Ej. 123" value="<?= valorPerfil($old, $cliente, 'numero_exterior') ?>">
                         </div>
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="numero_interior">Número interior</label>
-                            <input class="campo__entrada" type="text" id="numero_interior" name="numero_interior" maxlength="15" pattern="[A-Za-z0-9.\-\/ ]+" title="Números, letras, guiones y diagonal" placeholder="Ej. 4-B" value="<?= valorPerfil($old, $cliente, 'numero_interior') ?>">
+                            <input class="campo__entrada" type="text" id="numero_interior" name="numero_interior" maxlength="15" pattern="[A-Za-z0-9.\-\/ ]*[A-Za-z0-9][A-Za-z0-9.\-\/ ]*" title="Debe llevar números o letras (ej. 4 o 4-B)" placeholder="Ej. 4-B" value="<?= valorPerfil($old, $cliente, 'numero_interior') ?>">
                         </div>
 
                         <div class="campo">

@@ -167,9 +167,16 @@ if ($accion === 'datos') {
         foreach (['numero_exterior' => 'El número exterior', 'numero_interior' => 'El número interior'] as $campo => $texto) {
             if ($datos[$campo] !== '' && !preg_match('/^[a-zA-Z0-9.\-\/ ]{1,15}$/', $datos[$campo])) {
                 $errores[] = $texto . ' solo puede tener números, letras, guiones y diagonal (máximo 15).';
-            } elseif ($datos[$campo] !== '' && $datos[$campo][0] === '-') {
+            } elseif (preg_match('/^-[ ]*[0-9]/', $datos[$campo])) {
                 $errores[] = $texto . ' no puede ser negativo.';
             }
+        }
+        // no basta con puros signos ("---", "///"): el exterior lleva un número o S/N; el interior puede ser una letra
+        if (preg_match('/^[a-zA-Z.\-\/ ]+$/', $datos['numero_exterior']) && !preg_match('/^s[\/.]?n[.]?$/i', $datos['numero_exterior'])) {
+            $errores[] = 'El número exterior debe llevar números (ej. 123 o 12-A) o S/N si no tiene.';
+        }
+        if (preg_match('/^[.\-\/ ]+$/', $datos['numero_interior'])) {
+            $errores[] = 'El número interior debe llevar números o letras (ej. 4 o 4-B).';
         }
         // Código postal: 5 dígitos y que exista en la tabla codigos_postales
         $lugares = [];
