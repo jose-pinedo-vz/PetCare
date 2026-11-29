@@ -287,6 +287,18 @@ class Mascota {
         return date('Y-m-d', strtotime('-' . self::edadMaxima($especie) . ' years'));
     }
 
+    public static function especieExiste(string $especie): bool {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $stmt = $conexion->prepare("SELECT 1 FROM especies WHERE especie = ? LIMIT 1");
+            $stmt->execute([$especie]);
+            return $stmt->fetchColumn() !== false;
+        } catch (Exception $e) {
+            error_log("Error al validar especie de mascota: " . $e->getMessage());
+            return false;
+        }
+    }
+
     public static function especieRazaExiste(string $especie, string $raza): bool {
         try {
             $conexion = ConexionDB::obtenerConexion();

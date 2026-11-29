@@ -19,6 +19,8 @@ function validarCamposMascotaCliente(array &$errores, string $nombre, string $es
     // Especie y raza: deben existir en la BD y la raza debe ser de esa especie
     if ($especie === '') {
         $errores[] = 'La especie es obligatoria.';
+    } elseif (!Mascota::especieExiste($especie)) {
+        $errores[] = 'La especie no es válida.';
     } elseif ($raza === '') {
         $errores[] = 'La raza es obligatoria.';
     } elseif (!Mascota::especieRazaExiste($especie, $raza)) {
@@ -56,7 +58,7 @@ function validarFechaNacimientoMascotaCliente(array &$errores, string $fechaNaci
         $errores[] = 'La fecha de nacimiento no es válida.';
     } elseif ($fecha > new DateTime('today')) {
         $errores[] = 'La fecha de nacimiento no puede ser posterior a hoy.';
-    } elseif ($especie !== '' && $fechaNacimiento < Mascota::fechaNacimientoMinima($especie)) {
+    } elseif (Mascota::especieExiste($especie) && $fechaNacimiento < Mascota::fechaNacimientoMinima($especie)) {
         $errores[] = 'La edad máxima para ' . $especie . ' es de ' . Mascota::edadMaxima($especie) . ' años.';
     }
 }
