@@ -114,6 +114,9 @@ if (!preg_match('/^[0-9]{1,7}(\.[0-9]{1,2})?$/', $precio)) {
     errorSession("El precio debe estar entre $1 y $999.");
 }
 
+if ($id_empleados === '') {
+    errorSession("Selecciona el empleado responsable.");
+}
 if ($id_empleados !== '' && (!preg_match('/^[0-9]+$/', $id_empleados) || !Servicios::empleadoActivo((int)$id_empleados))) {
     errorSession("El empleado seleccionado no es válido o está inactivo.");
 }

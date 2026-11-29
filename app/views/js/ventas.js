@@ -688,6 +688,10 @@
 
         const modalConfirmado = document.getElementById('modalPagoConfirmado');
 
+        // La transferencia necesita referencia
+        const refTransf = document.getElementById('referenciaTransferencia');
+        if (formaPago === 'transferencia' && refTransf && !refTransf.reportValidity()) return;
+
         // Evita que den doble clic
         btnConfirmar.disabled = true;
 
@@ -793,6 +797,8 @@
             });
             if (marcado) formaPago = marcado.querySelector('strong').textContent.trim().toLowerCase();
             actualizarPago();
+            // Permite volver a intentar el cobro
+            if (carrito.length > 0) btnConfirmar.disabled = false;
         }
 
         // Limpia los campos de tarjeta y la referencia tras guardar

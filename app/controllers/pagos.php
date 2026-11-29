@@ -20,7 +20,7 @@ $rol = strtolower(trim((string)($_SESSION['rol'] ?? '')));
 $idEmpleado = (int)$_SESSION['id_empleado'];
 $d = json_decode(file_get_contents('php://input'), true) ?: [];
 $accion = (string)($d['accion'] ?? '');
-$soloAdmin = in_array($accion, ['abonar_caja', 'guardar_sueldo', 'pagar_empleado', 'devolver'], true);
+$soloAdmin = in_array($accion, ['abonar_caja', 'guardar_sueldo', 'pagar_empleado', 'devolver', 'pagar_pedido'], true);
 if ($soloAdmin && !in_array($rol, ['admin', 'gerente'], true)) {
     echo json_encode(['ok' => false, 'error' => 'Solo el administrador o gerente puede hacer esta operación.']);
     exit;
@@ -48,6 +48,13 @@ try {
                 $periodo = date('Y-m');
             }
             $r = PagosAdmin::pagarEmpleado($db, $idEmpleado, (int)($d['id_empleado'] ?? 0), $periodo);
+            break;
+        case 'pagar_pedido':
+            if (!isset($d['id']) || !is_numeric($d['id']) || (int)$d['id'] <= 0) {
+                $r = ['ok' => false, 'error' => 'Pedido no válido.'];
+                break;
+            }
+            $r = PagosAdmin::pagarPedido($db, (int)$d['id'], $idEmpleado);
             break;
         case 'abonar_caja':
             if (!isset($d['monto']) || !is_numeric($d['monto'])) {

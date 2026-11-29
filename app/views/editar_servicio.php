@@ -113,8 +113,8 @@ unset(
               </div>
 
               <div>
-                <label class="label-campo" for="id_empleados">Empleado responsable:</label>
-                <select class="campo" id="id_empleados" name="id_empleados">
+                <label class="label-campo" for="id_empleados">Empleado responsable *:</label>
+                <select class="campo" id="id_empleados" name="id_empleados" required>
                   <option value="">Seleccionar...</option>
                   <?php foreach ($empleadosActivos as $emp): ?>
                     <option value="<?php echo (int)$emp['id_empleado']; ?>" <?php echo (string)$f['id_empleados'] === (string)$emp['id_empleado'] ? 'selected' : ''; ?>><?php echo htmlspecialchars($emp['nombre'] . ' ' . $emp['apellido']); ?></option>
