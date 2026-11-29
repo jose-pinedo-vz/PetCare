@@ -81,7 +81,7 @@ $paginaActiva = 'mascotas';
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="edad">Fecha de nacimiento <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="date" id="edad" name="edad" min="<?= date('Y-m-d', strtotime('-40 years')) ?>" max="<?= date('Y-m-d') ?>" required value="<?= htmlspecialchars($old['edad'] ?? '') ?>">
+                            <input class="campo__entrada" type="date" id="edad" name="edad" min="<?= Mascota::fechaNacimientoMinima($valEspecie) ?>" max="<?= date('Y-m-d') ?>" required value="<?= htmlspecialchars($old['edad'] ?? '') ?>">
                         </div>
 
                         <div class="campo">

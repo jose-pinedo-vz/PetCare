@@ -49,17 +49,8 @@ if (!in_array($tamanio, ['Pequeño', 'Mediano', 'Grande', 'Gigante'], true)) {
     $errores[] = 'Elige un tamaño de la lista.';
 }
 
-// fecha de nacimiento: obligatoria, no futura y maximo 40 años
-$fechaNac = DateTime::createFromFormat('!Y-m-d', $edad);
-if ($edad === '') {
-    $errores[] = 'La fecha de nacimiento es obligatoria.';
-} elseif (!$fechaNac || $fechaNac->format('Y-m-d') !== $edad) {
-    $errores[] = 'La fecha de nacimiento no es válida.';
-} elseif ($fechaNac > new DateTime('today')) {
-    $errores[] = 'La fecha de nacimiento no puede ser posterior a hoy.';
-} elseif ($fechaNac->diff(new DateTime('today'))->y > 40) {
-    $errores[] = 'La mascota no puede tener más de 40 años.';
-}
+// fecha de nacimiento: obligatoria, no futura y con edad maxima segun la especie
+validarFechaNacimientoMascotaCliente($errores, $edad, $especie);
 
 // temperamento: opcional, sin numeros (igual que el empleado)
 if ($temperamento !== '' && preg_match('/\d/', $temperamento)) {

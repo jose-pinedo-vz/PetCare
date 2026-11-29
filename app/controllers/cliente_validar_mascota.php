@@ -1,5 +1,5 @@
 <?php
-// Validaciones de nombre, especie, raza y color para registrar y editar mascota (lado cliente).
+// Validaciones de nombre, especie, raza, color y fecha de nacimiento para registrar y editar mascota (lado cliente).
 // Las usan cliente_guardar_mascota.php y cliente_editar_mascota.php
 require_once __DIR__ . '/../models/Mascota.php';
 
@@ -44,6 +44,21 @@ function validarCamposMascotaCliente(array &$errores, string $nombre, string $es
         $errores[] = 'El color elegido no es válido.';
     }
     return $color;
+}
+
+// Fecha de nacimiento: obligatoria, no futura y sin pasar la edad máxima de la especie
+function validarFechaNacimientoMascotaCliente(array &$errores, string $fechaNacimiento, string $especie): void
+{
+    $fecha = DateTime::createFromFormat('!Y-m-d', $fechaNacimiento);
+    if ($fechaNacimiento === '') {
+        $errores[] = 'La fecha de nacimiento es obligatoria.';
+    } elseif (!$fecha || $fecha->format('Y-m-d') !== $fechaNacimiento) {
+        $errores[] = 'La fecha de nacimiento no es válida.';
+    } elseif ($fecha > new DateTime('today')) {
+        $errores[] = 'La fecha de nacimiento no puede ser posterior a hoy.';
+    } elseif ($especie !== '' && $fechaNacimiento < Mascota::fechaNacimientoMinima($especie)) {
+        $errores[] = 'La edad máxima para ' . $especie . ' es de ' . Mascota::edadMaxima($especie) . ' años.';
+    }
 }
 
 // Campos de salud y manejo (los mismos del formulario del empleado).

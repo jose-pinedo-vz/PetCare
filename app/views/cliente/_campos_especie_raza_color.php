@@ -26,6 +26,8 @@ if ($valColor !== '' && $valColor !== 'Otro' && !in_array($valColor, $coloresBD,
         <?php foreach ($especiesBD as $e): ?>
             <option value="<?= htmlspecialchars($e['especie']) ?>"
                     data-id="<?= (int) $e['id'] ?>"
+                    data-edad-maxima="<?= Mascota::edadMaxima($e['especie']) ?>"
+                    data-fecha-minima="<?= Mascota::fechaNacimientoMinima($e['especie']) ?>"
                     <?= $e['especie'] === $valEspecie ? 'selected' : '' ?>>
                 <?= htmlspecialchars($e['especie']) ?>
             </option>
@@ -93,6 +95,26 @@ if ($valColor !== '' && $valColor !== 'Otro' && !in_array($valColor, $coloresBD,
             r.hidden = !visible;
             r.disabled = !visible;
         }
+    });
+
+    // La fecha de nacimiento más antigua depende de la especie (hámster 5 años, perro 30...)
+    function revisarEdad() {
+        const edad = document.getElementById('edad');
+        const opcion = especie.options[especie.selectedIndex];
+        if (!edad || !opcion || !opcion.dataset.fechaMinima) return;
+
+        edad.min = opcion.dataset.fechaMinima;
+        const pasada = edad.value !== '' && edad.value < opcion.dataset.fechaMinima;
+        edad.setCustomValidity(pasada
+            ? 'La edad máxima para ' + opcion.value + ' es de ' + opcion.dataset.edadMaxima + ' años.'
+            : '');
+    }
+    especie.addEventListener('change', revisarEdad);
+    // el campo de la fecha está más abajo en la página, por eso se espera a que cargue
+    document.addEventListener('DOMContentLoaded', function () {
+        const edad = document.getElementById('edad');
+        if (edad) edad.addEventListener('input', revisarEdad);
+        revisarEdad();
     });
 
     color.addEventListener('change', function () {
