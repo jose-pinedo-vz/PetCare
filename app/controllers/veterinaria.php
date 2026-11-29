@@ -27,7 +27,7 @@ function extraerDatosMascota(): array {
         $idMascota = (int) ($_SESSION['oldMascota'] ?? 0);
     }
 
-    unset($_SESSION['oldMascota']);
+    unset($_SESSION['mascotaSeleccionada'], $_SESSION['oldMascota']);
 
     $listaMascotas = Veterinaria::listaMascotas();
     $detMascotas = [];
@@ -43,7 +43,6 @@ function extraerDatosMascota(): array {
             unset($_SESSION['mascotaSeleccionada']);
             $idMascota = 0;
         } else {
-            $_SESSION['mascotaSeleccionada'] = $idMascota;
             $detProp = Veterinaria::obtenerDatosPropietario($idMascota);
             $edad = calcularEdad((string) ($detMascotas['edad'] ?? ''));
             $vacunas = Veterinaria::historialVacunasMascota($idMascota);
