@@ -18,6 +18,10 @@ if (!$mascota || (int) $mascota['id_cliente'] !== $idCliente) {
     exit;
 }
 
-Mascota::eliminar($idMascota);
+if (Mascota::eliminar($idMascota)) {
+    $_SESSION['mascota_exito'] = 'Se eliminó a ' . $mascota['nombre'] . '.';
+} else {
+    $_SESSION['errores'] = ['No se pudo eliminar la mascota. Intenta de nuevo.'];
+}
 header('Location: ../views/cliente/mis_mascotas.php');
 exit;

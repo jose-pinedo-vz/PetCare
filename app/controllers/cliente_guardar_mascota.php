@@ -134,5 +134,6 @@ if (is_array($resultado)) {
     exit;
 }
 
+$_SESSION['mascota_exito'] = 'Se registró a ' . $nombre . '.';
 header('Location: ../views/cliente/mis_mascotas.php');
 exit;

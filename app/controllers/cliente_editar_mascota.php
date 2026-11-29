@@ -122,5 +122,6 @@ if (!Mascota::actualizar($idMascota, $sets, $valores)) {
     header('Location: ../views/cliente/editar_mascota.php?id_mascota=' . $idMascota);
     exit;
 }
+$_SESSION['mascota_exito'] = 'Se guardaron los cambios de ' . $nombre . '.';
 header('Location: ../views/cliente/mis_mascotas.php');
 exit;
