@@ -15,7 +15,10 @@ require_once __DIR__ . '/../models/CorteCaja.php';
 
 $db = ConexionDB::obtenerConexion();
 $idEmpleado = isset($_SESSION['id_empleado']) ? (int)$_SESSION['id_empleado'] : 0;
-$esAdministrador = strtolower((string)($_SESSION['rol'] ?? '')) === 'admin';
+$rolSesion = strtolower(trim((string)($_SESSION['rol'] ?? '')));
+$motivoAccesoCaja = CorteCaja::motivoDenegacionAcceso($db, $idEmpleado, $rolSesion);
+$puedeOperarCaja = $motivoAccesoCaja === null;
+$esAdministrador = $rolSesion === 'admin' && $puedeOperarCaja;
 $periodo = $_POST['periodo'] ?? $_GET['periodo'] ?? date('Y-m');
 if (!is_string($periodo) || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periodo)) {
     $periodo = date('Y-m');
@@ -79,6 +82,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $accion = $leerTexto($_POST, 'accion');
+        if (!$puedeOperarCaja) {
+            throw new DomainException('Tu usuario no tiene permiso para abrir ni operar una caja.');
+        }
         if ($idEmpleado < 1 && !$esAdministrador) {
             throw new DomainException('Tu usuario no está asociado a un empleado.');
         }
@@ -88,9 +94,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($idEmpleado < 1) {
                     throw new DomainException('Tu usuario no está asociado a un empleado.');
                 }
-                CorteCaja::crearCorte($db, $idEmpleado, $leerTexto($_POST, 'turno'));
+                $fondoPost = $_POST['fondo_inicial'] ?? null;
+                $fondoInicial = (is_scalar($fondoPost) && is_numeric($fondoPost)) ? (float)$fondoPost : CorteCaja::FONDO_INICIAL;
+                CorteCaja::crearCorte($db, $idEmpleado, $leerTexto($_POST, 'turno'), $fondoInicial);
                 unset($_SESSION['corte_arqueo']);
-                $_SESSION['corte_flash'] = ['tipo' => 'exito', 'mensaje' => 'Caja abierta con fondo inicial de $1,000.00.'];
+                $_SESSION['corte_flash'] = ['tipo' => 'exito', 'mensaje' => 'Caja abierta con fondo inicial de $' . number_format($fondoInicial, 2) . '.'];
                 break;
 
             case 'movimiento':
@@ -121,6 +129,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new DomainException('Tu usuario no está asociado a un empleado.');
                 }
                 $corteId = $leerEntero($_POST, 'corte');
+                $pendiente = $_SESSION['corte_arqueo'] ?? null;
+                if (is_array($pendiente) && (int)($pendiente['corte'] ?? 0) === (int)$corteId) {
+                    throw new DomainException('Ya existe una declaración para este corte. Debes cerrarlo sin reemplazarla.');
+                }
                 $contado = $_POST['efectivo_contado'] ?? null;
                 if (!$corteId || !is_scalar($contado) || !is_numeric($contado)) {
                     throw new DomainException('Ingresa el total de efectivo contado.');
@@ -129,7 +141,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'corte' => $corteId,
                     'observaciones' => trim($leerTexto($_POST, 'observaciones')),
                     'datos' => CorteCaja::prepararArqueo($db, $corteId, $idEmpleado, (float)$contado),
-                    'creado' => time(),
                 ];
                 $_SESSION['corte_flash'] = ['tipo' => 'info', 'mensaje' => 'Revisa el resultado del arqueo y confirma el cierre.'];
                 break;
@@ -137,11 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'confirmar_cierre':
                 $pendiente = $_SESSION['corte_arqueo'] ?? null;
                 if ($idEmpleado < 1 || !is_array($pendiente) || (int)$pendiente['corte'] !== (int)($leerEntero($_POST, 'corte') ?: 0)) {
-                    throw new DomainException('No hay un arqueo pendiente para este corte. Vuelve a contar el efectivo.');
-                }
-                if (time() - (int)$pendiente['creado'] > 1200) {
-                    unset($_SESSION['corte_arqueo']);
-                    throw new DomainException('El arqueo venció. Vuelve a contar el efectivo.');
+                    throw new DomainException('No hay una declaración pendiente para este corte.');
                 }
                 $resultado = CorteCaja::cerrarCorte(
                     $db,
@@ -161,18 +168,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['corte_flash'] = ['tipo' => 'exito', 'mensaje' => $mensaje];
                 break;
 
-            case 'cancelar_arqueo':
-                unset($_SESSION['corte_arqueo']);
-                $_SESSION['corte_flash'] = ['tipo' => 'info', 'mensaje' => 'Se canceló la confirmación del arqueo.'];
-                break;
-
             default:
                 throw new DomainException('La acción solicitada no es válida.');
         }
     } catch (DomainException | InvalidArgumentException $e) {
-        if (($accion ?? '') === 'confirmar_cierre') {
-            unset($_SESSION['corte_arqueo']);
-        }
         $_SESSION['corte_flash'] = ['tipo' => 'error', 'mensaje' => $e->getMessage()];
     } catch (PDOException $e) {
         error_log('Error de base de datos en CorteCaja: ' . $e->getMessage());
@@ -190,7 +189,9 @@ if (empty($_SESSION['csrf_corte'])) {
     $_SESSION['csrf_corte'] = bin2hex(random_bytes(32));
 }
 $csrfToken = $_SESSION['csrf_corte'];
-$corteAbierto = $idEmpleado > 0 ? CorteCaja::obtenerCorteAbierto($db, $idEmpleado) : null;
+$corteAbierto = $puedeOperarCaja && $idEmpleado > 0
+    ? CorteCaja::obtenerCorteAbierto($db, $idEmpleado)
+    : null;
 $movimientosCorte = $corteAbierto
     ? CorteCaja::listarMovimientos($db, (int)$corteAbierto['id'])
     : [];
@@ -199,7 +200,6 @@ if (
     !is_array($arqueoPendiente)
     || !$corteAbierto
     || (int)$arqueoPendiente['corte'] !== (int)$corteAbierto['id']
-    || time() - (int)$arqueoPendiente['creado'] > 1200
 ) {
     unset($_SESSION['corte_arqueo']);
     $arqueoPendiente = null;
@@ -209,7 +209,7 @@ $estadoHistorial = is_string($_GET['estado'] ?? null) && in_array($_GET['estado'
     ? $_GET['estado']
     : 'todos';
 $empleadoHistorial = $esAdministrador ? ($leerEntero($_GET, 'empleado') ?: null) : null;
-$historialCortes = $idEmpleado > 0 || $esAdministrador
+$historialCortes = $puedeOperarCaja && ($idEmpleado > 0 || $esAdministrador)
     ? CorteCaja::listarCortes(
         $db,
         $inicioPeriodo,
@@ -291,7 +291,7 @@ $pagosMensuales = $esAdministrador
 $detalleCorte = null;
 $movimientosDetalle = [];
 $detalleId = $leerEntero($_GET, 'detalle');
-if ($detalleId) {
+if ($detalleId && $puedeOperarCaja) {
     $detalleCorte = CorteCaja::obtenerDetalle($db, $detalleId, $idEmpleado, $esAdministrador);
     if ($detalleCorte) {
         $movimientosDetalle = CorteCaja::listarMovimientos($db, $detalleId);

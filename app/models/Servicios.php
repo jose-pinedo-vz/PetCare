@@ -1,5 +1,10 @@
 <?php
 // Modelo de servicios
+if (!isset($_SESSION['usuario'])) {
+    header("Location: ../views/login.php");
+    exit();
+}
+
 require_once __DIR__ . '/conexion_db.php';
 
 class Servicios
@@ -20,11 +25,53 @@ class Servicios
             return [];
         }
     }
+    // Historial de citas de servicios (datos reales de la BD)
+    public static function obtenerHistorial(): array
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            // Las bases no son iguales: la hora puede venir en la columna hora o dentro de fecha
+            $cols = $db->query("SHOW COLUMNS FROM citas")->fetchAll(PDO::FETCH_COLUMN);
+            $horaSql = in_array('hora', $cols, true) ? 'ci.hora' : 'TIME(ci.fecha)';
+            $estadoSql = in_array('estado_cita', $cols, true) ? 'ci.estado_cita' : 'ci.estado';
+            $sql = "SELECT ci.id_cita, DATE(ci.fecha) AS fecha, $horaSql AS hora,
+                           COALESCE(CONCAT(cl.nombre, ' ', cl.apellido), 'Sin cliente') AS cliente,
+                           COALESCE(m.nombre, '-') AS mascota,
+                           COALESCE(s.nombre, '-') AS servicio,
+                           COALESCE(CONCAT(e.nombre, ' ', e.apellido), 'Sin asignar') AS empleado,
+                           ci.duracion_estimada, $estadoSql AS estado, ci.observacion
+                    FROM citas ci
+                    LEFT JOIN clientes cl ON cl.id_cliente = ci.cliente
+                    LEFT JOIN mascotas m ON m.id_mascota = ci.mascota
+                    LEFT JOIN servicios s ON s.id_servicio = ci.servicio
+                    LEFT JOIN empleados e ON e.id_empleado = ci.empleado
+                    ORDER BY ci.fecha DESC, $horaSql DESC";
+            $r = $db->query($sql);
+            return $r ? $r->fetchAll(PDO::FETCH_ASSOC) : [];
+        } catch (Exception $e) {
+            error_log("Error en Servicios::obtenerHistorial: " . $e->getMessage());
+            return [];
+        }
+    }
         // Siguiente id (la tabla no es autoincremental)
     private static function siguienteId(PDO $db): int
     {
         $r = $db->query("SELECT COALESCE(MAX(id_servicio), 0) + 1 FROM servicios");
         return (int) $r->fetchColumn();
+    }
+
+    // Revisa que el empleado exista y este activo
+    public static function empleadoActivo(int $idEmpleado): bool
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->prepare("SELECT COUNT(*) FROM empleados WHERE id_empleado = ? AND esta_activo + 0 = 1");
+            $stmt->execute([$idEmpleado]);
+            return $stmt->fetchColumn() > 0;
+        } catch (Exception $e) {
+            error_log("Error en Servicios::empleadoActivo: " . $e->getMessage());
+            return false;
+        }
     }
 
     // Revisa si ya existe un servicio con ese nombre

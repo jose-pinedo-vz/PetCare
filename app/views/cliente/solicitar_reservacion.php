@@ -1,4 +1,9 @@
 <?php
+// Desactivado: las reservaciones de hotel se hacen en sucursal y las registra un empleado.
+// El codigo de abajo se conserva por si se vuelve a habilitar; para eso, quitar estas 2 lineas.
+header('Location: servicios.php');
+exit;
+
 session_start();
 if (empty($_SESSION['id_cliente'])) {
     header('Location: iniciar_sesion.php');
@@ -79,7 +84,7 @@ $v = function (string $clave) use ($old): string {
 
                     <div class="campo campo--ancho-completo">
                         <label class="campo__etiqueta" for="servicios_adicionales">Servicios adicionales</label>
-                        <textarea class="campo__entrada" id="servicios_adicionales" name="servicios_adicionales" rows="3" maxlength="1000" placeholder="p. ej. baño antes de la salida"><?= $v('servicios_adicionales') ?></textarea>
+                        <textarea class="campo__entrada" id="servicios_adicionales" name="servicios_adicionales" rows="3" maxlength="1000" placeholder="Ej. baño antes de la salida"><?= $v('servicios_adicionales') ?></textarea>
                     </div>
                 </div>
 

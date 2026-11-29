@@ -58,6 +58,7 @@ $usuario=$_SESSION['usuario'];
                 <th>Raza</th>
                 <th>Sexo</th>
                 <th>Edad</th>
+                <th>Fotografía</th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -69,7 +70,41 @@ $usuario=$_SESSION['usuario'];
                     <td><?= htmlspecialchars($mascota['especie']) ?></td>
                     <td><?= htmlspecialchars($mascota['raza']) ?></td>
                     <td><?= htmlspecialchars($mascota['sexo']) ?></td>
-                    <td><?= htmlspecialchars((string)$mascota['edad']) ?></td>
+                    <td><?= htmlspecialchars(calcularEdad((string)($mascota['edad'] ?? ''), false)) ?></td>
+                    <td>
+                      <?php
+                      $foto = trim((string)($mascota['fotografia'] ?? ''));
+                      if ($foto !== '' && $foto !== 'Sin foto'):
+                        if (str_starts_with($foto, 'http://') || str_starts_with($foto, 'https://') || str_starts_with($foto, '/')) {
+                          $rutaFoto = $foto;
+                        } elseif (str_starts_with($foto, '../../')) {
+                          $rutaFoto = $foto;
+                        } elseif (str_starts_with($foto, '../')) {
+                          $rutaFoto = '../' . $foto;
+                        } elseif (str_starts_with($foto, 'uploads/')) {
+                          $rutaFoto = '../../' . $foto;
+                        } else {
+                          $rutaFoto = '../../uploads/mascotas/' . ltrim($foto, '/');
+                        }
+                        $nombreMascota = trim((string)($mascota['nombre'] ?? ''));
+                        if ($nombreMascota === '') {
+                          $nombreMascota = 'Mascota #' . ($mascota['id_mascota'] ?? '');
+                        }
+                      ?>
+                        <div class="foto-miniatura-celda">
+                          <img src="<?= htmlspecialchars($rutaFoto) ?>"
+                               alt="<?= htmlspecialchars($nombreMascota) ?>"
+                               class="foto-miniatura"
+                               title="Click para ampliar imagen"
+                               data-full="<?= htmlspecialchars($rutaFoto) ?>"
+                               data-title="<?= htmlspecialchars($nombreMascota) ?>"
+                               onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                          <span class="sin-foto" style="display:none;">Imagen no disponible</span>
+                        </div>
+                      <?php else: ?>
+                        <span class="sin-foto">Sin foto</span>
+                      <?php endif; ?>
+                    </td>
                     <td class="acciones">
                       <a class="btn btn-chico" href="editar_mascota.php?id_mascota=<?= $mascota['id_mascota'] ?>">Editar</a>
                       <a class="btn btn-peligro btn-chico" href="eliminar_mascota.php?id_mascota=<?= $mascota['id_mascota'] ?>">Eliminar</a>
@@ -78,7 +113,7 @@ $usuario=$_SESSION['usuario'];
                 <?php endforeach; ?>
               <?php else: ?>
                 <tr>
-                  <td colspan="6">No hay mascotas registradas.</td>
+                  <td colspan="7">No hay mascotas registradas.</td>
                 </tr>
               <?php endif; ?>
             </tbody>
@@ -118,10 +153,19 @@ $usuario=$_SESSION['usuario'];
     </div>
   </dialog>
 
+  <div id="modal-visor-imagen" class="modal-visor" role="dialog" aria-modal="true" aria-label="Visor de imagen">
+    <span class="btn-cerrar-visor" title="Cerrar (Esc)">&times;</span>
+    <div class="visor-contenido">
+      <img id="imagen-ampliada" src="" alt="Imagen ampliada" title="Haz clic para cerrar">
+      <div id="pie-imagen-ampliada" class="pie-visor"></div>
+    </div>
+  </div>
 
+  <script src="js/buscador_inteligente.js"></script>
+  <script src="js/visor_imagen.js"></script>
   <script>
     document.querySelector('tbody').addEventListener('click', (e) => {
-      if (e.target.closest('a, button')) return;
+      if (e.target.closest('a, button, .foto-miniatura')) return;
       const fila = e.target.closest('tr[data-registro]');
       if (!fila) return;
 
@@ -130,8 +174,7 @@ $usuario=$_SESSION['usuario'];
         el.textContent = datos[el.dataset.campo] || '-';
       });
       document.getElementById('modalDetalle').showModal();
-    })
-
+    });
   </script>
 
 </body>

@@ -1,7 +1,40 @@
 <?php
-$vacunas          = $vacunas ?? [];
-$desparasitaciones = $desparasitaciones ?? [];
+require_once __DIR__ . '/../controllers/veterinaria_vacunas.php';
+require_once __DIR__ . '/../controllers/fecha.php';
+
+$lista_vacunas=listado_Vacunas()['listaVacunas'];
+$vacunas = listado_HistorialVacunas();
+$especies = listado_Especies();
+$desparasitaciones = listado_HistorialDesparasitaciones();
+
+/* $desparasitaciones = historialDesparasitaciones(); */
 $catalogoVacunas = $catalogoVacunas ?? [];
+
+
+$modalError = $_SESSION['modalError'] ?? '';
+$mensajeError = $_SESSION['error'] ?? '';
+$oldNombre = $_SESSION['oldNombre_vacunas'] ?? '';
+$oldEspecie = $_SESSION['oldEspecie_vacunas'] ?? '';
+$oldId = $_SESSION['oldId_vacunas'] ?? '';
+
+unset(
+    $_SESSION['modalError'],
+    $_SESSION['error'],
+    $_SESSION['oldNombre_vacunas'],
+    $_SESSION['oldEspecie_vacunas'],
+    $_SESSION['oldId_vacunas']
+);
+
+$nombreEliminar = '';
+if ($modalError === 'eliminar') {
+    foreach ($lista_vacunas as $v) {
+        if ((string)$v['id'] === (string)$oldId) {
+            $nombreEliminar = $v['nombre'];
+            break;
+        }
+    }
+}
+
 ?>
 
 <!DOCTYPE html>
@@ -12,54 +45,129 @@ $catalogoVacunas = $catalogoVacunas ?? [];
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Vacunas</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
+
+  <style>
+        #modalAgregar input.campo,
+        #modalEditar input.campo {
+            margin-bottom: 14px;
+        }
+
+        .columna-lateral .tarjeta > .btn {
+            margin-top: 12px;
+            align-self: flex-start;
+            flex-shrink: 0;
+        }
+
+        .columna-principal {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .tarjeta .tabla-envoltura {
+            overflow-y: auto;
+        }
+
+        .tarjeta .tabla-envoltura thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        @media (min-width: 769px) {
+            main {
+                display: flex;
+                flex-direction: column;
+                height: 100vh;
+                box-sizing: border-box;
+                overflow-y: auto;
+            }
+
+            main .panel-inicio {
+                flex: 1;
+                min-height: 0;
+                align-items: stretch;
+            }
+
+            .columna-lateral,
+            .columna-principal {
+                min-height: 0;
+            }
+
+            .columna-lateral .tarjeta,
+            .columna-principal .tarjeta {
+                flex: 0 1 auto;
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+            }
+
+            .columna-lateral .tarjeta {
+                max-height: 100%;
+            }
+            .columna-principal .tarjeta {
+                max-height: calc(50% - 8px);
+                /* flex: 1 1 0; */
+                /* min-height: 0; */
+                /* display: flex; */
+                /* flex-direction: column; */
+            }
+
+            .tarjeta .tabla-envoltura {
+                /* flex: 1; */
+                flex: 0 1 auto;
+                min-height: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .tarjeta .tabla-envoltura {
+                max-height: 360px;
+            }
+        }
+  </style>
 </head>
 
 <body>
 <div class="layout">
 
-  <?php $paginaActiva = 'Veterinaria'; include __DIR__ . '/layout/sidebar.php'; ?>
+  <?php $paginaActiva = 'veterinaria'; include __DIR__ . '/layout/sidebar.php'; ?>
 
     <main>
-    <div class="migaja"><a href="veterinaria_Inicio.php" class="link-tenue">Veterinaria</a> / Datos de mascota</div>
+    <div class="migaja"><a href="veterinaria_Inicio.php" class="link-tenue">Veterinaria</a> / Vacunas</div>
     
     <div class="panel-inicio">
     <!-- Columna Izquierda -->
         <div class="columna-lateral">
           <div class="tarjeta"> <!-- Al darle clic en agregar te va a abrir un text ahi pones el nombre de la nueva vacuna y ya, despues veo como se hace eso-->
-            <h2>Vacunas</h2>
-            <ul class="lista-vacunas" id="listaVacunas">
-              <!-- De aqui es codigo de ejemplo hasta.... -->
-              <li style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">Rabia
-              <button type="button" class="btn" id="eliminarVacuna">Eliminar</button>
-
-              <li style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">Pargovirus
-              <button type="button" class="btn" id="eliminarVacuna">Eliminar</button>
-
-              <li style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">Tetanos
-              <button type="button" class="btn" id="eliminarVacuna">Eliminar</button>
-
-              <!-- Aca -->
-              </li>
-                <?php if (!empty($catalogoVacunas)): ?>
-                    <?php foreach ($catalogoVacunas as $vacuna): ?>
-                        <li style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;"><?= htmlspecialchars($vacuna['nombre']) ?>
-                        <button type="button" class="btn" id="eliminarVacuna">Eliminar</button>
-                        </li>
+            <h2>Lista de Vacunas</h2>
+            
+            <div class="tabla-envoltura">
+                <table id="listaVacuna">
+                  <thead>
+                    <tr>
+                      <th>Vacunas</th>
+                      <th>Especie</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <?php foreach ($lista_vacunas as $v): ?>
+                          <tr>
+                            <td><?= htmlspecialchars($v['nombre']) ?></td>
+                            <td><?= htmlspecialchars($v['nombre_especie']) ?></td>
+                            <td> 
+                              <button type="button" class="btn" onclick='abrirEditar(<?= (int)$v["id"] ?>,<?= json_encode($v["nombre"], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>,<?= (int)$v["especie"] ?>)'>Editar</button>
+                              <button type="button" class="btn" onclick='abrirEliminar(<?= (int)$v["id"] ?>,<?= json_encode($v["nombre"] . " (" . ($v["nombre_especie"] ?? "") . ")", JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>)'>Eliminar</button>
+                            </td>
+                          </tr>
                     <?php endforeach; ?>
-                <?php else: ?> 
-                    <li>No hay vacunas registradas</li>
-                <?php endif; ?>
-            </ul>
-
-            <div id="formularioVacuna" style="display: none;">
-                <input type="text" id="nombreVacuna" placeholder="Nombre de la vacuna">
-                <button type="button" class="btn" id="guardarVacuna">Guardar</button>
+                  </tbody>
+                </table>  
             </div>
-                
-            <button type="button" class="btn" id="agregarVacuna">Agregar vacuna</button>
+            <button type="button" class="btn" onclick="abrirAgregar()">Agregar vacuna</button>              
           </div>
         </div>
-
 
       <!-- Columna Derecha -->
         <div class="columna-principal">
@@ -72,26 +180,26 @@ $catalogoVacunas = $catalogoVacunas ?? [];
                       <th>Mascota</th>
                       <th>Fecha</th>
                       <th>Vacuna</th>
-                      <th>Lote</th>
                       <th>Proxima aplicacion</th>
                     </tr>
                   </thead>
                   <tbody id="tablaMascotas">
-                    <td>Free of lies</td>
-                    <td>02/07/2026</td>
-                    <td>Pargovirus</td>
-                    <td>024024</td>
-                    <td>11/11/2026</td>
-                    <?php foreach ($vacunas as $v): ?>
-                      <tr>
-                        <td><?= htmlspecialchars($v['mascota']) ?></td>
-                        <td><?= htmlspecialchars($v['fecha_aplicacion']) ?></td>
-                        <td><?= htmlspecialchars($v['tipo_vacunas']) ?></td>
-                        <td><?= htmlspecialchars($v['lote']) ?></td>
-                        <td><?= htmlspecialchars($v['fecha_proxima']) ?></td>
-                        <td> <a class="btn" href="datosMascota.php?id_mascota=<?= urlencode((string)$m['id_mascota']) ?>"> Ver datos</a></td>
-                      </tr>
-                    <?php endforeach; ?>
+                    <?php if (count($vacunas) > 0) : ?>
+                        <?php foreach ($vacunas as $v): ?>
+                            <tr>
+                                <td><?= htmlspecialchars($v['mascota']) ?></td>
+                                <td><?= !empty($v['fecha_aplicacion']) ? formatearFechaEsp(htmlspecialchars((string)$v['fecha_aplicacion'])) : 'Sin fecha' ?></td>
+                                <td><?= htmlspecialchars($v['tipo_vacunas']) ?></td>
+                                <td><?= !empty($v['fecha_proxima']) ? formatearFechaEsp(htmlspecialchars((string)$v['fecha_proxima'])) : 'Sin fecha' ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <tr>
+                            <td colspan="7" style="text-align: center;">
+                                No hay vacunas registradas
+                            </td>
+                        </tr>
+                    <?php endif; ?>
                   </tbody>
                 </table>
               </div>
@@ -108,25 +216,28 @@ $catalogoVacunas = $catalogoVacunas ?? [];
                         <th>Tipo</th>
                         <th>Producto</th>
                         <th>Dosis</th>
+                        <th>Proxima aplicacion</th>
                       </tr>
                     </thead>
                     <tbody id="tablaDespara">
-                    <tr> <!-- EJEMPLO -->
-                    <td>Free of lies</td>
-                    <td>02/07/2026</td>
-                    <td>Lombrices</td>
-                    <td>Desparasitanol Iboproxido</td>
-                    <td>1/2 pastilla</td>
-                    </tr>
-                      <?php foreach ($desparasitaciones as $d): ?>
+                      <?php if (count($desparasitaciones) > 0): ?>
+                        <?php foreach ($desparasitaciones as $d): ?>
+                            <tr>
+                              <td><?= htmlspecialchars($d['mascota']) ?></td>                        
+                              <td><?= date('d/m/Y', strtotime($d['fecha'])) ?></td>                        
+                              <td><?= htmlspecialchars($d['tipo']) ?></td>                        
+                              <td><?= htmlspecialchars($d['producto_utilizado']) ?></td>                        
+                              <td><?= htmlspecialchars((string)$d['dosis']) ?></td>                        
+                              <td><?= date('d/m/Y', strtotime($d['proxima_aplicacion'])) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                      <?php else: ?>
                         <tr>
-                          <td><?= htmlspecialchars($d['fecha']) ?></td> <!--La fecha de aqui saldra de la tabla citas-->
-                          <td><?= htmlspecialchars($d['tipo']) ?></td>
-                          <td><?= htmlspecialchars($d['producto_utilizado']) ?></td>
-                          <td><?= htmlspecialchars($d['dosis']) ?></td>
-                          <td> <a class="btn" href="datosMascota.php?id_mascota=<?= urlencode((string)$m['id_mascota']) ?>"> Ver datos</a></td>
+                          <td colspan="7" style="text-align: center;">
+                            No hay desparasitaciones registradas
+                          </td>
                         </tr>
-                      <?php endforeach; ?>
+                      <?php endif; ?>
                     </tbody>
                   </table>
                 </div>
@@ -136,11 +247,158 @@ $catalogoVacunas = $catalogoVacunas ?? [];
     </main>
 </div>
 
-</body>
-</html>
+
+<!-- Modal para agregar -->
+<dialog id="modalAgregar" class="inventario-dialog">
+
+    <h2>Nueva vacuna</h2>
+
+    <form id="formAgregar" method="POST" action="../controllers/veterinaria_vacunas.php">
+      <input type="hidden" name="accion" value="agregarVacuna">
+
+    <?php if ($modalError === 'agregar' && $mensajeError !== ''): ?>
+        <div class="msg-error"> <?php echo htmlspecialchars($mensajeError) ?></div>
+    <?php endif; ?>
+
+      <label class="label-campo">Nombre:</label>
+          <input type="text" class="campo" id="nombreAgregar" name="nombre" maxlength="50" placeholder="Nombre de la vacuna" required value="<?php echo $modalError === 'agregar' ? htmlspecialchars($oldNombre) : '' ?>">
+
+      <label class="label-campo">Especie:</label>
+      <select class="campo" id="especieAgregar" name="especie" required>
+          <option value="" selected disabled>Elige una especie</option>
+
+          <?php foreach ($especies as $e): ?>
+          <option value="<?= (int)$e['id'] ?>" <?php echo ($modalError === 'agregar' && (string)$oldEspecie === (string)$e['id']) ? 'selected' : '' ?>> 
+                <?= htmlspecialchars($e['nombre']) ?>
+            </option>
+          <?php endforeach; ?>
+      </select>
+
+      <div class="inventario-dialog-acciones">
+        <button type="button" class="btn-secundario" onclick="cerrarAgregar()">Cancelar</button>
+        <button type="submit" class="btn">Guardar vacuna</button>
+      </div>
+    </form>
+</dialog>
+
+
+<!-- Modal para editar -->
+<dialog id="modalEditar" class="inventario-dialog">
+
+    <h2>Editar vacuna</h2>
+
+    <form id="formEditar" method="POST" action="../controllers/veterinaria_vacunas.php">
+      <input type="hidden" name="accion" value="editarVacuna">
+      <input type="hidden" name="id" id="idEditar" value="<?php echo $modalError === 'editar' ? htmlspecialchars($oldId) : '' ?>">
+
+      <?php if ($modalError === 'editar' && $mensajeError !== ''): ?>
+        <div class="msg-error"> <?php echo htmlspecialchars($mensajeError) ?> </div>
+      <?php endif; ?>
+
+      <label class="label-campo">Nombre:</label>
+          <input type="text" class="campo" id="nombreEditar" name="nombre" maxlength="50" value="<?php echo $modalError === 'editar' ? htmlspecialchars($oldNombre) : '' ?>" required>
+
+      <label class="label-campo">Especie:</label>
+      <select class="campo" id="especieEditar" name="especie" required>
+          <option value="" selected disabled>Elige una especie</option>
+          <?php foreach ($especies as $e): ?>
+              <option value="<?= (int)$e['id'] ?>" <?php echo ($modalError === 'editar' && (string)$oldEspecie === (string)$e['id']) ? 'selected' : '' ?>>
+                  <?= htmlspecialchars($e['nombre']) ?>
+              </option>
+          <?php endforeach; ?>
+      </select>
+
+      <div class="inventario-dialog-acciones">
+        <button type="button" class="btn-secundario" onclick="cerrarEditar()"> Cancelar </button>
+        <button type="submit" class="btn">Guardar cambios</button>
+      </div>
+    </form>
+</dialog>
+
+
+<!-- Modal para eliminar -->
+<dialog id="modalEliminar" class="inventario-dialog">
+  <h2>Eliminar vacuna</h2>
+
+<?php if ($modalError === 'eliminar' && $mensajeError !== ''):  ?>
+    <div class="msg-error"> <?php echo htmlspecialchars($mensajeError) ?> </div>
+<?php endif; ?>
+
+  <div class="confirmacion">
+    <p>¿Seguro que deseas eliminar esta vacuna?</p>
+    <strong id="vacunaEliminar"> <?php echo htmlspecialchars($nombreEliminar)?> </strong>
+
+  </div>
+  
+  <form method="POST" action="../controllers/veterinaria_vacunas.php">
+    <input type="hidden" name="accion" value="eliminarVacuna">
+    <input type="hidden" name="id" id="idEliminar" value="<?php echo $modalError === 'eliminar' ? htmlspecialchars($oldId) : '' ?>">
+    <div class="inventario-dialog-acciones">
+      <button type="button" class="btn-secundario" onclick="cerrarEliminar()">No</button>
+      <button type="submit" class="btn btn-eliminar">Sí, eliminar</button>
+    </div>
+  </form>
+</dialog>
+
+
+
+
 
 <script>
-document.getElementById('agregarVacuna').addEventListener('click', function() {
-    document.getElementById('formularioVacuna').style.display = 'block';
-});
+
+function limpiarError(idModal) {
+    const msj_error = document.querySelector('#' + idModal + ' .msg-error');
+    if (msj_error) {
+        msj_error.remove();
+    }
+}
+
+//agregar
+function abrirAgregar() {
+    limpiarError('modalAgregar');
+    document.getElementById('nombreAgregar').value = '';
+    document.getElementById('especieAgregar').value = '';
+    document.getElementById('modalAgregar').showModal();
+}
+
+function cerrarAgregar() {document.getElementById('modalAgregar').close();}
+
+
+// editar
+function abrirEditar(id, nombre, especie) {
+    limpiarError('modalEditar');
+    document.getElementById('idEditar').value = id;
+    document.getElementById('nombreEditar').value = nombre;
+    document.getElementById('especieEditar').value = especie;
+
+    document.getElementById('modalEditar').showModal();
+}
+
+function cerrarEditar() {document.getElementById('modalEditar').close();}
+
+
+//eliminar
+function abrirEliminar(id, nombre) {
+    limpiarError('modalEliminar');
+    document.getElementById('idEliminar').value = id;
+    document.getElementById('vacunaEliminar').textContent = nombre;
+
+    document.getElementById('modalEliminar').showModal();
+}
+
+function cerrarEliminar() {
+    document.getElementById('modalEliminar').close();
+}
+
+<?php if ($modalError === 'agregar'): ?>
+    document.getElementById('modalAgregar').showModal();
+<?php elseif ($modalError === 'editar'): ?>
+    document.getElementById('modalEditar').showModal();
+<?php elseif ($modalError === 'eliminar'): ?>
+    document.getElementById('modalEliminar').showModal();
+<?php endif; ?>
+
 </script>
+
+</body>
+</html>

@@ -1,18 +1,58 @@
 <?php
 session_start();
 require_once __DIR__ . '/../models/adopcion_venta.php';
+require_once __DIR__ . '/../models/Mascota.php';
+
+$razas = Mascota::obtenerRazas();
+$escapar = static fn($valor) => htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
+
 $errores=$_SESSION['errores'] ?? [];
 $old=$_SESSION['old'] ?? [];
 unset($_SESSION['errores']);
 unset($_SESSION['old']);
-$id=$_GET['id'] ?? null;
+$id=$_GET['id'] ?? ($old['id'] ?? ($old['id_animal'] ?? null));
 if (!$id)
 {
     header('Location: ../views/adopcion_venta.php');
     exit;
 }
-$registro=obtenerPorId($id);
+$registro=obtenerPorId((int)$id);
+if (!$registro)
+{
+    header('Location: ../views/adopcion_venta.php');
+    exit;
+}
 
+$fotoActual = trim((string)($old['fotografia_actual'] ?? $registro['fotografia'] ?? ''));
+$rutaFotoActual = '';
+if ($fotoActual !== '' && $fotoActual !== 'Sin foto') {
+    if (str_starts_with($fotoActual, 'http://') || str_starts_with($fotoActual, 'https://') || str_starts_with($fotoActual, '/')) {
+        $rutaFotoActual = $fotoActual;
+    } elseif (str_starts_with($fotoActual, '../../')) {
+        $rutaFotoActual = $fotoActual;
+    } elseif (str_starts_with($fotoActual, '../')) {
+        $rutaFotoActual = '../' . $fotoActual;
+    } elseif (str_starts_with($fotoActual, 'uploads/')) {
+        $rutaFotoActual = '../../' . $fotoActual;
+    } else {
+        $rutaFotoActual = '../../uploads/mascotas/' . ltrim($fotoActual, '/');
+    }
+}
+
+$especieActual = (string) ($old['especie'] ?? $registro['especie'] ?? 'Perro');
+$razaActual = (string) ($old['raza'] ?? $registro['raza'] ?? '');
+
+$mapaEspecieId = [
+    'Perro' => '1',
+    'Gato' => '2',
+    'Conejo' => '3',
+    'Hamster' => '4',
+    'Hurón' => '',
+    'Erizo' => '',
+    'Tortuga' => '',
+    'Ave' => '6'
+];
+$especieIdActual = $mapaEspecieId[$especieActual] ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -50,7 +90,7 @@ $registro=obtenerPorId($id);
     <?php endif; ?>
     <form action="../controllers/actualizar_adopcion_venta.php" method="POST" enctype="multipart/form-data">
         <input type="hidden" name="id" value="<?= htmlspecialchars($registro['id_animal']) ?>">
-        <input type="hidden" name="fotografia_actual" value="<?= htmlspecialchars($registro['fotografia'] ?? '') ?>">
+        <input type="hidden" name="fotografia_actual" value="<?= htmlspecialchars($fotoActual) ?>">
 
 <fieldset>
   <legend> Datos generales</legend>
@@ -59,21 +99,35 @@ $registro=obtenerPorId($id);
     <div>
         <label class="label-campo" for="especie">Especie:</label>
         <select class="campo" id="especie" name="especie" required>
-          <?php $especieActual = $old['especie'] ?? $registro['especie'] ?? ''; ?>
-          <option value="Perro" <?= ($especieActual === 'Perro') ? 'selected' : '' ?>>Perro</option>
-          <option value="Gato" <?= ($especieActual === 'Gato') ? 'selected' : '' ?>>Gato</option>
-          <option value="Conejo" <?= ($especieActual === 'Conejo') ? 'selected' : '' ?>>Conejo</option>
-          <option value="Hamster" <?= ($especieActual === 'Hamster') ? 'selected' : '' ?>>Hamster</option>
-          <option value="Hurón" <?= ($especieActual === 'Hurón') ? 'selected' : '' ?>>Hurón</option>
-          <option value="Erizo" <?= ($especieActual === 'Erizo') ? 'selected' : '' ?>>Erizo</option>
-          <option value="Tortuga" <?= ($especieActual === 'Tortuga') ? 'selected' : '' ?>>Tortuga</option>
-          <option value="Ave" <?= ($especieActual === 'Ave') ? 'selected' : '' ?>>Ave</option>
+          <option value="Perro" data-especie-id="1" <?= ($especieActual === 'Perro') ? 'selected' : '' ?>>Perro</option>
+          <option value="Gato" data-especie-id="2" <?= ($especieActual === 'Gato') ? 'selected' : '' ?>>Gato</option>
+          <option value="Conejo" data-especie-id="3" <?= ($especieActual === 'Conejo') ? 'selected' : '' ?>>Conejo</option>
+          <option value="Hamster" data-especie-id="4" <?= ($especieActual === 'Hamster') ? 'selected' : '' ?>>Hamster</option>
+          <option value="Hurón" data-especie-id="" <?= ($especieActual === 'Hurón') ? 'selected' : '' ?>>Hurón</option>
+          <option value="Erizo" data-especie-id="" <?= ($especieActual === 'Erizo') ? 'selected' : '' ?>>Erizo</option>
+          <option value="Tortuga" data-especie-id="" <?= ($especieActual === 'Tortuga') ? 'selected' : '' ?>>Tortuga</option>
+          <option value="Ave" data-especie-id="6" <?= ($especieActual === 'Ave') ? 'selected' : '' ?>>Ave</option>
         </select>
     </div>
 
     <div>
         <label class="label-campo" for="raza">Raza:</label>
-        <input type="text" class="campo" id="raza" name="raza" maxlength="30" value="<?= htmlspecialchars($old['raza'] ?? $registro['raza'] ?? '') ?>">
+        <select class="campo" id="raza" name="raza">
+          <option value="">Seleccionar raza...</option>
+          <?php foreach ($razas as $registroRaza): 
+            $razaCoincideConEspecie = $especieIdActual !== ''
+              && (string) $registroRaza['especie'] === $especieIdActual;
+            $razaSeleccionada = $razaCoincideConEspecie
+              && $razaActual === (string) $registroRaza['raza'];
+          ?>
+            <option
+              value="<?= $escapar($registroRaza['raza']) ?>"
+              data-especie-id="<?= (int) $registroRaza['especie'] ?>"
+              <?= $razaSeleccionada ? 'selected' : '' ?>
+              <?= $razaCoincideConEspecie ? '' : 'hidden disabled' ?>
+            ><?= $escapar($registroRaza['raza']) ?></option>
+          <?php endforeach; ?>
+        </select>
     </div>
 
     <div>
@@ -130,7 +184,12 @@ $registro=obtenerPorId($id);
 
     <div>
         <label class="label-campo" for="fecha_de_ingreso">Fecha de ingreso *:</label>
-        <input type="datetime-local" class="campo" id="fecha_de_ingreso" name="fecha_de_ingreso" value="<?= htmlspecialchars($old['fecha_de_ingreso'] ?? $registro['fecha_de_ingreso'] ?? '') ?>" required>
+        <?php
+          $fechaIngresoValor = !empty($old['fecha_de_ingreso']) 
+            ? $old['fecha_de_ingreso'] 
+            : (!empty($registro['fecha_de_ingreso']) ? date('Y-m-d\TH:i', strtotime($registro['fecha_de_ingreso'])) : '');
+        ?>
+        <input type="datetime-local" class="campo" id="fecha_de_ingreso" name="fecha_de_ingreso" value="<?= htmlspecialchars($fechaIngresoValor) ?>" required>
     </div>
 
     <div>
@@ -147,10 +206,7 @@ $registro=obtenerPorId($id);
         <label class="label-campo" for="estado">Estado:</label>
         <select class="campo" id="estado" name="estado">
             <?php $estadoActual = $old['estado'] ?? $registro['estado'] ?? ''; ?>
-            <option value="Venta legal" <?= ($estadoActual === 'Venta legal') ? 'selected' : '' ?>>Venta legal</option>
-            <option value="Adopcion" <?= ($estadoActual === 'Adopcion') ? 'selected' : '' ?>>Adopcion</option>
             <option value="Disponible" <?= in_array($estadoActual, ['Disponible', 'Venta legal', 'Venta Legal']) ? 'selected' : '' ?>>Venta legal</option>
-            <option value="Reservado" <?= in_array($estadoActual, ['Reservado', 'Adopcion', 'Adopción']) ? 'selected' : '' ?>>Adopcion</option>
             <option value="Adopcion" <?= in_array($estadoActual, ['Adopcion', 'Adopción', 'Reservado']) ? 'selected' : '' ?>>Adopción</option>
         </select>
     </div>
@@ -168,14 +224,15 @@ $registro=obtenerPorId($id);
 
   <div class="campo-completo-sep">
     <label class="label-campo" for="fotografia">Fotografía:</label>
-    <?php if (!empty($registro['fotografia'])): ?>
+    <?php if (!empty($rutaFotoActual)): ?>
         <div style="margin-bottom: 10px;">
           <p class="nota-campo">Imagen actual:</p>
-          <img src="../../uploads/mascotas/<?= htmlspecialchars($registro['fotografia']) ?>" alt="Foto actual" style="max-width: 120px; border-radius: 4px;">
+          <img src="<?= htmlspecialchars($rutaFotoActual) ?>" alt="Foto actual" style="max-width: 120px; border-radius: 4px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+          <span class="nota-campo" style="display:none; color: #8c7b6c;">Imagen no disponible</span>
         </div>
     <?php endif;?>
     <input type="file" class="campo" id="fotografia" name="fotografia" accept="image/*">
-    <img id="preview-crop" alt="Vista previa recortada (cuadrado)">
+    <img id="preview-crop" alt="Vista previa recortada (cuadrado)" style="display: none; max-width: 120px; border-radius: 4px; margin-top: 10px;">
     <p class="nota-campo">Al elegir una foto nueva se abrirá el cuadrado de recorte.</p>
   </div>
 
@@ -213,142 +270,6 @@ $registro=obtenerPorId($id);
     </div>
   </div>
 </fieldset>
-
-            </fieldset>
-
-            <fieldset>
-
-                <legend>Datos de ingreso</legend>
-
-                <div class="grid-formulario">
-
-                    <div>
-                        <label class="label-campo" for="fecha_de_ingreso">
-                            Fecha de ingreso *:
-                        </label>
-
-                        <input
-                            type="datetime-local"
-                            class="campo"
-                            id="fecha_de_ingreso"
-                            name="fecha_de_ingreso"
-                            required>
-                    </div>
-
-                    <div>
-                        <label class="label-campo" for="estado">
-                            Estado:
-                        </label>
-
-                        <input
-                            type="text"
-                            class="campo"
-                            id="estado"
-                            name="estado">
-                    </div>
-
-                    <div class="campo-completo">
-                        <label class="label-campo" for="procedencia">
-                            Procedencia *:
-                        </label>
-
-                        <textarea
-                            class="campo"
-                            id="procedencia"
-                            name="procedencia"
-                            rows="3"
-                            required></textarea>
-                    </div>
-
-                </div>
-
-            </fieldset>
-
-            <fieldset>
-
-                <legend>Información comercial</legend>
-
-                <div class="grid-formulario">
-
-                    <div>
-                        <label class="label-campo" for="costo_de_adquisicion">
-                            Costo de adquisición:
-                        </label>
-
-                        <input
-                            type="number"
-                            step="0.01"
-                            class="campo"
-                            id="costo_de_adquisicion"
-                            name="costo_de_adquisicion">
-                    </div>
-
-                    <div>
-                        <label class="label-campo" for="precio_de_venta">
-                            Precio de venta *:
-                        </label>
-
-                        <input
-                            type="number"
-                            step="0.01"
-                            class="campo"
-                            id="precio_de_venta"
-                            name="precio_de_venta"
-                            required>
-                    </div>
-
-                </div>
-
-            </fieldset>
-
-            <fieldset>
-
-                <legend>Datos clínicos</legend>
-
-                <div class="grid-formulario">
-
-                    <div>
-                        <label class="label-campo" for="desparasitacion">
-                            Desparasitación *:
-                        </label>
-
-                        <input
-                            type="date"
-                            class="campo"
-                            id="desparasitacion"
-                            name="desparasitacion"
-                            required>
-                    </div>
-
-                    <div class="campo-completo">
-                        <label class="label-campo" for="vacunas">
-                            Vacunas *:
-                        </label>
-
-                        <textarea
-                            class="campo"
-                            id="vacunas"
-                            name="vacunas"
-                            rows="3"
-                            required></textarea>
-                    </div>
-
-                    <div class="campo-completo">
-                        <label class="label-campo" for="observaciones">
-                            Observaciones *:
-                        </label>
-
-                        <textarea
-                            class="campo"
-                            id="observaciones"
-                            name="observaciones"
-                            rows="3"
-                            required></textarea>
-                    </div>
-
-                </div>
-
-            </fieldset>
 
             <div class="acciones-formulario">
         <a class="btn btn-secundario btn-chico" href="adopcion_venta.php">Cancelar</a>
@@ -404,6 +325,7 @@ $registro=obtenerPorId($id);
       }
     })();
   </script>
+  <script src="js/mascota.js"></script>
 
 </body>
 </html>

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../models/Veterinaria.php';
+require_once __DIR__ . '/fecha.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -26,12 +27,14 @@ function extraerDatosMascota(): array {
         $idMascota = (int) ($_SESSION['oldMascota'] ?? 0);
     }
 
-    unset($_SESSION['oldMascota']);
+    unset($_SESSION['mascotaSeleccionada'], $_SESSION['oldMascota']);
 
     $listaMascotas = Veterinaria::listaMascotas();
     $detMascotas = [];
     $detProp = [];
     $edad = '';
+    $vacunas = [];
+    $imagenes = [];
 
     if ($idMascota > 0) {
         $detMascotas = Veterinaria::obtenerNombreMascota($idMascota);
@@ -40,9 +43,10 @@ function extraerDatosMascota(): array {
             unset($_SESSION['mascotaSeleccionada']);
             $idMascota = 0;
         } else {
-            $_SESSION['mascotaSeleccionada'] = $idMascota;
             $detProp = Veterinaria::obtenerDatosPropietario($idMascota);
             $edad = calcularEdad((string) ($detMascotas['edad'] ?? ''));
+            $vacunas = Veterinaria::historialVacunasMascota($idMascota);
+            $imagenes = Veterinaria::historialImagenesMascota($idMascota);
         }
     } 
 
@@ -51,52 +55,19 @@ function extraerDatosMascota(): array {
         'listaMascotas' => $listaMascotas,
         'detMascotas' => $detMascotas, 
         'detProp' => $detProp,
-        'edad' => $edad
+        'edad' => $edad,
+        'vacunas' => $vacunas,
+        'imagenes' => $imagenes
     ];
 }
-
-function calcularEdad(string $fechaNacimiento): string {
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}/', $fechaNacimiento)) {
-        return $fechaNacimiento;
-    }
-    try {
-        $diferencia = (new DateTime($fechaNacimiento)) -> diff(new DateTime());
-        $fechaEsp = formatearFechaEsp($fechaNacimiento);
-
-        $difYear = $diferencia -> y;
-        $difMes = $diferencia -> m;
-        $difDia = $diferencia -> d;
-
-        if ($difYear >= 1) {
-            return $difYear . ' año(s)  /  ' . $fechaEsp;
-        } else if ($difMes >= 1) {
-            return $difMes . ' mes(es)  /  ' . $fechaEsp;
-        } else if ($difDia >= 1) {
-            return $difDia . ' dia(s)  /  ' . $fechaEsp;
-        } else {
-            return 'Recien nacido / ' . $fechaEsp;
-        }
-    } catch (Exception $error) {
-        error_log("Error en calcular la edad de la mascota " . $error -> getMessage());
-        return $fechaNacimiento;
-    }
-}
-
-// combierte la fecha en formato en español (dia, mes, año)
-function formatearFechaEsp(string $fecha) {
-    $fechaDateTime = DateTime::createFromFormat('Y-m-d', substr($fecha, 0, 10));
-
-    if (!$fechaDateTime) {
-        return $fecha;
-    }
-
-    return $fechaDateTime -> format('d/m/Y');
-}
-
 
 function extraerCitasHoy(): array {
     return Veterinaria::citasHoyVeterinaria(date('Y-m-d'));
 }
+
+/* function historialDesparasitaciones(): array { */
+/*     return Veterinaria::conseguirHistorialDesparasitacion(); */
+/* } */
 
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {

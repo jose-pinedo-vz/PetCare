@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../models/Productos.php';
 date_default_timezone_set('America/Mexico_City');
 
 function validar_datos(array $datos) {
@@ -10,9 +11,11 @@ function validar_datos(array $datos) {
 
     // El codigo es obligatorio
     if (empty($datos['codigo'])) {
-        $errores[] = "El codigo es obligatorio.";
-    }else if (!preg_match('/^(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-Z0-9\-_]+$/', $datos['codigo'])) {
-        $errores[] = "El código debe contener al menos una letra, un número y sin caracteres especiales.";
+        $errores[] = "El código es obligatorio.";
+    } else if (!preg_match('/^(\d+|(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-ZñÑ0-9\-_]+)$/', $datos['codigo'])) {
+        $errores[] = "El código debe contener solo números ejemplo: 123, o combinar letras con al menos un número ejemplo: PRD-01 (sin caracteres especiales).";
+    }else if (Productos::existeCodigo($datos['codigo'])) {
+        $errores[] = "El código del producto ya está registrado.";
     }
 
     //El nombre es obligatorio
@@ -76,6 +79,16 @@ function validar_datos(array $datos) {
         $errores[] = "La unidad de medida no puede tener mas de 5 caracteres";
     }
 
+    if (isset($datos['contenido']) && isset($datos['unidad_medida'])) {
+        if (filter_var($datos['contenido'], FILTER_VALIDATE_INT) === false && $datos['unidad_medida'] === 'pza') {
+            $errores[] = "El contenido debe ser entero si la unidad de medida es 'Pieza'.";
+        }else if (filter_var($datos['contenido'], FILTER_VALIDATE_INT) === false && $datos['unidad_medida'] === 'paq') {
+            $errores[] = "El contenido debe ser entero si la unidad de medida es 'Paquete'.";
+        }else if (filter_var($datos['contenido'], FILTER_VALIDATE_INT) === false && $datos['unidad_medida'] === 'caja') {
+            $errores[] = "El contenido debe ser entero si la unidad de medida es 'Caja'.";
+        }
+    }
+
     //El precio de venta es obligatorio
     if ($datos['precio_venta'] === '') {
         $errores[] = "El precio de venta es obligatorio.";
@@ -106,6 +119,8 @@ function validar_datos(array $datos) {
         $errores[] = "La existencia maxima debe ser un valor numerico.";
     }else if ((int)$datos['existencia_maxima'] < 0) {
         $errores[] = "La existencia maxima debe ser un valor mayor a 0.";
+    }else if ((int)$datos['existencia_maxima'] < (int)$datos['existencia_minima']) {
+        $errores[] = "La existencia maxima debe ser mayor a la existencia minima.";
     }else{
         $datos['existencia_maxima']=(int)$datos['existencia_maxima'];
     }

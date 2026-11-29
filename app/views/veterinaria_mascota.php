@@ -11,6 +11,8 @@ $listaMascotas = $datos['listaMascotas'];
 $detMascotas = $datos['detMascotas'];
 $detProp = $datos['detProp'];
 $edad = $datos['edad'];
+$vacunas_mascota = $datos['vacunas'] ?? [];
+$imagenes_mascota = $datos['imagenes'] ?? [];
 
 $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#';
 $urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) : '#';
@@ -46,13 +48,91 @@ unset($_SESSION['error']);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Datos Mascota</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <style> 
+    .columna-lateral .barra-acciones {
+        margin-top: 16px;
+        flex-shrink: 0;
+    }
+
+    .columna-principal {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .tarjeta .tabla-envoltura {
+        overflow-y: auto;
+    }
+
+    .tarjeta .tabla-envoltura thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+
+    @media (min-width: 769px) {
+        main {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        main .panel-inicio {
+            flex: 1;
+            min-height: 0;
+            align-items: stretch;
+        }
+
+        .columna-principal,
+        .columna-lateral {
+            min-height: 0;
+        }
+
+        .columna-principal .tarjeta {
+            flex: 0 0 auto;
+        }
+
+        .columna-lateral {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: 100%;
+        }
+
+        .columna-lateral .tarjeta {
+            flex: 0 0 auto;
+        }
+
+        .columna-lateral .tarjeta:last-child {
+            flex: 0 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .columna-lateral .tarjeta:last-child .tabla-envoltura {
+            flex: 0 1 auto;
+            min-height: 0;
+            max-height: none;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .tarjeta .tabla-envoltura {
+            max-height: 360px;
+        }
+    }
+
+  </style>
 </head>
 
 <body>
 
   <div class="layout">
 
-    <?php $paginaActiva = 'Veterinaria'; include __DIR__ . '/layout/sidebar.php';?>
+    <?php $paginaActiva = 'veterinaria'; include __DIR__ . '/layout/sidebar.php';?>
 
     <main>
       <div class="migaja"><a href="veterinaria_Inicio.php" class="link-tenue">Veterinaria</a> / Datos de mascota</div>
@@ -73,7 +153,7 @@ unset($_SESSION['error']);
             <h2>Seleccionar mascota</h2>
             <form method="POST" action="../controllers/veterinaria.php">
                 <select class="campo" name="id_mascota" id="mascota" onchange="this.form.submit()">
-                    <option value="">Selecciona una mascota</option>
+                    <option value="" selected disabled>Selecciona una mascota</option>
                     <?php foreach ($listaMascotas as $listM): ?>
                         <option value="<?php echo (int)$listM['id_mascota']?>" <?php echo ((int)$listM['id_mascota'] === $idMascota) ? 'selected' : '' ?> > <?php echo htmlspecialchars($listM['nombre']) ?> </option>
                     <?php endforeach; ?>
@@ -98,6 +178,48 @@ unset($_SESSION['error']);
                 <p><strong>Nombre:</strong> <?php echo muestra($detProp, 'nombre') ?></p>
                 <p><strong>Telefono:</strong> <?php echo muestra($detProp, 'telefono') ?></p>
                 <p><strong>Correo:</strong> <?php echo muestra($detProp, 'correo') ?></p>
+            </div>
+          </div>
+
+          <div class="tarjeta">
+            <h2>Historial de imágenes</h2>
+            <div class="tabla-envoltura">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Imagen</th>
+                    <th>Consulta</th>
+                    <th>Fecha</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php if (empty($imagenes_mascota)): ?>
+                    <tr>
+                      <td colspan="3">
+                        <?php echo $idMascota > 0 ? 'Esta mascota no tiene imágenes registradas' : 'Primero seleccione una mascota' ?>
+                      </td>
+                    </tr>
+                  <?php endif; ?>
+                  <?php foreach ($imagenes_mascota as $img): ?>
+                    <?php
+                      $rutaImg = '../../' . (string)$img['ruta'];
+                      $tituloImg = $img['motivo_de_consulta'] ?: ('Consulta #' . (int)$img['id_consulta']);
+                    ?>
+                    <tr>
+                      <td>
+                        <img src="<?php echo htmlspecialchars($rutaImg) ?>"
+                             alt="Imagen médica"
+                             class="foto-miniatura"
+                             title="Click para ampliar imagen"
+                             data-full="<?php echo htmlspecialchars($rutaImg) ?>"
+                             data-title="<?php echo htmlspecialchars($tituloImg) ?>">
+                      </td>
+                      <td><?php echo htmlspecialchars($tituloImg) ?></td>
+                      <td><?php echo !empty($img['fecha_subida']) ? htmlspecialchars(formatearFechaEsp((string)$img['fecha_subida'])) : 'Sin fecha' ?></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -126,18 +248,25 @@ unset($_SESSION['error']);
                 <thead>
                     <tr>
                         <th>Vacuna</th>
-                        <th>Aplicada</th>
                         <th>Fecha</th>
                         <th>Veterinario</th>
                     </tr>
                 </thead>
                 <tbody id="tablaVacunas"><!--Estas recuerda que se sacan de la tabla vacunas siempre que tengan el id de la mascota seleccionada-->
-                  <tr>
-                    <td>vacuna</td>
-                    <td>aplicada</td> <!-- Es tinyint en bd, o sea, 1 es atendido y 0 es no-->
-                    <td>11/11/2011</td>
-                    <td>Gerundi Bocanegra</td>
-                  </tr>
+                    <?php if (empty($vacunas_mascota)): ?>
+                        <tr>
+                            <td colspan="3">
+                                <?php echo $idMascota > 0 ? 'Esta mascota no tiene vacunas registradas' : 'Primero seleccione una mascota' ?>
+                            </td>
+                        </tr>
+                        <?php endif; ?>
+                    <?php foreach ($vacunas_mascota as $vm): ?>
+                        <tr>
+                            <td><?php echo htmlspecialchars($vm['vacuna']) ?></td>
+                            <td><?php echo !empty($vm['fecha_aplicacion']) ? htmlspecialchars(formatearFechaEsp((string)$vm['fecha_aplicacion'])) : 'Sin fecha' ?></td>
+                            <td><?php echo htmlspecialchars($vm['veterinario'] ?? 'Externo') ?></td>
+                        </tr>
+                    <?php endforeach; ?>
                 </tbody>
               </table>
             </div>
@@ -152,5 +281,6 @@ unset($_SESSION['error']);
       </div>
     </main>
   </div>
+  <script src="js/visor_imagen.js"></script>
 </body>
 </html>

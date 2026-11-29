@@ -169,6 +169,9 @@ function validar_datos($datos) {
     } else {
         $datos['estado'] = $estado;
     }
+    if ($datos['estado'] === 'Adopcion') {
+        $datos['precio_de_venta'] = 0;
+    }
 
     $validarTextoLibre = function(string $campo, string $nombreCampo, int $min, int $max) use (&$errores): ?string {
         $limpio = preg_replace('/\s+/u', ' ', trim($campo));
@@ -239,7 +242,7 @@ function validar_datos($datos) {
         header("Location: ../views/agregar_adopcion_venta.php");
         exit;
     } else {
-        $advert = insertar($datos);
+        $advert = insertar_adopcion($datos);
         if (is_array($advert) && count($advert) > 0) {
             if ($advert[0] === "Error BD") {
                 $_SESSION['errores'] = ["No se pudo conectar a la base de datos: " . $advert[1]];

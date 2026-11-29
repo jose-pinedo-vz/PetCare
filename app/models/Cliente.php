@@ -9,6 +9,47 @@ if (file_exists(__DIR__ . '/conexion_db.php')) {
 
 class Cliente
 {
+
+    public static function estaRegistrado(string $correo, string $telefono, ?int $id_cliente = null): bool {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+
+            if ($id_cliente === null) {
+                $consulta = $conexion -> prepare(
+                    "
+                        SELECT COUNT(*)
+                        FROM clientes
+                        WHERE (correo = ? OR telefono = ?) AND esta_activo = 1
+                    "
+                );
+                $consulta -> execute([$correo, $telefono]);
+            }
+
+            else {
+                $consulta = $conexion -> prepare(
+                    "
+                        SELECT COUNT(*)
+                        FROM clientes
+                        WHERE (correo = ? OR telefono = ?) AND id_cliente != ? AND esta_activo = 1
+                    "
+                );
+                $consulta -> execute([$correo, $telefono, $id_cliente]);
+            }
+
+            $total = $consulta -> fetchColumn();
+
+            if ($total > 0) {
+                return true;
+            } else {
+                return false; 
+            }
+
+        } catch (Exception $error) {
+            error_log("Error en la funcion de que si esta registrado " . $error -> getMessage());
+            return false;
+        }
+    }
+
     public static function generarIdCliente(PDO $db): int
     {
          try {
@@ -106,6 +147,13 @@ class Cliente
                 return ['exito' => false, 'id' => null, 'mensaje' => 'Ese nombre de usuario ya está en uso.'];
             }
 
+            // el login es compartido: tampoco puede coincidir con el usuario de un empleado
+            $existeEmpleado = $db->prepare("SELECT COUNT(*) FROM usuarios WHERE usuario = ?");
+            $existeEmpleado->execute([$datos['usuario']]);
+            if ((int) $existeEmpleado->fetchColumn() > 0) {
+                return ['exito' => false, 'id' => null, 'mensaje' => 'Ese nombre de usuario ya está en uso.'];
+            }
+
             $id = self::generarIdCliente($db);
 
             $sql = "INSERT INTO clientes (
@@ -120,7 +168,7 @@ class Cliente
                 $datos['apellido'],
                 $datos['telefono'],
                 $datos['correo'],
-                !empty($datos['direccion']) ? $datos['direccion'] : null,
+                !empty($datos['direccion']) ? $datos['direccion'] : '',
                 $datos['contacto_emergencia'],
                 $datos['telefono_emergencia'],
                 $datos['usuario'],
@@ -191,15 +239,85 @@ class Cliente
         }
     }
 
+    // Mi perfil (cliente): actualiza los datos que el cliente puede cambiar
+    // (no toca id, contraseña, fecha de registro, esta_activo, observaciones ni tokens)
+    public static function actualizarPerfil(int $id, array $datos): array
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->prepare(
+                "UPDATE clientes SET
+                    usuario = ?, nombre = ?, apellido = ?, fecha_nacimiento = ?, sexo = ?, rfc = ?,
+                    telefono = ?, telefono_alternativo = ?, correo = ?,
+                    calle = ?, numero_exterior = ?, numero_interior = ?, colonia = ?,
+                    ciudad = ?, estado = ?, codigo_postal = ?,
+                    contacto_emergencia = ?, telefono_emergencia = ?
+                 WHERE id_cliente = ?"
+            );
+            // Los opcionales vacíos se guardan como NULL (estado no acepta NULL, va vacío)
+            $nulo = fn(string $campo) => ($datos[$campo] ?? '') !== '' ? $datos[$campo] : null;
+            $stmt->execute([
+                $datos['usuario'],
+                $datos['nombre'],
+                $datos['apellido'],
+                $nulo('fecha_nacimiento'),
+                $nulo('sexo'),
+                $nulo('rfc'),
+                $datos['telefono'],
+                $nulo('telefono_alternativo'),
+                $datos['correo'],
+                $nulo('calle'),
+                $nulo('numero_exterior'),
+                $nulo('numero_interior'),
+                $nulo('colonia'),
+                $nulo('ciudad'),
+                $datos['estado'] ?? '',
+                $nulo('codigo_postal'),
+                $datos['contacto_emergencia'],
+                $datos['telefono_emergencia'],
+                $id
+            ]);
+            return ['exito' => true, 'mensaje' => 'Tus datos se guardaron correctamente.'];
+        } catch (Exception $e) {
+            error_log('Error en Cliente::actualizarPerfil: ' . $e->getMessage());
+            return ['exito' => false, 'mensaje' => 'No se pudieron guardar tus datos. Intenta de nuevo.'];
+        }
+    }
+
+    // Mi perfil (cliente): cambia la contraseña (recibe la contraseña ya encriptada)
+    public static function actualizarContrasena(int $id, string $contrasenaHash): bool
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->prepare("UPDATE clientes SET contrasena = ? WHERE id_cliente = ?");
+            return $stmt->execute([$contrasenaHash, $id]);
+        } catch (Exception $e) {
+            error_log('Error en Cliente::actualizarContrasena: ' . $e->getMessage());
+            return false;
+        }
+    }
+
     public static function eliminar(int $id): bool
     {
         try {
             $db = ConexionDB::obtenerConexion();
+            $db->beginTransaction();
             $stmt = $db->prepare("UPDATE clientes 
                                   SET esta_activo = 0
                                   WHERE id_cliente = ?");
-            return $stmt->execute([$id]);
+            $stmt->execute([$id]);
+
+            $stmtMascotas = $db->prepare("UPDATE mascotas 
+                                          SET esta_activo = 0 
+                                          WHERE id_cliente = ?");
+            $stmtMascotas->execute([$id]);
+
+            $db->commit();
+            return true;
         } catch (Exception $e) {
+            if (isset($db) && $db->inTransaction()) {
+                $db->rollBack();
+            }
             return false;
         }
     }

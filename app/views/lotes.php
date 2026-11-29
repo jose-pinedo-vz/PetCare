@@ -3,9 +3,20 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+if (!isset($_SESSION['usuario'])) {
+    header("Location: ../views/login.php");
+    exit();
+}
+
+if (empty($_SESSION['csrf_lotes'])) {
+    $_SESSION['csrf_lotes'] = bin2hex(random_bytes(32));
+}
+
 require_once __DIR__ . '/../models/Lotes.php';
 $productos = Lotes::obtenerProductosActivosConProveedor();
 $lotes = Lotes::obtenerLotes();
+$mensajeLotes = $_SESSION['mensaje_lotes'] ?? null;
+unset($_SESSION['mensaje_lotes']);
 
 $erroresLote = $_SESSION['errores'] ?? [];
 $loteAnterior = $_SESSION['old'] ?? [];
@@ -32,7 +43,10 @@ $por_caducar = 0;
 $unidad_lotes = 0;
 $lotes_vencidos = 0;
 foreach ($lotes as $lote){
-    if (!empty($lote['fecha_caducidad'])) {
+    $cantidadLote = (int) $lote['cantidad'];
+    if ($cantidadLote <= 0) {
+        $lotes_vencidos++;
+    } elseif (!empty($lote['fecha_caducidad'])) {
         $fechaCaducidad = new DateTimeImmutable($lote['fecha_caducidad']);
         $diasRestantes = (int) $hoy->diff($fechaCaducidad)->format('%r%a');
 
@@ -74,6 +88,11 @@ foreach ($lotes as $lote){
 			</nav>
 
 			<section id="lotes" aria-label="Gestión de lotes">
+				<?php if (is_array($mensajeLotes) && isset($mensajeLotes['texto'])): ?>
+					<p class="<?= ($mensajeLotes['tipo'] ?? '') === 'error' ? 'msg-error' : 'msg-success' ?>" role="<?= ($mensajeLotes['tipo'] ?? '') === 'error' ? 'alert' : 'status' ?>">
+						<?= $escapar($mensajeLotes['texto']) ?>
+					</p>
+				<?php endif; ?>
 				<div class="lotes-resumen" aria-label="Resumen de lotes">
 					<div class="lote-resumen-tarjeta">
 						<span>Lotes registrados</span>
@@ -114,11 +133,12 @@ foreach ($lotes as $lote){
 				<div class="lotes-grid" id="lista-lotes">
 
 					<?php foreach ($lotes as $lote):
+						$cantidadLote = (int) $lote['cantidad'];
 						if (!empty($lote['fecha_caducidad'])) {
 							$fechaCaducidad = new DateTimeImmutable($lote['fecha_caducidad']);
 							$diasRestantes = (int) $hoy->diff($fechaCaducidad)->format('%r%a');
 
-							if ($diasRestantes < 0) {
+							if ($diasRestantes < 0 || $cantidadLote <= 0) {
 								$estado = 'vencido';
 								$textoEstado = 'Vencido';
 							} elseif ($diasRestantes <= 15) {
@@ -129,8 +149,8 @@ foreach ($lotes as $lote){
 								$textoEstado = 'Vigente';
 							}
 						} else {
-							$estado = 'vigente';
-							$textoEstado = 'Vigente';
+							$estado = $cantidadLote <= 0 ? 'vencido' : 'vigente';
+							$textoEstado = $cantidadLote <= 0 ? 'Vencido' : 'Vigente';
 						}
 
 						$escapar = static fn($valor) => htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
@@ -175,6 +195,13 @@ foreach ($lotes as $lote){
     			    	        <span>Cantidad disponible</span>
     			    	        <strong><?= $escapar($lote['cantidad']) ?></strong>
     			    	    </div>
+						<form class="lote-eliminar-formulario" action="../controllers/lotes.php" method="post" data-confirmar-eliminacion-lote>
+							<input type="hidden" name="accion" value="eliminar">
+							<input type="hidden" name="csrf" value="<?= $escapar($_SESSION['csrf_lotes']) ?>">
+							<input type="hidden" name="id_producto" value="<?= (int) $lote['id_producto'] ?>">
+							<input type="hidden" name="lote" value="<?= $escapar($lote['lote']) ?>">
+							<button class="btn btn-peligro btn-chico" type="submit" aria-label="Eliminar lote <?= $escapar($lote['lote']) ?>">Eliminar lote</button>
+						</form>
     			    	</article>
     				<?php endforeach; ?>
 				</div>
@@ -199,12 +226,17 @@ foreach ($lotes as $lote){
 					<?php endforeach; ?>
 				</ul>
 			</div>
+
 		<?php endif; ?>
+		<?php require_once __DIR__ . '/../models/Lotes.php';
+		$codigo ='';
+		$codigo = Lotes::generarSiguienteLote(); ?>
+		
 		<form id="formulario-lote" action="../controllers/lotes.php" method="post" novalidate>
 			<div class="lote-formulario">
 				<div class="lote-campo">
 					<label for="lote-id">Código de lote</label>
-					<input class="campo" id="lote-id" name="lote" type="text" maxlength="20" value="<?= $escapar($loteAnterior['lote'] ?? '') ?>" required>
+					<input class="campo" id="lote-id" name="lote" type="text" maxlength="20" value="<?= $escapar($loteAnterior['lote'] ?? $codigo ?? '') ?>" readonly required>
 				</div>
 				<div class="lote-campo contenedor-buscador">
 					<label for="lote-producto">Producto</label>
@@ -248,7 +280,7 @@ foreach ($lotes as $lote){
 					<input class="campo" id="lote-precio" name="precio_compra" type="number" min="0.01" step="0.01" value="<?= $escapar($loteAnterior['precio_compra'] ?? '') ?>" required>
 				</div>
 				<div class="lote-campo">
-					<label for="lote-ubicacion">Ubicación</label>
+					<label for="lote-ubicacion">Ubicación estanteria</label>
 					<input class="campo" id="lote-ubicacion" name="ubicacion" type="text" maxlength="20" value="<?= $escapar($loteAnterior['ubicacion'] ?? '') ?>" required>
 				</div>
 				<div class="lote-campo">
@@ -287,6 +319,14 @@ foreach ($lotes as $lote){
 		buscarLote.addEventListener('input', filtrarLotes);
 		filtroLote.addEventListener('change', filtrarLotes);
 		filtrarLotes();
+
+		document.querySelectorAll('[data-confirmar-eliminacion-lote]').forEach((formulario) => {
+			formulario.addEventListener('submit', (evento) => {
+				if (!window.confirm('¿Eliminar permanentemente este lote?')) {
+					evento.preventDefault();
+				}
+			});
+		});
 	</script>
 	<script src="js/lotes.js" defer></script>
 </body>

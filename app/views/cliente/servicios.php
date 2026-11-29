@@ -1,6 +1,8 @@
 <?php
 session_start();
+require_once __DIR__ . '/../../models/Publico.php';
 $paginaActiva = 'servicios';
+$servicios = Publico::servicios();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -16,82 +18,33 @@ $paginaActiva = 'servicios';
     <main class="contenedor">
         <div>
             <h1 class="titulo-pagina">Nuestros servicios</h1>
-            <p class="subtitulo-pagina">Elige el que necesita tu mascota y agenda tu cita. Los precios son de ejemplo.</p>
+            <p class="subtitulo-pagina">Elige el que necesita tu mascota y agenda tu cita. </p>
         </div>
 
         <section>
 
+            <?php if (empty($servicios)): ?>
+                <p class="aviso">Por ahora no hay servicios para mostrar.</p>
+            <?php endif; ?>
+            <?php foreach ($servicios as $srv): ?>
             <article class="tarjeta-servicio">
-                <div class="foto-marcador tarjeta-servicio__foto">Foto: baño</div>
+                <div class="foto-marcador tarjeta-servicio__foto"><?= htmlspecialchars($srv['nombre']) ?></div>
 
                 <div class="tarjeta-servicio__descripcion">
-                    <h2 class="tarjeta-servicio__titulo">Baño</h2>
-                    <p class="tarjeta-servicio__texto">Baño y secado para tu mascota. Puede incluir tratamientos especiales si lo necesita.</p>
+                    <h2 class="tarjeta-servicio__titulo"><?= htmlspecialchars($srv['nombre']) ?></h2>
+                    <p class="tarjeta-servicio__texto"><?= htmlspecialchars((string)($srv['descripcion'] ?? '')) ?></p>
                     <div class="grupo-etiquetas">
-                        <span class="etiqueta">60 min</span>
-                        <span class="etiqueta">Estética</span>
+                        <span class="etiqueta"><?= (int)$srv['duracion'] ?> min</span>
+                        <span class="etiqueta"><?= htmlspecialchars($srv['categoria']) ?></span>
                     </div>
                 </div>
 
                 <div class="tarjeta-servicio__precio">
-                    <p class="tarjeta-servicio__monto">$150</p>
-                    <a class="boton" href="agendar_cita.php?servicio=bano">Agendar</a>
+                    <p class="tarjeta-servicio__monto">$<?= number_format((float)$srv['precio'], 2) ?></p>
+                    <a class="boton" href="agendar_cita.php?servicio=<?= (int)$srv['id_servicio'] ?>">Agendar</a>
                 </div>
             </article>
-
-            <article class="tarjeta-servicio">
-                <div class="foto-marcador tarjeta-servicio__foto">Foto: corte de pelo</div>
-
-                <div class="tarjeta-servicio__descripcion">
-                    <h2 class="tarjeta-servicio__titulo">Corte de pelo</h2>
-                    <p class="tarjeta-servicio__texto">Corte según el tipo de pelaje y el estilo que prefieras.</p>
-                    <div class="grupo-etiquetas">
-                        <span class="etiqueta">90 min</span>
-                        <span class="etiqueta">Estética</span>
-                    </div>
-                </div>
-
-                <div class="tarjeta-servicio__precio">
-                    <p class="tarjeta-servicio__monto">$250</p>
-                    <a class="boton" href="agendar_cita.php?servicio=corte_pelo">Agendar</a>
-                </div>
-            </article>
-
-            <article class="tarjeta-servicio">
-                <div class="foto-marcador tarjeta-servicio__foto">Foto: corte de uñas</div>
-
-                <div class="tarjeta-servicio__descripcion">
-                    <h2 class="tarjeta-servicio__titulo">Corte de uñas</h2>
-                    <p class="tarjeta-servicio__texto">Corte y limado seguro de uñas.</p>
-                    <div class="grupo-etiquetas">
-                        <span class="etiqueta">20 min</span>
-                        <span class="etiqueta">Estética</span>
-                    </div>
-                </div>
-
-                <div class="tarjeta-servicio__precio">
-                    <p class="tarjeta-servicio__monto">$60</p>
-                    <a class="boton" href="agendar_cita.php?servicio=corte_unas">Agendar</a>
-                </div>
-            </article>
-
-            <article class="tarjeta-servicio">
-                <div class="foto-marcador tarjeta-servicio__foto">Foto: desparasitación</div>
-
-                <div class="tarjeta-servicio__descripcion">
-                    <h2 class="tarjeta-servicio__titulo">Desparasitación</h2>
-                    <p class="tarjeta-servicio__texto">Aplicación del desparasitante adecuado a su peso y especie, a cargo de nuestro veterinario.</p>
-                    <div class="grupo-etiquetas">
-                        <span class="etiqueta">30 min</span>
-                        <span class="etiqueta">Veterinaria</span>
-                    </div>
-                </div>
-
-                <div class="tarjeta-servicio__precio">
-                    <p class="tarjeta-servicio__monto">$120</p>
-                    <a class="boton" href="agendar_cita.php?servicio=desparasitacion">Agendar</a>
-                </div>
-            </article>
+            <?php endforeach; ?>
 
             <article class="tarjeta-servicio tarjeta-servicio--destacada">
                 <div class="foto-marcador foto-marcador--oscura tarjeta-servicio__foto">Foto: hotel</div>
@@ -102,15 +55,16 @@ $paginaActiva = 'servicios';
                     <ul class="tarjeta-servicio__requisitos">
                         <li>Esquema de vacunación completo (se revisa al llegar).</li>
                         <li>Baño y cortes se cobran aparte.</li>
-                        <li>La reservación la confirma nuestro equipo.</li>
+                        <li>La reservación se hace en sucursal y la registra nuestro equipo.</li>
                     </ul>
                     <div class="grupo-etiquetas">
-                        <span class="etiqueta etiqueta--sobre-oscuro">Precio por noche (por definir)</span>
+                        <span class="etiqueta etiqueta--sobre-oscuro">Desde $150 por noche (según tamaño)</span>
                     </div>
                 </div>
 
                 <div class="tarjeta-servicio__precio">
-                    <a class="boton boton--secundario" href="solicitar_reservacion.php">Solicitar reservación</a>
+                    <!-- Las reservaciones de hotel se hacen en sucursal; un empleado las registra en su panel -->
+                    <p class="tarjeta-servicio__texto">Reserva en sucursal: visítanos con tu mascota.</p>
                 </div>
             </article>
 

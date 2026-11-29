@@ -70,14 +70,18 @@ function errorSession(string $error) : void {
 }
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    if (strtolower((string)($_SESSION['rol'] ?? '')) !== 'admin') {
+        header("Location: ../views/inicio.php");
+        exit();
+    }
 
     $errores = [];
 
     $id_empleado = !empty($_POST['id_empleado']) ? (int)$_POST['id_empleado'] : null;
 
 
-    $nombre = preg_replace('/\s+/u', ' ', trim($_POST['nombre'] ?? ''));
-    $apellido = preg_replace('/\s+/u', ' ', trim($_POST['apellido'] ?? ''));
+    $nombre = trim(preg_replace('/\s+/u', ' ', $_POST['nombre'] ?? ''));
+    $apellido = trim(preg_replace('/\s+/u', ' ', $_POST['apellido'] ?? ''));
     $telefono = trim($_POST['telefono'] ?? '');
     $correo = trim($_POST['correo'] ?? '');
     $calle = preg_replace('/\s+/u', ' ', trim($_POST['calle'] ?? ''));
@@ -101,7 +105,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     $soloCodigo_postal = '/^[0-9]{5}$/';
 
-    $puestosValidos = ['Gerente', 'Veterinario/a', 'Veterinario', 'Vendedor', 'Estilista'];
+    $puestosValidos = ['Gerente', 'Veterinario/a', 'Veterinario', 'Vendedor', 'Estilista', 'Recepcionista', 'Hotelero'];
     $horariosValidos = ['Matutino', 'Vespertino'];
 
     $patronNumero = '/^[a-zA-Z0-9\-\/]{1,15}$/';
@@ -244,21 +248,27 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $errores[] = "El puesto es obligatorio.";
     } else if (!in_array($puesto, $puestosValidos, true)) {
         $errores[] = "El puesto seleccionado no es válido.";
+    } else if ($puesto !== 'Veterinario') {
+        $especialidad = '';
+        $num_cedula_profesional = '';
     }
 
     $esVeterinario = in_array($puesto, ['Veterinario', 'Veterinario/a'], true);
 
     if ($esVeterinario) {
         if ($num_cedula_profesional === '') {
-            $errores[] = "El número de cédula profesional es obligatorio para el puesto de Veterinario/a.";
+            $errores[] = "El número de cédula profesional es obligatorio para el puesto de Veterinario.";
+        }
+        if ($especialidad === '') {
+            $errores[] = "La especialidad es obligatoria para el puesto de Veterinario.";
         }
     } else {
         if ($num_cedula_profesional !== '') {
-            $errores[] = "El número de cédula profesional solo aplica para el puesto de Veterinario/a.";
+            $errores[] = "El número de cédula profesional solo aplica para el puesto de Veterinario.";
             $num_cedula_profesional = '';
         }
         if ($especialidad !== '') {
-            $errores[] = "La especialidad solo aplica para el puesto de Veterinario/a.";
+            $errores[] = "La especialidad solo aplica para el puesto de Veterinario.";
             $especialidad = '';
         }
     }
@@ -315,7 +325,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     // validar que no este en la base de datos
     $estaReg = Empleados::estaRegistrado($correo, $telefono, $id_empleado);
     if ($estaReg) {
-        $errores[] = "Ya existe un empleado registrado con el mismo correo electronico o numero de telefono";
+        $errores[] = "Ya existe un empleado registrado con el mismo correo electrónico o numero de teléfono";
     }
 
     if (count($errores) > 0) {
