@@ -85,8 +85,15 @@ document.addEventListener("DOMContentLoaded", async function()
 
     if (cliente)
     {
+        // ===============================================================================================================
 
-        const elegir_mascota = async (mostrarMascotas) =>
+        // cambio anterior 
+        // const elegir_mascota = async (mostrarMascotas) =>
+
+        // cambio nuevo
+        const elegir_mascota = async (mostrarMascotas, mascotaPreseleccionada = '') =>
+
+        // ===============================================================================================================
         {
             //console.log("se ejecuta");
             const mascota = document.getElementById("mascota");
@@ -133,6 +140,19 @@ document.addEventListener("DOMContentLoaded", async function()
                     option.textContent = item.nombre;
                     mascota.appendChild(option);
                 }
+
+                // ===============================================================================================================
+                
+                // cambio anterior
+                // no habia nada
+
+                // cambio nuevo 
+                if (mascotaPreseleccionada) {
+                    mascota.value = String(mascotaPreseleccionada);
+
+                }
+
+                // ===============================================================================================================
             }
         }
         cliente.addEventListener('change', (event) =>
@@ -143,7 +163,16 @@ document.addEventListener("DOMContentLoaded", async function()
 
         if (cliente.value && cliente.value.trim() !== '')
         {
-            elegir_mascota(cliente.value.trim());
+            // ================================================================================================================
+
+            // cambio anterior
+            // elegir_mascota(cliente.value.trim());
+
+            // cambio nuevo 
+            const mascotaInicial = document.getElementById('mascota').value;
+            elegir_mascota(cliente.value.trim(), mascotaInicial);
+
+            // ===============================================================================================================
         }
     }
 });
@@ -171,6 +200,17 @@ document.addEventListener("DOMContentLoaded", async function()
 
                 for (const item of datos)
                 {
+
+                    // ===============================================================================================================
+
+                    // cambio anterior
+                    // no habia nada
+                    
+                    // cambio nuevo
+                    if (cliente.querySelector(`option[value="${item.id_cliente}"]`)) continue;
+
+                    // ===============================================================================================================
+
                     const option = document.createElement("option");
                     option.value = item.id_cliente;
                     option.textContent = item.id_cliente + " - " + item.nombre + " " + item.apellido ;

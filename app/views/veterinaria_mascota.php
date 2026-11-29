@@ -14,7 +14,8 @@ $edad = $datos['edad'];
 $vacunas_mascota = $datos['vacunas'] ?? [];
 $imagenes_mascota = $datos['imagenes'] ?? [];
 
-$urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#';
+/* $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#'; */
+$urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota : '#';
 $urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) : '#';
 
 /* $idConsulta    = 0; */

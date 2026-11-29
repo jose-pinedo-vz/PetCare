@@ -89,7 +89,8 @@
                     <td class="acciones">
                       <a class="btn btn-chico" href="editar_cliente.php?id=<?php echo urlencode((string)$c['id_cliente']); ?>">Editar</a>
                       <a class="btn btn-chico btn-info" href="agregar_mascota.php?id_cliente=<?php echo urlencode((string)$c['id_cliente']); ?>">+ Mascota</a>
-                      <a class="btn btn-chico btn-aviso" href="agendarCita.php?claveCliente=<?php echo urlencode((string)$c['id_cliente']); ?>">+ Cita</a>
+                      <!--<a class="btn btn-chico btn-aviso" href="agendarCita.php?claveCliente= <?php echo urlencode((string)$c['id_cliente']); ?>">+ Cita</a> -->
+                      <a class="btn btn-chico btn-aviso" href="nueva_consulta_cliente_mascota.php?claveCliente=<?php echo urlencode((string)$c['id_cliente']); ?>">+ Cita</a>
                       <a class="btn btn-chico btn-eliminar btn-peligro" href="eliminar_cliente.php?id=<?php echo urlencode((string)$c['id_cliente']); ?>&amp;nombre=<?php echo urlencode($c['nombre']); ?>&amp;apellido=<?php echo urlencode($c['apellido']); ?>">Eliminar</a>
                     </td>
                   </tr>
