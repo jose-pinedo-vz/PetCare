@@ -589,7 +589,7 @@ class Ventas
                              ELSE TRIM(CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''))) END AS cliente_nombre,
                         c.telefono AS cliente_telefono,
                         TRIM(CONCAT(COALESCE(e.nombre, ''), ' ', COALESCE(e.apellido, ''))) AS empleado_nombre,
-                        v.estado, p.forma_pago, p.monto_recibido, p.cambio, p.referencia_pago, v.total, v.factura
+                        v.estado, p.forma_pago, p.monto_recibido, p.cambio, p.referencia_pago, v.total, v.factura, v.observaciones
                  FROM ventas v
                  LEFT JOIN clientes c ON c.id_cliente = v.cliente
                  LEFT JOIN empleados e ON e.id_empleado = v.empleado
@@ -622,6 +622,21 @@ class Ventas
             );
             $stmt->execute([$idVenta]);
             $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Venta de mascota: no tiene renglones, se muestra como uno solo
+            $obsVenta = (string)($venta['observaciones'] ?? '');
+            unset($venta['observaciones']);
+            if (empty($productos) && empty($servicios) && str_starts_with($obsVenta, 'Venta de mascota: ')) {
+                $productos[] = [
+                    'codigo' => 'MASCOTA',
+                    'nombre' => 'Mascota: ' . preg_replace('/\s*\(animal \d+\)$/', '', substr($obsVenta, strlen('Venta de mascota: '))),
+                    'cantidad' => 1,
+                    'precio_unitario' => (float)$venta['total'],
+                    'descuento' => 0,
+                    'iva' => 0,
+                    'subtotal' => (float)$venta['total'],
+                ];
+            }
 
             // Totales a partir de los renglones
             $subtotal = 0;
