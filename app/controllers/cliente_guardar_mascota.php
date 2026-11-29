@@ -52,12 +52,8 @@ if (!in_array($tamanio, ['Pequeño', 'Mediano', 'Grande', 'Gigante'], true)) {
 // fecha de nacimiento: obligatoria, no futura y con edad maxima segun la especie
 validarFechaNacimientoMascotaCliente($errores, $edad, $especie);
 
-// temperamento: opcional, sin numeros (igual que el empleado)
-if ($temperamento !== '' && preg_match('/\d/', $temperamento)) {
-    $errores[] = 'El temperamento no puede contener números.';
-} elseif (mb_strlen($temperamento) > 100) {
-    $errores[] = 'El temperamento no puede tener más de 100 caracteres.';
-}
+// temperamento: opcional, solo letras, espacios y comas
+validarTemperamentoMascotaCliente($errores, $temperamento);
 
 // alergias, enfermedades, medicamentos, desparasitacion, etc. (mismos campos que el empleado)
 validarSaludMascotaCliente($errores, [

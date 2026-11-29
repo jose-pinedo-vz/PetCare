@@ -61,6 +61,19 @@ function validarFechaNacimientoMascotaCliente(array &$errores, string $fechaNaci
     }
 }
 
+// Temperamento: opcional; solo letras, espacios y comas (y que no sean puras comas)
+function validarTemperamentoMascotaCliente(array &$errores, string $temperamento): void
+{
+    if ($temperamento === '') {
+        return;
+    }
+    if (!preg_match('/^[\p{L}\s,]+$/u', $temperamento) || !preg_match('/\p{L}/u', $temperamento)) {
+        $errores[] = 'El temperamento solo puede tener letras, espacios y comas.';
+    } elseif (mb_strlen($temperamento) > 100) {
+        $errores[] = 'El temperamento no puede tener más de 100 caracteres.';
+    }
+}
+
 // Campos de salud y manejo (los mismos del formulario del empleado).
 // Para el cliente son opcionales; si escribe algo debe incluir texto, no solo números.
 function validarSaludMascotaCliente(array &$errores, array $datos, string $fechaNacimiento): void
