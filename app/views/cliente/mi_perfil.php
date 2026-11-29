@@ -219,7 +219,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
                     <div class="formulario-rejilla">
                         <div class="campo campo--ancho-completo">
                             <label class="campo__etiqueta" for="calle">Calle</label>
-                            <input class="campo__entrada" type="text" id="calle" name="calle" maxlength="100" placeholder="Ej. Av. Juárez" value="<?= valorPerfil($old, $cliente, 'calle') ?>">
+                            <input class="campo__entrada" type="text" id="calle" name="calle" maxlength="100" pattern="[\p{L}0-9 .,#°º'&quot;´\-\/\(\)\[\]]+" title="Letras, números y signos como . , # - / ( )" placeholder="Ej. Av. Juárez" value="<?= valorPerfil($old, $cliente, 'calle') ?>">
                         </div>
 
                         <div class="campo">
@@ -240,7 +240,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="colonia">Colonia</label>
-                            <input class="campo__entrada" type="text" id="colonia" name="colonia" maxlength="60" list="lista_colonias" placeholder="Ej. San Francisco" value="<?= valorPerfil($old, $cliente, 'colonia') ?>">
+                            <input class="campo__entrada" type="text" id="colonia" name="colonia" maxlength="60" pattern="[\p{L}0-9 .,#°º'&quot;´\-\/\(\)\[\]]+" title="Letras, números y signos como . , # - / ( )" list="lista_colonias" placeholder="Ej. San Francisco" value="<?= valorPerfil($old, $cliente, 'colonia') ?>">
                             <datalist id="lista_colonias"></datalist>
                         </div>
 
@@ -251,7 +251,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="estado">Estado</label>
-                            <input class="campo__entrada" type="text" id="estado" name="estado" maxlength="60" placeholder="Ej. Zacatecas" value="<?= valorPerfil($old, $cliente, 'estado') ?>">
+                            <input class="campo__entrada" type="text" id="estado" name="estado" maxlength="60" pattern="[\p{L} ]+" title="Solo letras y espacios" placeholder="Ej. Zacatecas" value="<?= valorPerfil($old, $cliente, 'estado') ?>">
                         </div>
                     </div>
 
@@ -293,7 +293,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
                         const lugares = await respuesta.json();
 
                         if (lugares.length === 0) {
-                            cpMensaje.textContent = 'No encontramos ese código postal. Escribe los datos a mano.';
+                            cpMensaje.textContent = 'Ese código postal no existe. Revísalo.';
                             return;
                         }
 

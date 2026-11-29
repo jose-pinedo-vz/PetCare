@@ -25,6 +25,12 @@ function regresarConErrores(array $errores, string $destino, array $old = []): v
     exit;
 }
 
+// Para comparar textos sin importar mayúsculas ni acentos: "MÉXICO" y "mexico" son iguales
+function textoComparable(string $texto): string
+{
+    return strtr(mb_strtolower($texto, 'UTF-8'), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
+}
+
 /* ---------- 0. Buscar código postal (lo llama el JS de Mi perfil) ---------- */
 if ($accion === 'codigo_postal') {
     header('Content-Type: application/json; charset=utf-8');
@@ -116,6 +122,8 @@ if ($accion === 'datos') {
     }
     if ($datos['telefono_alternativo'] !== '' && !preg_match('/^[0-9]{10}$/', $datos['telefono_alternativo'])) {
         $errores[] = 'El teléfono alternativo debe tener 10 dígitos.';
+    } elseif ($datos['telefono_alternativo'] !== '' && $datos['telefono_alternativo'] === $datos['telefono']) {
+        $errores[] = 'El teléfono alternativo debe ser diferente a tu teléfono.';
     }
 
     // Correo
@@ -137,6 +145,9 @@ if ($accion === 'datos') {
         }
     }
     if ($hayDireccion) {
+        // sin < > ni otros símbolos; los signos permitidos son los que traen las colonias de codigos_postales
+        $textoDireccion = '/^[\p{L}0-9 .,#°º\'"´\-\/()\[\]]+$/u';
+
         $obligatorios = [
             'calle' => 'la calle', 'numero_exterior' => 'el número exterior', 'codigo_postal' => 'el código postal',
             'colonia' => 'la colonia', 'ciudad' => 'la ciudad', 'estado' => 'el estado',
@@ -148,6 +159,9 @@ if ($accion === 'datos') {
         }
         if (mb_strlen($datos['calle']) > 100) {
             $errores[] = 'La calle no puede tener más de 100 caracteres.';
+        } elseif ($datos['calle'] !== '' && (!preg_match($textoDireccion, $datos['calle']) || !preg_match('/[\p{L}0-9]/u', $datos['calle']))) {
+            // hay calles que son solo un número ("Calle 4"), por eso se aceptan números
+            $errores[] = 'La calle solo puede tener letras, números y signos como . , # - / ( ).';
         }
     
         foreach (['numero_exterior' => 'El número exterior', 'numero_interior' => 'El número interior'] as $campo => $texto) {
@@ -157,12 +171,48 @@ if ($accion === 'datos') {
                 $errores[] = $texto . ' no puede ser negativo.';
             }
         }
-        if ($datos['codigo_postal'] !== '' && !preg_match('/^[0-9]{5}$/', $datos['codigo_postal'])) {
-            $errores[] = 'El código postal debe tener 5 dígitos.';
+        // Código postal: 5 dígitos y que exista en la tabla codigos_postales
+        $lugares = [];
+        if ($datos['codigo_postal'] !== '') {
+            if (!preg_match('/^[0-9]{5}$/', $datos['codigo_postal'])) {
+                $errores[] = 'El código postal debe tener 5 dígitos.';
+            } else {
+                $lugares = Cliente::obtenerCodigoPostal($datos['codigo_postal']);
+                if (!$lugares) {
+                    $errores[] = 'El código postal no existe.';
+                }
+            }
         }
         foreach (['colonia' => 'La colonia', 'ciudad' => 'La ciudad', 'estado' => 'El estado'] as $campo => $texto) {
             if (mb_strlen($datos[$campo]) > 60) {
                 $errores[] = $texto . ' no puede tener más de 60 caracteres.';
+            }
+        }
+
+        // Colonia: puede llevar números ("5 de Mayo") pero al menos una letra, o ser una colonia de ese código postal
+        $coloniasDelCp = array_map('textoComparable', array_column($lugares, 'colonia'));
+        if ($datos['colonia'] !== '' && !in_array(textoComparable($datos['colonia']), $coloniasDelCp, true)
+            && (!preg_match($textoDireccion, $datos['colonia']) || !preg_match('/\p{L}/u', $datos['colonia']))) {
+            $errores[] = 'La colonia debe tener letras; solo acepta números y signos como . , # - / ( ).';
+        }
+
+        // Ciudad: solo letras, o tal como viene en codigos_postales (algunas traen números)
+        $ciudadesDelCp = array_map('textoComparable', array_filter(array_merge(array_column($lugares, 'ciudad'), array_column($lugares, 'municipio'))));
+        if ($datos['ciudad'] !== '' && !in_array(textoComparable($datos['ciudad']), $ciudadesDelCp, true)
+            && !preg_match('/^\p{L}[\p{L} .\-()]*$/u', $datos['ciudad'])) {
+            $errores[] = 'La ciudad solo puede tener letras y espacios.';
+        }
+
+        // Estado: solo letras y el que corresponde al código postal
+        if ($datos['estado'] !== '') {
+            if (!preg_match($soloLetras, $datos['estado'])) {
+                $errores[] = 'El estado solo puede tener letras y espacios.';
+            } elseif ($lugares) {
+                if (textoComparable($datos['estado']) !== textoComparable($lugares[0]['estado'])) {
+                    $errores[] = 'El estado no corresponde al código postal ' . $datos['codigo_postal'] . ' (es ' . $lugares[0]['estado'] . ').';
+                } else {
+                    $datos['estado'] = $lugares[0]['estado'];
+                }
             }
         }
     }
@@ -176,6 +226,8 @@ if ($accion === 'datos') {
     }
     if (!preg_match('/^[0-9]{10}$/', $datos['telefono_emergencia'])) {
         $errores[] = 'El teléfono de emergencia debe tener 10 dígitos.';
+    } elseif ($datos['telefono_emergencia'] === $datos['telefono'] || $datos['telefono_emergencia'] === $datos['telefono_alternativo']) {
+        $errores[] = 'El teléfono de emergencia debe ser diferente a tus otros teléfonos.';
     }
 
     if ($errores) {
