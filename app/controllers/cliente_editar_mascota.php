@@ -47,8 +47,12 @@ if (!in_array($sexo, ['Hembra', 'Macho'])) {
     $errores[] = '¿Es macho o hembra?';
 } 
 
-if (!is_numeric($peso) || $peso <= 0 || $peso > 100) {
-    $errores[] = 'El peso debe ser mayor a 0 y no mas de 100 kg';
+// Peso de 0.01 a 100 kg
+$peso = str_replace(',', '.', $peso);
+if (!is_numeric($peso) || round((float) $peso, 2) < 0.01 || (float) $peso > 100) {
+    $errores[] = 'El peso debe ser de 0.01 a 100 kg.';
+} else {
+    $peso = round((float) $peso, 2);
 }
 
 // fecha de nacimiento: obligatoria, no futura y maximo 40 años
