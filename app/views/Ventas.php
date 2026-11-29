@@ -68,6 +68,19 @@ $categoriasServ = array_values(array_unique(array_filter(array_column($servicios
 $nominaPendiente = array_sum(array_map(fn($f) => $f['pagado'] ? 0 : $f['sueldo'], $nominaFilas));
 $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
 $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
+
+// Mascotas en venta o adopcion
+require_once __DIR__ . '/../models/VentaMascotas.php';
+$mascotasVenta = VentaMascotas::disponibles();
+$puedeVenderMascotas = in_array($rolSesion, VentaMascotas::ROLES, true);
+$rutaFotoAnimal = function (string $foto): string {
+    $foto = trim($foto);
+    if ($foto === '' || $foto === 'Sin foto') return '';
+    if (preg_match('#^(https?://|/|\.\./\.\./)#', $foto)) return $foto;
+    if (str_starts_with($foto, '../')) return '../' . $foto;
+    if (str_starts_with($foto, 'uploads/')) return '../../' . $foto;
+    return '../../uploads/mascotas/' . ltrim($foto, '/');
+};
 // Mostrar nombre del usuario
 ?>
 <!DOCTYPE html>
@@ -95,6 +108,7 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
                 <a href="#pagos-empleados" id="pestanaPagosEmpleados" aria-controls="panel-pagos-empleados">3. Pagos a empleados</a>
                 <a href="#pagos-hotel" id="pestanaPagosHotel" aria-controls="panel-pagos-hotel">4. Pagos de hotel</a>
                 <a href="#pagos-pedidos" id="pestanaPagosPedidos" aria-controls="panel-pagos-pedidos">5. Pagos de pedidos</a>
+                <a href="#mascotas" id="pestanaMascotas" aria-controls="panel-mascotas">6. Mascotas</a>
             </nav>
 
             <section id="panel-ventas" class="ventas-panel" aria-labelledby="pestanaVentas">
@@ -434,6 +448,51 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
                 </section>
             </section>
 
+            <section id="panel-mascotas" class="ventas-panel" aria-labelledby="pestanaMascotas" hidden>
+                <section class="tarjeta" aria-labelledby="tituloMascotasVenta">
+                    <div class="pagos-encabezado">
+                        <div>
+                            <h2 id="tituloMascotasVenta">Mascotas en venta y adopción</h2>
+                            <p>Para entregar una mascota el cliente debe estar registrado y la caja abierta. Las de venta se cobran; las de adopción no tienen costo.<?= $puedeVenderMascotas ? '' : ' Solo administrador, gerente o vendedor pueden entregarlas.' ?></p>
+                        </div>
+                    </div>
+                    <div class="tabla-envoltura pagos-tabla-envoltura">
+                        <table class="pagos-tabla">
+                            <thead>
+                                <tr>
+                                    <th>Foto</th>
+                                    <th>Especie / raza</th>
+                                    <th>Sexo</th>
+                                    <th>Color</th>
+                                    <th>Peso</th>
+                                    <th>Tipo</th>
+                                    <th>Precio</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaMascotasVenta">
+                                <?php if (empty($mascotasVenta)): ?>
+                                    <tr><td colspan="8">No hay mascotas disponibles para venta o adopción.</td></tr>
+                                <?php endif; ?>
+                                <?php foreach ($mascotasVenta as $mv): $fotoMv = $rutaFotoAnimal((string)($mv['fotografia'] ?? '')); ?>
+                                <tr data-id="<?= (int)$mv['id_animal'] ?>" data-precio="<?= $mv['precio'] ?>" data-adopcion="<?= $mv['adopcion'] ? '1' : '0' ?>" data-descripcion="<?= htmlspecialchars(trim($mv['especie'] . ' ' . $mv['raza'])) ?>">
+                                    <td><?php if ($fotoMv !== ''): ?><img src="<?= htmlspecialchars($fotoMv) ?>" alt="Sin foto" onerror="this.replaceWith('Sin foto')" style="width:56px;height:56px;object-fit:cover;border-radius:8px"><?php else: ?>Sin foto<?php endif; ?></td>
+                                    <td><strong><?= htmlspecialchars((string)$mv['especie']) ?></strong><small><?= htmlspecialchars((string)$mv['raza']) ?></small></td>
+                                    <td><?= htmlspecialchars((string)$mv['sexo']) ?></td>
+                                    <td><?= htmlspecialchars((string)$mv['color']) ?></td>
+                                    <td><?= number_format((float)$mv['peso'], 2) ?> kg</td>
+                                    <td><span class="historial-estado <?= $mv['adopcion'] ? 'pagada' : 'pendiente' ?>"><?= $mv['adopcion'] ? 'Adopción' : 'Venta' ?></span></td>
+                                    <td><strong><?= $mv['adopcion'] ? 'Sin costo' : '$' . number_format($mv['precio'], 2) ?></strong></td>
+                                    <td><button class="btn btn-info btn-chico" type="button" data-entregar-mascota <?= (!$puedeVenderMascotas || !$tieneCajaAbierta) ? 'disabled' : '' ?>><?= $mv['adopcion'] ? 'Dar en adopción' : 'Vender' ?></button></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="mensajeMascotasVenta" class="venta-mensaje" role="status" aria-live="polite"><?= ($puedeVenderMascotas && !$tieneCajaAbierta) ? 'Abre tu caja en Corte de caja para vender o dar en adopción.' : '' ?></p>
+                </section>
+            </section>
+
             <section id="panel-pagos-empleados" class="ventas-panel" aria-labelledby="pestanaPagosEmpleados" hidden>
                 <div class="inventario-resumen pagos-resumen nomina-resumen" aria-label="Resumen de pagos a empleados">
                     <article class="inventario-tarjeta">
@@ -574,6 +633,61 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
             </div>
         </div>
     </dialog>
+    <dialog class="inventario-dialog producto-dialog pago-empleado-dialog" id="modalEntregarMascota" aria-labelledby="tituloEntregarMascota">
+        <div class="producto-dialog-encabezado pago-dialog-encabezado">
+            <h1 id="tituloEntregarMascota">Entregar mascota</h1>
+            <button class="producto-dialog-cerrar" id="cerrarEntregarMascota" type="button" aria-label="Cerrar">&times;</button>
+        </div>
+        <form class="pago-servicio-formulario" id="formEntregarMascota" novalidate>
+            <p id="resumenEntregaMascota" style="font-weight:600"></p>
+            <label class="label-campo" for="telefonoClienteMascota">Teléfono del cliente registrado *</label>
+            <div style="display:flex;gap:8px">
+                <input class="campo" id="telefonoClienteMascota" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10 dígitos" required>
+                <button class="btn btn-info btn-chico" id="buscarClienteMascota" type="button">Buscar</button>
+            </div>
+            <p id="clienteMascotaEncontrado" class="pago-nota"></p>
+            <label class="label-campo" for="nombreMascotaNueva">Nombre de la mascota *</label>
+            <input class="campo" id="nombreMascotaNueva" type="text" maxlength="20" placeholder="Nombre que le pone el cliente" required>
+            <label class="label-campo" for="tamanioMascotaNueva">Tamaño *</label>
+            <select class="campo" id="tamanioMascotaNueva" required>
+                <option value="">Selecciona...</option>
+                <option value="Pequeño">Pequeño</option>
+                <option value="Mediano">Mediano</option>
+                <option value="Grande">Grande</option>
+            </select>
+            <div id="cobroMascota">
+                <label class="label-campo" for="metodoPagoMascota">Forma de pago *</label>
+                <select class="campo" id="metodoPagoMascota">
+                    <option value="efectivo">Efectivo</option>
+                    <option value="tarjeta">Tarjeta</option>
+                    <option value="transferencia">Transferencia</option>
+                </select>
+                <div id="efectivoMascota">
+                    <label class="label-campo" for="recibidoMascota">Monto recibido *</label>
+                    <input class="campo" id="recibidoMascota" type="number" min="0" step="0.01" inputmode="decimal">
+                </div>
+                <div id="tarjetaMascota" hidden>
+                    <label class="label-campo" for="numeroTarjetaMascota">Número de tarjeta *</label>
+                    <input class="campo" id="numeroTarjetaMascota" type="text" inputmode="numeric" maxlength="23" autocomplete="cc-number">
+                    <label class="label-campo" for="titularTarjetaMascota">Titular *</label>
+                    <input class="campo" id="titularTarjetaMascota" type="text" maxlength="60" autocomplete="cc-name">
+                    <label class="label-campo" for="vencimientoTarjetaMascota">Vencimiento (mes/año) *</label>
+                    <input class="campo" id="vencimientoTarjetaMascota" type="month" autocomplete="cc-exp">
+                    <label class="label-campo" for="cvvTarjetaMascota">CVV dinámico *</label>
+                    <input class="campo" id="cvvTarjetaMascota" type="password" inputmode="numeric" maxlength="4" autocomplete="cc-csc">
+                </div>
+                <div id="transferenciaMascota" hidden>
+                    <label class="label-campo" for="referenciaMascota">Referencia / folio *</label>
+                    <input class="campo" id="referenciaMascota" type="text" maxlength="30" autocomplete="off">
+                </div>
+            </div>
+            <p id="errorEntregaMascota" role="alert" style="color:#b00020;font-weight:600;margin:8px 0" hidden></p>
+            <div class="pago-acciones">
+                <button class="btn btn-secundario btn-chico" id="cancelarEntregarMascota" type="button">Cancelar</button>
+                <button class="btn btn-chico" id="confirmarEntregarMascota" type="submit">Confirmar</button>
+            </div>
+        </form>
+    </dialog>
     <dialog class="inventario-dialog producto-dialog pago-empleado-dialog" id="modalAbonoCaja" aria-labelledby="tituloAbonoCaja">
         <div class="producto-dialog-encabezado pago-dialog-encabezado">
             <h1 id="tituloAbonoCaja">Abonar efectivo a caja</h1>
@@ -640,11 +754,14 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
             { enlace: document.getElementById('pestanaPagos'), panel: document.getElementById('panel-pagos') },
             { enlace: document.getElementById('pestanaPagosEmpleados'), panel: document.getElementById('panel-pagos-empleados') },
             { enlace: document.getElementById('pestanaPagosHotel'), panel: document.getElementById('panel-pagos-hotel') },
-            { enlace: document.getElementById('pestanaPagosPedidos'), panel: document.getElementById('panel-pagos-pedidos') }
+            { enlace: document.getElementById('pestanaPagosPedidos'), panel: document.getElementById('panel-pagos-pedidos') },
+            { enlace: document.getElementById('pestanaMascotas'), panel: document.getElementById('panel-mascotas') }
         ];
 
         function activarPestana() {
-            const indiceActivo = window.location.hash === '#pagos-pedidos'
+            const indiceActivo = window.location.hash === '#mascotas'
+                ? 5
+                : window.location.hash === '#pagos-pedidos'
                 ? 4
                 : window.location.hash === '#pagos-hotel'
                     ? 3
@@ -1169,5 +1286,6 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
         document.getElementById('cancelarAbonoCaja').addEventListener('click', () => modalAbonoCaja.close());
     </script>
     <script src="js/ventas.js"></script>
+    <script src="js/venta_mascotas.js"></script>
 </body>
 </html>
