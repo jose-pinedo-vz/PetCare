@@ -264,6 +264,7 @@ $estadosReservacion = [
                                     ?>
                                         <tr
                                             data-reservacion
+                                            data-id-reservacion="<?= (int) $reservacion['id_reservacion'] ?>"
                                             data-estado="<?= $escapar($estado) ?>"
                                             data-fecha-entrada="<?= $fechaCorta($reservacion['fecha_entrada']) ?>"
                                         >
@@ -289,6 +290,9 @@ $estadosReservacion = [
                                                     <?php if ($puedeFinalizar): ?>
                                                         <button type="button" class="btn btn-chico" data-hotel-accion="reservacion_finalizar" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Finalizar</button>
                                                     <?php endif; ?>
+                                                    <?php if ((int) ($reservacion['mensaje'] ?? 0) === 1): ?>
+                                                        <button type="button" class="btn btn-chico" data-hotel-extender data-id="<?= (int) $reservacion['id_reservacion'] ?>">Extender días</button>
+                                                    <?php endif; ?>
                                                 <?php else: ?>
                                                     —
                                                 <?php endif; ?>
@@ -312,6 +316,21 @@ $estadosReservacion = [
     </footer>
 
     <?php include __DIR__ . '/modal_jaula.php'; ?>
+    <dialog class="jaula-dialog" id="modal-extender-reservacion" aria-labelledby="titulo-modal-extender">
+        <div class="jaula-dialog-encabezado">
+            <h2 id="titulo-modal-extender">Extender estadía</h2>
+            <button type="button" class="jaula-dialog-cerrar" data-cerrar-extender aria-label="Cerrar">×</button>
+        </div>
+        <div class="jaula-dialog-contenido">
+            <label class="label-campo" for="dias-extension">¿Cuántos días deseas agregar?</label>
+            <input class="campo" id="dias-extension" type="number" min="1" max="365" step="1" value="1" required>
+            <p class="jaula-dialog-nota" id="mensaje-modal-extender" role="status" aria-live="polite" hidden></p>
+            <div class="jaula-dialog-acciones">
+                <button type="button" class="btn-secundario btn-chico" data-cerrar-extender>Cancelar</button>
+                <button type="button" class="btn btn-chico" id="btn-confirmar-extension">Extender estadía</button>
+            </div>
+        </div>
+    </dialog>
     <script src="js/buscador_inteligente.js"></script>
     <script src="js/hotel_filtros.js"></script>
     <script src="js/hotel_acciones.js"></script>
