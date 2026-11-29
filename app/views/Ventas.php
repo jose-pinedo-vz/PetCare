@@ -485,7 +485,7 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
                                         <?php endif; ?>
                                     </td>
                                     <td class="nomina-estado"><span class="historial-estado <?= $ne['pagado'] ? 'pagada' : 'pendiente' ?>"><?= $ne['pagado'] ? 'Pagado' : 'Pendiente' ?></span></td>
-                                    <td><button class="btn btn-info btn-chico" type="button" data-pagar-empleado <?= ($ne['pagado'] || !$puedeAdminPagos) ? 'disabled' : '' ?>>Pagar en efectivo</button></td>
+                                    <td><button class="btn btn-info btn-chico" type="button" data-pagar-empleado <?= ($ne['pagado'] || !$puedeAdminPagos || (int)$ne['id_empleado'] === (int)$id_empleado) ? 'disabled' : '' ?>>Pagar en efectivo</button></td>
                                 </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -791,6 +791,7 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
             document.getElementById('cambioPago').hidden = contextoPago.tipo === 'servicio' || !esEfectivo;
             detallesTarjeta.hidden = !esTarjeta;
             detallesTransferencia.hidden = !esTransferencia;
+            document.getElementById('referenciaTransferencia').required = esTransferencia;
             [numeroTarjeta, nombreTarjeta, vencimientoTarjeta, cvvTarjeta].forEach((campo) => {
                 campo.required = esTarjeta;
             });
@@ -800,7 +801,7 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
                     ? 'El monto recibido debe cubrir el total de la venta.'
                     : esTarjeta
                         ? 'El cobro se autoriza con el banco: usa el CVV dinámico de la banca en línea (cambia cada 5 minutos).'
-                        : 'La referencia de transferencia es opcional; la validación bancaria se conectará después.';
+                        : 'Captura la referencia de la transferencia (solo letras, números y guiones).';
             actualizarCambio();
         }
 

@@ -216,7 +216,10 @@ class PagosAdmin
         if ($metodo === 'efectivo') {
             $referencia = '';
         } elseif ($metodo === 'transferencia') {
-            if ($referencia !== '' && !preg_match('/^[A-Za-z0-9-]{1,30}$/', $referencia)) {
+            if ($referencia === '') {
+                return ['ok' => false, 'error' => 'Captura la referencia de la transferencia.'];
+            }
+            if (!preg_match('/^[A-Za-z0-9-]{1,30}$/', $referencia)) {
                 return ['ok' => false, 'error' => 'La referencia de transferencia debe tener máximo 30 caracteres (solo letras, números y guiones).'];
             }
         } else {
@@ -378,6 +381,9 @@ class PagosAdmin
         $corte = CorteCaja::obtenerCorteAbierto($db, $empleadoSesion);
         if (!$corte) {
             return ['ok' => false, 'error' => 'Debes abrir caja para pagar nómina.'];
+        }
+        if ($idEmpleado === $empleadoSesion) {
+            return ['ok' => false, 'error' => 'No puedes pagarte a ti mismo; otro administrador debe hacerlo.'];
         }
         $fila = null;
         foreach (self::nomina($db, $periodo) as $f) {

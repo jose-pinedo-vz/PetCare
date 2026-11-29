@@ -17,6 +17,7 @@ require_once __DIR__ . '/../models/Hotel.php';
 if (empty($_SESSION['csrf_hotel'])) {
     $_SESSION['csrf_hotel'] = bin2hex(random_bytes(32));
 }
+Hotel::pasarAbandonadasAAdopcion();
 $jaulas = Hotel::obtenerJaulasParaListado();
 $reservaciones = Hotel::obtenerReservacionesParaListado();
 $errorJaulas = is_array($jaulas) && isset($jaulas['error']);
@@ -67,7 +68,7 @@ $estadosReservacion = [
     //'cancelada' => 'Cancelada',
     //'pendiente cartilla' => 'Pendiente cartilla',
     //'vencida' => 'Vencida',
-    //'abandonada' => 'Abandonada',
+    'abandonada' => 'Abandonada',
     //'activo' => 'Activo',
     //'inactivo' => 'Inactivo',
     //'pendiente de pago' => 'Pendiente de pago',
