@@ -494,39 +494,6 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
                     <p id="mensajePagoEmpleado" class="venta-mensaje" role="status" aria-live="polite"></p>
                 </section>
 
-                <section class="tarjeta nomina-movimientos" aria-labelledby="tituloMovimientosCaja">
-                    <div class="pagos-encabezado">
-                        <div>
-                            <h2 id="tituloMovimientosCaja">Movimientos de caja</h2>
-                            <p>Abonos y pagos de nómina de tu corte abierto.</p>
-                        </div>
-                    </div>
-                    <div class="tabla-envoltura">
-                        <table class="pagos-tabla movimientos-caja-tabla">
-                            <thead>
-                                <tr>
-                                    <th>Fecha</th>
-                                    <th>Concepto</th>
-                                    <th>Movimiento</th>
-                                    <th>Importe</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tablaMovimientosCaja">
-                                <?php if (empty($cajaPagos['movimientos'])): ?>
-                                    <tr id="sinMovimientosCaja"><td colspan="4">Aún no hay movimientos en este corte.</td></tr>
-                                <?php endif; ?>
-                                <?php foreach (array_reverse($cajaPagos['movimientos']) as $mv): $ent = $mv['tipo'] === 'ingreso manual'; ?>
-                                    <tr>
-                                        <td><?= date('d/m/Y H:i', strtotime($mv['fecha'])) ?></td>
-                                        <td><?= htmlspecialchars((string)$mv['concepto']) ?></td>
-                                        <td><?= $ent ? 'Entrada' : 'Salida' ?></td>
-                                        <td><?= $ent ? '+' : '-' ?>$<?= number_format((float)$mv['importe'], 2) ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
             </section>
             <div style="margin-top: 20px; text-align: right;">
                 <a href="../../banca_simulada/banca_cliente.php" target="_blank" rel="noopener noreferrer">
@@ -1039,23 +1006,6 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
             document.getElementById('saldoCajaEmpleados').textContent = monedaCaja.format(saldoCajaEmpleados);
             document.getElementById('nominaPendienteTotal').textContent = monedaCaja.format(obtenerPendienteNomina());
             document.getElementById('empleadosPagadosConteo').textContent = `${pagados} de ${filasPagoEmpleado.length}`;
-        }
-
-        function registrarMovimientoCaja(concepto, tipo, importe) {
-            const tabla = document.getElementById('tablaMovimientosCaja');
-            document.getElementById('sinMovimientosCaja')?.remove();
-
-            const fila = document.createElement('tr');
-            const fecha = document.createElement('td');
-            fecha.textContent = new Intl.DateTimeFormat('es-MX', { dateStyle: 'short' }).format(new Date());
-            const detalle = document.createElement('td');
-            detalle.textContent = concepto;
-            const movimiento = document.createElement('td');
-            movimiento.textContent = tipo;
-            const monto = document.createElement('td');
-            monto.textContent = `${tipo === 'Salida' ? '-' : '+'}${monedaCaja.format(importe)}`;
-            fila.append(fecha, detalle, movimiento, monto);
-            tabla.prepend(fila);
         }
 
         function abrirConfirmacionPagoEmpleado(fila) {
