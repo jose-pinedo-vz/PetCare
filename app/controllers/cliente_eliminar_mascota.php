@@ -18,6 +18,14 @@ if (!$mascota || (int) $mascota['id_cliente'] !== $idCliente) {
     exit;
 }
 
+// No se elimina si tiene citas próximas
+require_once __DIR__ . '/../models/CitasCliente.php';
+if (CitasCliente::proximasDeMascota($idMascota, $idCliente)) {
+    $_SESSION['errores'] = ['No puedes eliminar a ' . $mascota['nombre'] . ' porque tiene citas próximas. Cancélalas primero en Mis citas.'];
+    header('Location: ../views/cliente/mis_mascotas.php');
+    exit;
+}
+
 if (Mascota::eliminar($idMascota)) {
     $_SESSION['mascota_exito'] = 'Se eliminó a ' . $mascota['nombre'] . '.';
 } else {
