@@ -607,6 +607,8 @@
 
     // Calcula el cambio y activa o apaga el boton de confirmar
     function actualizarPago() {
+        // Si se esta pagando un servicio, el boton lo maneja Ventas.php (el carrito de venta esta vacio)
+        if (typeof contextoPago !== 'undefined' && contextoPago && contextoPago.tipo === 'servicio') return;
         const total = calcularTotales().total;
         const efectivo = formaPago === 'efectivo';
 

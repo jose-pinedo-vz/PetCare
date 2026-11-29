@@ -832,6 +832,8 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
         document.getElementById('vencimientoTarjeta').max = (new Date().getFullYear() + 15) + '-12';
 
         function limpiarDatosTarjeta() {
+            const avisoError = document.getElementById('errorPagoModal');
+            if (avisoError) { avisoError.textContent = ''; avisoError.hidden = true; }
             [numeroTarjeta, nombreTarjeta, vencimientoTarjeta, cvvTarjeta].forEach((campo) => {
                 campo.value = '';
                 campo.required = false;
@@ -844,6 +846,21 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
         document.getElementById('cerrarModalPago').addEventListener('click', () => modalPagarVenta.close());
         document.getElementById('cancelarPago').addEventListener('click', () => modalPagarVenta.close());
         modalPagarVenta.addEventListener('close', limpiarDatosTarjeta);
+
+        // Mensaje de error dentro del modal de pago
+        function mostrarErrorPago(texto) {
+            let aviso = document.getElementById('errorPagoModal');
+            if (!aviso) {
+                aviso = document.createElement('p');
+                aviso.id = 'errorPagoModal';
+                aviso.setAttribute('role', 'alert');
+                aviso.style.cssText = 'color:#b00020;font-weight:600;margin:8px 0';
+                botonConfirmarPago.parentNode.parentNode.insertBefore(aviso, botonConfirmarPago.parentNode);
+            }
+            aviso.textContent = texto;
+            aviso.hidden = !texto;
+            if (texto) aviso.scrollIntoView({ block: 'nearest' });
+        }
 
         botonConfirmarPago.addEventListener('click', () => {
             const esServicio = contextoPago.tipo === 'servicio';
@@ -871,6 +888,7 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
 
             if (esServicio) {
                 const fila = contextoPago.fila;
+                mostrarErrorPago('');
                 botonConfirmarPago.disabled = true;
                 llamarPagos({
                     accion: 'registrar_pago',
@@ -889,8 +907,8 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
                     botonConfirmarPago.disabled = false;
                     const esHotel = fila.dataset.kind === 'hotel';
                     if (!r.ok) {
-                        document.getElementById(esHotel ? 'mensajePagoHotel' : 'mensajePagoServicio').textContent = r.error || 'No se pudo registrar el pago.';
-                        modalPagarVenta.close();
+                        // El error se muestra dentro del modal y no se borran los datos escritos
+                        mostrarErrorPago(r.error || 'No se pudo registrar el pago.');
                         return;
                     }
                     modalPagarVenta.close();
