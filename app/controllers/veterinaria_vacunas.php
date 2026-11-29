@@ -7,6 +7,12 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+/* function vacunasVeterinario(int $id): array{ */
+/*     $historial= Veterinaria::conseguirHistorialVacuna(); */
+/**/
+/*     return ['historial'=>$historial]; */
+/* } */
+
 function listado_Vacunas(): array {
     $vacunas = Veterinaria::obtenerVacunas();
 

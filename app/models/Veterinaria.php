@@ -190,7 +190,14 @@ function historialVacunas(int $idVeterinario): array {
                 ON v.vacuna_puesta = lv.id
             WHERE v.veterinario = ?
             ORDER BY v.fecha_aplicacion DESC
+
         ";
+            /* SELECT m.id_mascota, m.nombre AS mascota, lv.nombre AS tipo_vacunas, */
+            /*        v.fecha_aplicacion, v.lote, v.fecha_proxima */
+            /* FROM vacunas v, mascotas m, lista_vacunas lv */
+            /* WHERE v.id_mascota = m.id_mascota AND v.vacuna_puesta = lv.id AND m.esta_activo = 1 AND v.fecha_proxima IS NOT NULL */
+            /* ORDER BY v.fecha_aplicacion IS NULL, v.fecha_aplicacion DESC, v.id_vacuna DESC */
+            /* LIMIT 100 */
 
         $consulta = $conexion->prepare($sql);
         $consulta->execute([$idVeterinario]);
@@ -311,6 +318,32 @@ function editarVacuna(int $id, string $nombre, int $especie): bool {
         return false;
     }
 }
+
+/* function conseguirHistorialVacuna(int $id){ */
+/*     try{ */
+/*         $conexion = ConexionDB::obtenerConexion(); */
+/**/
+/*         $sql = "select */
+/*                     v.id_mascota, */
+/*                     v.fecha_aplicacion, */
+/*                     lv.nombre AS vacuna, */
+/*                     v.lote, */
+/*                     v.fecha_proxima */
+/*                 from vacunas v */
+/*                 inner join lista_vacunas lv */
+/*                     ON v.vacuna_puesta = lv.id */
+/*                 where v.id_mascota = ? */
+/*                 order by v.fecha_aplicacion DESC"; */
+/*         $consulta = $conexion->prepare($sql); */
+/*         $consulta->execute([$id]); */
+/**/
+/*         return $consulta-fetchall(PDO::FETCH_ASSOC); */
+/**/
+/*     } catch (Exception $error){ */
+/*         error_log("Error al eliminar vacuna: " . $error->getMessage()); */
+/*         return false; */
+/*     } */
+/* } */
 
 function eliminarVacuna(int $id): bool {
     try {
