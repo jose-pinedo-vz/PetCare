@@ -239,6 +239,17 @@ class CitasCliente
         return $s->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    // Citas próximas de una mascota
+    public static function proximasDeMascota(int $idMascota, int $idCliente): array
+    {
+        $db = ConexionDB::obtenerConexion();
+        $sql = self::sel($db) . " WHERE c.mascota = ? AND c.cliente = ? AND " . self::momento($db) .
+            " >= NOW() AND LOWER(c.estado_cita) NOT IN ('cancelada','atendida') ORDER BY fecha ASC";
+        $s = $db->prepare($sql);
+        $s->execute([$idMascota, $idCliente]);
+        return $s->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public static function obtener(int $idCita, int $idCliente): ?array
     {
         $db = ConexionDB::obtenerConexion();

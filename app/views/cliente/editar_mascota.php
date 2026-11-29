@@ -102,12 +102,12 @@ $foto = rutaFotoMascota($mascota['fotografia']);
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="edad">Fecha de nacimiento <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="date" id="edad" name="edad" min="<?= date('Y-m-d', strtotime('-40 years')) ?>" max="<?= date('Y-m-d') ?>" value="<?= substr($v('edad'), 0, 10) ?>" required>
+                            <input class="campo__entrada" type="date" id="edad" name="edad" min="<?= Mascota::fechaNacimientoMinima($valEspecie) ?>" max="<?= date('Y-m-d') ?>" value="<?= substr($v('edad'), 0, 10) ?>" required>
                         </div>
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="peso">Peso (kg) <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="number" id="peso" name="peso" placeholder="Ej. 24" min="0" step="0.1" value="<?= $v('peso') ?>" required>
+                            <input class="campo__entrada" type="number" id="peso" name="peso" placeholder="Ej. 24" min="0.01" max="100" step="0.01" value="<?= $v('peso') ?>" required>
                         </div>
 
                         <div class="campo">
