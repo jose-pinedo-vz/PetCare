@@ -528,6 +528,8 @@ final class CorteCaja
                 COALESCE(SUM(total_transferencia), 0) AS transferencia,
                 COALESCE(SUM(total_general), 0) AS comercial,
                 COALESCE(SUM(fondo_inicial), 0) AS fondos_iniciales,
+                COALESCE(SUM(CASE WHEN diferencia < 0 THEN ABS(diferencia) ELSE 0 END), 0) AS faltantes_acumulados,
+                COALESCE(SUM(CASE WHEN diferencia > 0 THEN diferencia ELSE 0 END), 0) AS sobrantes_acumulados,
                 COUNT(*) AS cortes
              FROM corte_de_caja
              WHERE tipo = 'diario' AND estado = 'cerrado'
@@ -601,6 +603,8 @@ final class CorteCaja
             'transferencia' => (float)($totales['transferencia'] ?? 0),
             'comercial' => $comercial,
             'fondos_iniciales' => (float)($totales['fondos_iniciales'] ?? 0),
+            'faltantes_acumulados' => (float)($totales['faltantes_acumulados'] ?? 0),
+            'sobrantes_acumulados' => (float)($totales['sobrantes_acumulados'] ?? 0),
             'cortes' => (int)($totales['cortes'] ?? 0),
             'ventas_cantidad' => (int)($ventas['cantidad'] ?? 0),
             'ventas_importe' => (float)($ventas['importe'] ?? 0),
