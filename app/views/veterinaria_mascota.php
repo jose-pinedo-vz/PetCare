@@ -12,6 +12,7 @@ $detMascotas = $datos['detMascotas'];
 $detProp = $datos['detProp'];
 $edad = $datos['edad'];
 $vacunas_mascota = $datos['vacunas'] ?? [];
+$imagenes_mascota = $datos['imagenes'] ?? [];
 
 $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#';
 $urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) : '#';
@@ -106,6 +107,48 @@ unset($_SESSION['error']);
                 <p><strong>Correo:</strong> <?php echo muestra($detProp, 'correo') ?></p>
             </div>
           </div>
+
+          <div class="tarjeta">
+            <h2>Historial de imágenes</h2>
+            <div class="tabla-envoltura">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Imagen</th>
+                    <th>Consulta</th>
+                    <th>Fecha</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php if (empty($imagenes_mascota)): ?>
+                    <tr>
+                      <td colspan="3">
+                        <?php echo $idMascota > 0 ? 'Esta mascota no tiene imágenes registradas' : 'Primero seleccione una mascota' ?>
+                      </td>
+                    </tr>
+                  <?php endif; ?>
+                  <?php foreach ($imagenes_mascota as $img): ?>
+                    <?php
+                      $rutaImg = '../../' . (string)$img['ruta'];
+                      $tituloImg = $img['motivo_de_consulta'] ?: ('Consulta #' . (int)$img['id_consulta']);
+                    ?>
+                    <tr>
+                      <td>
+                        <img src="<?php echo htmlspecialchars($rutaImg) ?>"
+                             alt="Imagen médica"
+                             class="foto-miniatura"
+                             title="Click para ampliar imagen"
+                             data-full="<?php echo htmlspecialchars($rutaImg) ?>"
+                             data-title="<?php echo htmlspecialchars($tituloImg) ?>">
+                      </td>
+                      <td><?php echo htmlspecialchars($tituloImg) ?></td>
+                      <td><?php echo !empty($img['fecha_subida']) ? htmlspecialchars(formatearFechaEsp((string)$img['fecha_subida'])) : 'Sin fecha' ?></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <!-- cOLUMNA DE LA DERECHA -->
@@ -165,5 +208,6 @@ unset($_SESSION['error']);
       </div>
     </main>
   </div>
+  <script src="js/visor_imagen.js"></script>
 </body>
 </html>

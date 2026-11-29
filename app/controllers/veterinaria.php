@@ -34,6 +34,7 @@ function extraerDatosMascota(): array {
     $detProp = [];
     $edad = '';
     $vacunas = [];
+    $imagenes = [];
 
     if ($idMascota > 0) {
         $detMascotas = Veterinaria::obtenerNombreMascota($idMascota);
@@ -46,6 +47,7 @@ function extraerDatosMascota(): array {
             $detProp = Veterinaria::obtenerDatosPropietario($idMascota);
             $edad = calcularEdad((string) ($detMascotas['edad'] ?? ''));
             $vacunas = Veterinaria::historialVacunasMascota($idMascota);
+            $imagenes = Veterinaria::historialImagenesMascota($idMascota);
         }
     } 
 
@@ -55,7 +57,8 @@ function extraerDatosMascota(): array {
         'detMascotas' => $detMascotas, 
         'detProp' => $detProp,
         'edad' => $edad,
-        'vacunas' => $vacunas
+        'vacunas' => $vacunas,
+        'imagenes' => $imagenes
     ];
 }
 

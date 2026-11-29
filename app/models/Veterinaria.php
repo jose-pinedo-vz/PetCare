@@ -152,6 +152,26 @@ function historialVacunasMascota(int $id_mascota): array {
     }
 }
 
+function historialImagenesMascota(int $id_mascota): array {
+    try {
+        $conexion = ConexionDB::obtenerConexion();
+        $sql = "
+            SELECT r.id_radiografia, r.id_consulta, r.ruta, r.fecha_subida, cv.motivo_de_consulta
+            FROM radiografias r
+            LEFT JOIN ficha_medica fm ON fm.id_ficha = r.id_ficha
+            LEFT JOIN consulta_veterinaria cv ON cv.id_consulta = r.id_consulta
+            WHERE r.id_mascota = ? OR fm.id_mascota = ?
+            ORDER BY r.fecha_subida DESC, r.id_radiografia DESC
+        ";
+        $consulta = $conexion->prepare($sql);
+        $consulta->execute([$id_mascota, $id_mascota]);
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Exception $error) {
+        error_log("Error al obtener el historial de imagenes " . $error->getMessage());
+        return [];
+    }
+}
+
 function historialVacunas(): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
@@ -296,6 +316,10 @@ class Veterinaria {
 
     public static function historialVacunasMascota(int $id_mascota): array {
         return historialVacunasMascota($id_mascota);
+    }
+
+    public static function historialImagenesMascota(int $id_mascota): array {
+        return historialImagenesMascota($id_mascota);
     }
 
     public static function historialVacunas(): array {
