@@ -29,7 +29,7 @@ unset($_SESSION['perfil_errores'], $_SESSION['perfil_exito'], $_SESSION['perfil_
 
 $editando = isset($_GET['editar']);
 
-// Contador para la portada
+
 $totalMascotas = count(Mascota::obtenerPorCliente($idCliente));
 
 // Valor de un campo del formulario: lo escrito (si hubo error) o lo de la base de datos
@@ -171,7 +171,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="usuario">Usuario <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="usuario" name="usuario" maxlength="30" pattern="[^ ]+" title="Sin espacios" placeholder="Ej. maria.lopez" value="<?= valorPerfil($old, $cliente, 'usuario') ?>" required>
+                            <input class="campo__entrada" type="text" id="usuario" name="usuario" maxlength="30" pattern="[a-zA-Z0-9_]+" title="Solo letras sin acentos, números y guion bajo (_)" placeholder="Ej. maria_lopez" value="<?= valorPerfil($old, $cliente, 'usuario') ?>" required>
                         </div>
 
                         <div class="campo">
@@ -183,7 +183,6 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
                             <label class="campo__etiqueta" for="sexo">Sexo</label>
                             <?php $sexoActual = $old['sexo'] ?? $cliente['sexo'] ?? ''; ?>
                             <select class="campo__entrada" id="sexo" name="sexo">
-                                <option value="">Prefiero no decirlo</option>
                                 <?php foreach (['Femenino', 'Masculino', 'Otro'] as $opcion): ?>
                                     <option value="<?= $opcion ?>" <?= $sexoActual === $opcion ? 'selected' : '' ?>><?= $opcion ?></option>
                                 <?php endforeach; ?>

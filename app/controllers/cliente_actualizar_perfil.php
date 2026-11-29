@@ -50,13 +50,16 @@ if ($accion === 'datos') {
     $errores = [];
     $soloLetras = '/^[\p{L} ]+$/u';
 
-    // Usuario: obligatorio, sin espacios y que no lo tenga otro cliente
+    // Usuario: obligatorio, solo letras sin acentos, números y _, y que no lo tenga otro cliente
     if ($datos['usuario'] === '') {
         $errores[] = 'El nombre de usuario es obligatorio.';
     } elseif (strlen($datos['usuario']) > 30) {
         $errores[] = 'El nombre de usuario no puede tener más de 30 letras.';
     } elseif (str_contains($datos['usuario'], ' ')) {
         $errores[] = 'El nombre de usuario no debe contener espacios.';
+    } elseif (!preg_match('/^[a-zA-Z0-9_]+$/', $datos['usuario'])) {
+        // la misma regla que al crear la cuenta
+        $errores[] = 'El nombre de usuario solo puede tener letras sin acentos, números y guion bajo (_).';
     } else {
         $otro = Cliente::obtenerPorUsuario($datos['usuario']);
         if ($otro && (int) $otro['id_cliente'] !== $idCliente) {
