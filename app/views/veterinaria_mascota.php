@@ -156,7 +156,7 @@ unset($_SESSION['error']);
                 <select class="campo" name="id_mascota" id="mascota" onchange="this.form.submit()">
                     <option value="" selected disabled>Selecciona una mascota</option>
                     <?php foreach ($listaMascotas as $listM): ?>
-                        <option value="<?php echo (int)$listM['id_mascota']?>" <?php echo ((int)$listM['id_mascota'] === $idMascota) ? 'selected' : '' ?> > <?php echo htmlspecialchars($listM['nombre']) ?> </option>
+                    <option value="<?php echo (int)$listM['id_mascota']?>" <?php echo ((int)$listM['id_mascota'] === $idMascota) ? 'selected' : '' ?> > <?php echo htmlspecialchars($listM['nombre']) ?> - <?php echo htmlspecialchars($listM['nombreCliente']) ?> </option>
                     <?php endforeach; ?>
                 </select>
             </form>

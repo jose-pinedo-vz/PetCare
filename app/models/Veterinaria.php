@@ -12,9 +12,9 @@ function listaMascotas(): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
         $sql = "
-            SELECT id_mascota, nombre
-            FROM mascotas
-            WHERE esta_activo = 1
+            SELECT m.id_mascota, m.nombre, CONCAT(c.nombre, ' ' , c.apellido)AS nombreCliente
+            FROM mascotas m, clientes c
+            WHERE m.id_cliente = c.id_cliente AND m.esta_activo = 1
         ";
 
         $resultado = $conexion -> query($sql);
