@@ -67,7 +67,10 @@ $conAbonoServ = count(array_filter($pendientesServ, fn($f) => $f['abonado'] > 0)
 $categoriasServ = array_values(array_unique(array_filter(array_column($serviciosCitas, 'categoria'))));
 $nominaPendiente = array_sum(array_map(fn($f) => $f['pagado'] ? 0 : $f['sueldo'], $nominaFilas));
 $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
-$totalPedidosPorPagar = array_sum(array_column($pedidosPorPagar, 'total'));
+// Solo los entregados se pueden pagar; los pendientes faltan por recibir
+$pedidosEntregados = array_values(array_filter($pedidosPorPagar, fn($p) => $p['estado'] === 'entregado'));
+$pedidosPorRecibir = count($pedidosPorPagar) - count($pedidosEntregados);
+$totalPedidosPorPagar = array_sum(array_column($pedidosEntregados, 'total'));
 
 // Mascotas en venta o adopcion
 require_once __DIR__ . '/../models/VentaMascotas.php';
@@ -386,11 +389,15 @@ $rutaFotoAnimal = function (string $foto): string {
                 <div class="inventario-resumen pagos-resumen" aria-label="Resumen de pagos de pedidos">
                     <article class="inventario-tarjeta">
                         <h3>Pedidos por pagar</h3>
-                        <p><?= count($pedidosPorPagar) ?></p>
+                        <p><?= count($pedidosEntregados) ?></p>
                     </article>
                     <article class="inventario-tarjeta">
                         <h3>Total por pagar</h3>
                         <p>$<?= number_format($totalPedidosPorPagar, 2) ?></p>
+                    </article>
+                    <article class="inventario-tarjeta">
+                        <h3>Por recibir</h3>
+                        <p><?= $pedidosPorRecibir ?></p>
                     </article>
                 </div>
 
@@ -398,7 +405,7 @@ $rutaFotoAnimal = function (string $foto): string {
                     <div class="pagos-encabezado">
                         <div>
                             <h2 id="tituloPagosPedidos">Pagos de pedidos</h2>
-                            <p>Pedidos a proveedores ya entregados. Se pagan con el efectivo de la caja y, al pagarlos, pasan a Pagado.<?= $puedeAdminPagos ? '' : ' Solo administrador o gerente pueden pagar pedidos.' ?></p>
+                            <p>Pedidos a proveedores sin pagar. Los entregados se pagan con el efectivo de la caja y pasan a Pagado; los pendientes primero se reciben en Inventario → Pedidos pendientes.<?= $puedeAdminPagos ? '' : ' Solo administrador o gerente pueden pagar pedidos.' ?></p>
                         </div>
                     </div>
                     <div class="pagos-filtros">
@@ -422,18 +429,22 @@ $rutaFotoAnimal = function (string $foto): string {
                             </thead>
                             <tbody id="tablaPagosPedidos">
                                 <?php if (empty($pedidosPorPagar)): ?>
-                                    <tr id="sinPedidosPorPagar"><td colspan="7">No hay pedidos entregados por pagar.</td></tr>
+                                    <tr id="sinPedidosPorPagar"><td colspan="7">No hay pedidos por pagar.</td></tr>
                                 <?php endif; ?>
-                                <?php foreach ($pedidosPorPagar as $pp): ?>
+                                <?php foreach ($pedidosPorPagar as $pp): $porRecibir = $pp['estado'] !== 'entregado'; ?>
                                 <tr data-id="<?= (int)$pp['id'] ?>" data-total="<?= $pp['total'] ?>" data-proveedor="<?= htmlspecialchars((string)$pp['proveedor']) ?>">
                                     <td><?= $pp['fecha'] ? date('d/m/Y', strtotime($pp['fecha'])) : '' ?></td>
                                     <td>ORD-<?= (int)$pp['id'] ?></td>
                                     <td><?= htmlspecialchars((string)$pp['proveedor']) ?></td>
                                     <td><?= htmlspecialchars((string)$pp['productos']) ?><small><?= (int)$pp['piezas'] ?> piezas</small></td>
                                     <td><strong>$<?= number_format($pp['total'], 2) ?></strong></td>
-                                    <td class="pago-estado"><span class="historial-estado pendiente">Por pagar</span></td>
+                                    <td class="pago-estado"><span class="historial-estado pendiente"><?= $porRecibir ? 'Por recibir' : 'Por pagar' ?></span></td>
                                     <td>
+                                        <?php if ($porRecibir): ?>
+                                            <button class="btn btn-info btn-chico" type="button" disabled title="Primero recibe el pedido en Inventario → Pedidos pendientes">Recíbelo primero</button>
+                                        <?php else: ?>
                                         <button class="btn btn-info btn-chico" type="button" data-pagar-pedido <?= ($pp['total'] <= 0 || !$tieneCajaAbierta || !$puedeAdminPagos) ? 'disabled' : '' ?>>Pagar desde caja</button>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
                                 <?php endforeach; ?>
@@ -1231,7 +1242,9 @@ $rutaFotoAnimal = function (string $foto): string {
         });
 
         filasPagoPedido.forEach((fila) => {
-            fila.querySelector('[data-pagar-pedido]').addEventListener('click', () => {
+            const botonPagarPedido = fila.querySelector('[data-pagar-pedido]');
+            if (!botonPagarPedido) return;
+            botonPagarPedido.addEventListener('click', () => {
                 const total = Number(fila.dataset.total);
                 const codigo = fila.cells[1].textContent.trim();
                 if (!(total > 0)) {

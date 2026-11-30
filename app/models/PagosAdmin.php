@@ -413,22 +413,22 @@ class PagosAdmin
         return ['ok' => true];
     }
 
-    // Pedidos a proveedor ya recibidos (estado 'entregado') que faltan por pagar desde caja
+    // Pedidos a proveedor sin pagar: entregados (se pueden pagar) y pendientes (falta recibirlos)
     public static function pedidosPorPagar(PDO $db): array
     {
         $filas = $db->query(
-            "SELECT o.clave_compra AS id, o.fecha_solicitud AS fecha,
-                    COALESCE(NULLIF(TRIM(p.nombre_comercial), ''), p.razon_social) AS proveedor,
+            "SELECT o.clave_compra AS id, o.fecha_solicitud AS fecha, LOWER(TRIM(o.estado)) AS estado,
+                    COALESCE(NULLIF(TRIM(p.nombre_comercial), ''), p.razon_social, 'Proveedor no disponible') AS proveedor,
                     COALESCE(SUM(d.cantidad * COALESCE(d.precio_unitario, 0)), 0) AS total,
                     COALESCE(SUM(d.cantidad), 0) AS piezas,
                     GROUP_CONCAT(CONCAT(pr.nombre, ' x', d.cantidad) ORDER BY d.id_detalle SEPARATOR ', ') AS productos
              FROM orden_compra o
-             INNER JOIN proveedores p ON p.id_proveedor = o.id_proveedor
+             LEFT JOIN proveedores p ON p.id_proveedor = o.id_proveedor
              LEFT JOIN detalle_orden_compra d ON d.clave_compra = o.clave_compra
              LEFT JOIN productos pr ON pr.id_producto = d.id_producto
-             WHERE o.estado = 'entregado'
-             GROUP BY o.clave_compra, o.fecha_solicitud, proveedor
-             ORDER BY o.fecha_solicitud DESC, o.clave_compra DESC"
+             WHERE LOWER(TRIM(o.estado)) IN ('entregado', 'pendiente')
+             GROUP BY o.clave_compra, o.fecha_solicitud, estado, proveedor
+             ORDER BY (LOWER(TRIM(o.estado)) = 'entregado') DESC, o.fecha_solicitud DESC, o.clave_compra DESC"
         )->fetchAll(PDO::FETCH_ASSOC);
         foreach ($filas as &$f) {
             $f['id'] = (int)$f['id'];
@@ -467,9 +467,9 @@ class PagosAdmin
             }
 
             $st = $db->prepare(
-                "SELECT o.estado, COALESCE(NULLIF(TRIM(p.nombre_comercial), ''), p.razon_social) AS proveedor
+                "SELECT o.estado, COALESCE(NULLIF(TRIM(p.nombre_comercial), ''), p.razon_social, 'Proveedor no disponible') AS proveedor
                  FROM orden_compra o
-                 INNER JOIN proveedores p ON p.id_proveedor = o.id_proveedor
+                 LEFT JOIN proveedores p ON p.id_proveedor = o.id_proveedor
                  WHERE o.clave_compra = :id FOR UPDATE"
             );
             $st->execute([':id' => $idPedido]);
@@ -482,7 +482,7 @@ class PagosAdmin
                 throw new DomainException('Este pedido ya fue pagado.');
             }
             if ($estado !== 'entregado') {
-                throw new DomainException('Solo se pueden pagar pedidos entregados.');
+                throw new DomainException('Primero recibe el pedido en Inventario → Pedidos pendientes; luego se paga aquí.');
             }
 
             $st = $db->prepare(
