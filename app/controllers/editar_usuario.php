@@ -40,13 +40,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         UsuariosDB::insertar($id, $nuevo_usuario, $nueva_password, $empleado_asociado, $rol, $estado);
         $datosUsuario=ConexionDB::buscarUsuarioPorNombre($conexion, $nuevo_usuario);
-        $_SESSION['id_usuario']=$datosUsuario['id_usuario'];
-        $_SESSION['empleado_asociado']=$datosUsuario['nombre_empleado'] ?? null;
-        $_SESSION['horario_empleado']=$datosUsuario['horario_empleado'] ?? null;
-        $_SESSION['puesto_empleado']=$datosUsuario['puesto_empleado'] ?? null;
-        $_SESSION['id_empleado']=$datosUsuario['id_empleado'] ?? null;
-        $_SESSION['usuario']=$nuevo_usuario;
-        $_SESSION['rol']=$datosUsuario['rol'];
         header("Location: ../views/usuarios.php");
         exit();
     }

@@ -17,12 +17,12 @@ class UsuariosDB
         if ($rolNormalizado === 'cliente') {
             return $empleado === null;
         }
-        if ($empleado === null || $empleado < 1) {
+        if ($empleado === null || $empleado < 0) {
             return false;
         }
 
-        $stmt = $conexion->prepare('SELECT puesto FROM empleados WHERE id_empleado = :empleado AND esta_activo = 1 LIMIT 1');
-        $stmt->execute([':empleado' => $empleado]);
+        $stmt = $conexion->prepare('SELECT puesto FROM empleados WHERE id_empleado = ? AND esta_activo = 1 LIMIT 1');
+        $stmt->execute([$empleado]);
         $puesto = $stmt->fetchColumn();
         if (!is_string($puesto))
         {

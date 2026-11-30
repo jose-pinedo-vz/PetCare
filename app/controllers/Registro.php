@@ -21,6 +21,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $rol = strtolower(trim($_POST['rol'] ?? ''));
     $estado = strtolower(trim($_POST['estado'] ?? ''));
 
+    // Guardamos los datos no sensibles por si ocurre un error de validación o BD
+    $_SESSION['form_data'] = [
+        'nuevo_usuario' => $nuevo_usuario,
+        'empleado_asociado' => $empleado_asociado !== null ? (string)$empleado_asociado : '',
+        'rol' => $rol,
+        'estado' => $estado,
+    ];
+
     if (empty($nuevo_usuario) || empty($nueva_password) || empty($rol) || empty($estado)) {
         $error = "Por favor, completa todos los campos obligatorios.";
     } elseif (strlen($nuevo_usuario) < 4) {
@@ -39,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password_hash = password_hash($nueva_password, PASSWORD_DEFAULT);
         try {
             ConexionDB::insertarUsuario($conexion, $nuevo_usuario, $password_hash, $empleado_asociado, $rol, $estado);
+            unset($_SESSION['form_data']);
             $_SESSION['mensaje'] = "Usuario '$nuevo_usuario' creado con éxito.";
             header("Location: ../views/usuarios.php");
             exit();
@@ -58,5 +67,6 @@ if (!empty($error)) {
     exit();
 }
 
+unset($_SESSION['form_data']);
 header("Location: ../views/usuarios.php");
 exit();
