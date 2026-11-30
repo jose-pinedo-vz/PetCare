@@ -403,7 +403,7 @@ class PagosAdmin
         $disponible = CorteCaja::efectivoDisponible($db, (int)$corte['id']);
         if ($fila['sueldo'] > $disponible) {
             return ['ok' => false, 'faltante' => round($fila['sueldo'] - $disponible, 2),
-                    'error' => 'No hay efectivo suficiente. Faltan $' . number_format($fila['sueldo'] - $disponible, 2) . '; abona a caja.'];
+                    'error' => 'No hay efectivo suficiente en caja para este pago; abona a caja.'];
         }
         try {
             CorteCaja::registrarMovimiento($db, (int)$corte['id'], $empleadoSesion, 'nomina', 'Pago de nómina: ' . $fila['nombre'], $fila['sueldo'], $idEmpleado, 'Periodo ' . $periodo);
@@ -511,8 +511,7 @@ class PagosAdmin
             $disponible = CorteCaja::efectivoDisponible($db, $idCorte);
             if ($total > $disponible) {
                 $faltante = round($total - max($disponible, 0), 2);
-                throw new DomainException('No hay efectivo suficiente en caja. Disponible $' . number_format(max($disponible, 0), 2)
-                    . ', el pedido cuesta $' . number_format($total, 2) . '; faltan $' . number_format($faltante, 2) . '.');
+                throw new DomainException('No hay efectivo suficiente en caja para pagar este pedido ($' . number_format($total, 2) . ').');
             }
 
             $db->prepare(

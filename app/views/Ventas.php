@@ -392,10 +392,6 @@ $rutaFotoAnimal = function (string $foto): string {
                         <h3>Total por pagar</h3>
                         <p>$<?= number_format($totalPedidosPorPagar, 2) ?></p>
                     </article>
-                    <article class="inventario-tarjeta">
-                        <h3>Efectivo en caja</h3>
-                        <p id="efectivoCajaPedidos">$<?= number_format((float)$cajaPagos['efectivo'], 2) ?></p>
-                    </article>
                 </div>
 
                 <section class="tarjeta" aria-labelledby="tituloPagosPedidos">
@@ -495,10 +491,6 @@ $rutaFotoAnimal = function (string $foto): string {
 
             <section id="panel-pagos-empleados" class="ventas-panel" aria-labelledby="pestanaPagosEmpleados" hidden>
                 <div class="inventario-resumen pagos-resumen nomina-resumen" aria-label="Resumen de pagos a empleados">
-                    <article class="inventario-tarjeta">
-                        <h3>Efectivo disponible en caja</h3>
-                        <p id="saldoCajaEmpleados">$<?= number_format($cajaPagos['efectivo'], 2) ?></p>
-                    </article>
                     <article class="inventario-tarjeta">
                         <h3>Nómina pendiente</h3>
                         <p id="nominaPendienteTotal">$<?= number_format($nominaPendiente, 2) ?></p>
@@ -1121,7 +1113,7 @@ $rutaFotoAnimal = function (string $foto): string {
 
         function actualizarResumenEmpleados() {
             const pagados = filasPagoEmpleado.filter((fila) => fila.dataset.estado === 'pagado').length;
-            document.getElementById('saldoCajaEmpleados').textContent = monedaCaja.format(saldoCajaEmpleados);
+            // El efectivo de caja no se muestra (arqueo a ciegas)
             document.getElementById('nominaPendienteTotal').textContent = monedaCaja.format(obtenerPendienteNomina());
             document.getElementById('empleadosPagadosConteo').textContent = `${pagados} de ${filasPagoEmpleado.length}`;
         }
@@ -1134,12 +1126,11 @@ $rutaFotoAnimal = function (string $foto): string {
                 return;
             }
             if (monto > saldoCajaEmpleados) {
-                const faltante = monto - saldoCajaEmpleados;
                 document.getElementById('mensajePagoEmpleado').textContent =
-                    `No hay efectivo suficiente para pagar a ${fila.dataset.empleado}. Faltan ${monedaCaja.format(faltante)}; se requiere un abono a caja del administrador.`;
-                inputAbonoCaja.value = faltante.toFixed(2);
+                    `No hay efectivo suficiente en caja para pagar a ${fila.dataset.empleado}; se requiere un abono a caja del administrador.`;
+                inputAbonoCaja.value = '';
                 document.getElementById('notaAbonoCaja').textContent =
-                    `El pago de ${fila.dataset.empleado} requiere ${monedaCaja.format(monto)}; hay ${monedaCaja.format(saldoCajaEmpleados)} en caja. Abona al menos ${monedaCaja.format(faltante)} para continuar.`;
+                    `El pago de ${fila.dataset.empleado} requiere ${monedaCaja.format(monto)} y no alcanza el efectivo de la caja. Registra un abono para continuar.`;
                 modalAbonoCaja.showModal();
                 return;
             }
@@ -1249,7 +1240,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 }
                 if (total > efectivoCajaPedidos) {
                     mensajePagoPedido.textContent =
-                        `No hay efectivo suficiente en caja. Hay ${monedaCaja.format(efectivoCajaPedidos)} y el pedido ${codigo} cuesta ${monedaCaja.format(total)}; faltan ${monedaCaja.format(total - efectivoCajaPedidos)}.`;
+                        `No hay efectivo suficiente en caja para pagar el pedido ${codigo} (${monedaCaja.format(total)}).`;
                     return;
                 }
                 mensajePagoPedido.textContent = '';
