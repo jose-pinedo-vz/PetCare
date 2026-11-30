@@ -59,7 +59,7 @@ function bancoAutorizarCobro(string $tarjeta, string $vencimiento, string $cvv, 
         $pdo->beginTransaction();
 
         // Bloquea la cuenta mientras se decide, para que dos cobros no gasten el mismo saldo
-        $stmt = $pdo->prepare("SELECT id, saldo, estado, expiracion FROM cuentas_bancarias WHERE numero_tarjeta = ? FOR UPDATE");
+        $stmt = $pdo->prepare("SELECT id, saldo, estado, expiracion, cvv FROM cuentas_bancarias WHERE numero_tarjeta = ? FOR UPDATE");
         $stmt->execute([$tarjeta]);
         $cuenta = $stmt->fetch();
 
@@ -71,9 +71,11 @@ function bancoAutorizarCobro(string $tarjeta, string $vencimiento, string $cvv, 
         } elseif ($cuenta['estado'] !== 'activa') {
             $codigo = '05';
             $mensaje = 'Tarjeta bloqueada por el banco.';
-        } elseif ($cuenta['expiracion'] !== $expiracion || !bancoCvvValido($tarjeta, $cvv)) {
+        } elseif ($cuenta['expiracion'] !== $expiracion
+            // Acepta el CVV que muestra la banca en linea (el de la cuenta) o el dinamico
+            || !(hash_equals((string)($cuenta['cvv'] ?? ''), $cvv) || bancoCvvValido($tarjeta, $cvv))) {
             $codigo = '55';
-            $mensaje = 'Datos de la tarjeta incorrectos o el CVV dinamico ha expirado.';
+            $mensaje = 'Datos de la tarjeta incorrectos: revisa el número, el vencimiento y el CVV.';
         } elseif ((float)$cuenta['saldo'] < $monto) {
             $codigo = '51';
             $mensaje = 'Transaccion rechazada: fondos insuficientes.';

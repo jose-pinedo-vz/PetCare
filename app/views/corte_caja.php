@@ -154,7 +154,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         <div class="corte-apertura-campos">
                             <div class="corte-campo"><span class="label-campo">Folio</span><strong><?= htmlspecialchars($corteAbierto['folio']) ?></strong></div>
                             <div class="corte-campo"><span class="label-campo">Turno</span><strong><?= htmlspecialchars(ucfirst($corteAbierto['turno'])) ?></strong></div>
-                            <div class="corte-campo"><span class="label-campo">Fondo inicial</span><strong><?= $moneda($corteAbierto['fondo_inicial']) ?></strong></div>
+                            <div class="corte-campo"><span class="label-campo">Fondo inicial</span><strong><?= $arqueoPendiente ? $moneda($corteAbierto['fondo_inicial']) : 'Se revela después del arqueo' ?></strong></div>
                         </div>
                         <div class="corte-apertura-estado">
                             <span class="corte-estado abierto">Abierto</span>
@@ -168,6 +168,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         </div>
                     </section>
 
+                <?php if ($arqueoPendiente): ?>
                     <p class="corte-dialog-nota" role="note">Este resumen cuenta las ventas cobradas durante este corte. Los cobros en efectivo de citas y hotel entran a la caja como movimientos de efectivo.</p>
 
                     <section class="corte-kpis corte-kpis--periodo" aria-label="Pagos asociados a este corte">
@@ -238,6 +239,13 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                             </table>
                         </div>
                     </section>
+                <?php else: ?>
+                    <p class="corte-dialog-nota" role="note">Arqueo ciego activo: antes de declarar, solo se muestran los pagos con tarjeta y transferencia. El efectivo, el total cobrado y los movimientos se revelarán después de enviar la declaración.</p>
+                    <section class="corte-kpis corte-kpis--periodo" aria-label="Pagos no en efectivo asociados a este corte">
+                        <article class="corte-kpi"><span class="corte-kpi-label">Tarjeta</span><strong><?= $moneda($resumenPagosCorte['tarjeta']) ?></strong></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Transferencia</span><strong><?= $moneda($resumenPagosCorte['transferencia']) ?></strong></article>
+                    </section>
+                <?php endif; ?>
                 <?php endif; ?>
 
                 <?php if ($corteAbierto && $arqueoPendiente && $puedeOperarCaja): ?>
@@ -307,7 +315,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                 <section class="corte-panel" id="panel-mensual" role="tabpanel" aria-labelledby="tab-mensual" data-panel="mensual" <?= $activePanel === 'mensual' ? '' : 'hidden' ?>>
                     <div class="corte-panel-encabezado">
                         <div><h2>Corte mensual de caja</h2><p>Selecciona un mes para consultar e imprimir resultados de sus cortes diarios cerrados. No se guarda otro registro de caja.</p></div>
-                        <button class="btn-secundario btn-chico" type="button" data-imprimir>Imprimir</button>
+                        <a class="btn-secundario btn-chico" href="../controllers/pdf_corte_caja.php?tipo=mensual&amp;periodo=<?= rawurlencode($periodo) ?>&amp;empleado=<?= $filtroEmpleadoMensual === null ? '' : (int)$filtroEmpleadoMensual ?>" target="_blank" rel="noopener">Ver / imprimir PDF</a>
                     </div>
                     <form method="get" action="corte_caja.php" class="tarjeta corte-estadisticas-filtro">
                         <input type="hidden" name="panel" value="mensual">
@@ -361,12 +369,14 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         <article class="corte-kpi"><span class="corte-kpi-label">Efectivo</span><strong><?= $moneda($resumenMensualPeriodo['efectivo']) ?></strong></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Tarjeta</span><strong><?= $moneda($resumenMensualPeriodo['tarjeta']) ?></strong></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Transferencia</span><strong><?= $moneda($resumenMensualPeriodo['transferencia']) ?></strong></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['faltantes_acumulados']) ?></strong><small>Suma de faltantes en cortes cerrados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['sobrantes_acumulados']) ?></strong><small>Suma de sobrantes en cortes cerrados</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Otros ingresos de caja</span><strong><?= $moneda($resumenMensualPeriodo['movimientos']['ingreso manual']) ?></strong><small>No son pagos de ventas</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Gastos operativos</span><strong><?= $moneda($resumenMensualPeriodo['gastos_operativos']) ?></strong><small>Nómina + gastos</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Efectivo a resguardo</span><strong><?= $moneda($resumenMensualPeriodo['retiros_resguardo']) ?></strong><small>Traspaso; no es gasto operativo</small></article>
                     </div>
 
-                    <p class="corte-dialog-nota">Resumen de cortes diarios cerrados del periodo seleccionado.</p>
+                    <p class="corte-dialog-nota">Resumen de cortes diarios cerrados del periodo seleccionado. Faltantes y sobrantes son diferencias de arqueo, no gastos ni ingresos.</p>
 
                     <div class="corte-graficas">
                         <section class="tarjeta corte-grafica" aria-labelledby="tituloFormasPagoMensual" data-grafica-grupo="mensual">
@@ -437,7 +447,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                 <section class="corte-panel" id="panel-estadisticas" role="tabpanel" aria-labelledby="tab-estadisticas" data-panel="estadisticas" <?= $activePanel === 'estadisticas' ? '' : 'hidden' ?>>
                     <div class="corte-panel-encabezado">
                         <div><h2>Estadísticas de caja</h2><p><?= htmlspecialchars($fechaInicioEstadisticas->format('d/m/Y')) ?> – <?= htmlspecialchars($fechaFinEstadisticas->format('d/m/Y')) ?>. Solo considera cortes diarios cerrados; no suma cierres mensuales.</p></div>
-                        <button class="btn-secundario btn-chico" type="button" data-imprimir>Imprimir</button>
+                        <a class="btn-secundario btn-chico" href="../controllers/pdf_corte_caja.php?tipo=estadisticas&amp;fecha_inicio=<?= rawurlencode($fechaInicioEstadisticas->format('Y-m-d')) ?>&amp;fecha_fin=<?= rawurlencode($fechaFinEstadisticas->format('Y-m-d')) ?>&amp;empleado=<?= $filtroEmpleadoEstadisticas === null ? '' : (int)$filtroEmpleadoEstadisticas ?>" target="_blank" rel="noopener">Ver / imprimir PDF</a>
                     </div>
                     <form method="get" action="corte_caja.php" class="tarjeta corte-estadisticas-filtro">
                         <input type="hidden" name="panel" value="estadisticas">
@@ -494,10 +504,12 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         <article class="corte-kpi"><span class="corte-kpi-label">Ingresos en efectivo</span><strong><?= $moneda($resumenMensual['efectivo']) ?></strong></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Ingresos con tarjeta</span><strong><?= $moneda($resumenMensual['tarjeta']) ?></strong></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Ingresos por transferencia</span><strong><?= $moneda($resumenMensual['transferencia']) ?></strong></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensual['faltantes_acumulados']) ?></strong><small>Suma de faltantes en cortes cerrados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensual['sobrantes_acumulados']) ?></strong><small>Suma de sobrantes en cortes cerrados</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Gastos operativos</span><strong><?= $moneda($resumenMensual['gastos_operativos']) ?></strong><small>Nómina: <?= $moneda($resumenMensual['movimientos']['nomina']) ?> · Gastos: <?= $moneda($resumenMensual['movimientos']['gasto']) ?></small></article>
                     </div>
 
-                    <p class="corte-dialog-nota">Resumen de ventas y movimientos registrados en los cortes diarios cerrados.</p>
+                    <p class="corte-dialog-nota">Resumen de ventas y movimientos registrados en los cortes diarios cerrados. Faltantes y sobrantes son diferencias de arqueo, no gastos ni ingresos.</p>
 
                     <div class="corte-graficas">
                         <section class="tarjeta corte-grafica" aria-labelledby="tituloFormasPagoEstadisticas" data-grafica-grupo="estadisticas">

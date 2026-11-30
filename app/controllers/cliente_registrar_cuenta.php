@@ -8,17 +8,21 @@ $confirmar  = $_POST['confirmar_contrasena'] ?? '';
 $nombres  = trim($_POST['nombres'] ?? '');
 $apellidos  = trim($_POST['apellidos'] ?? '');
 $telefono  = trim($_POST['telefono'] ?? '');
-$direccion  = trim($_POST['direccion'] ?? '');
 $emergencia_nombre  = trim($_POST['emergencia_nombre'] ?? '');
 $emergencia_telefono  = trim($_POST['emergencia_telefono'] ?? '');
 
 $errores = [];
+// Solo letras y espacios
+$soloLetras = '/^[\p{L} ]+$/u';
+
 if ($usuario === '') {
     $errores[] = 'El nombre de usuario es obligatorio.';
 } elseif (strlen($usuario) > 30) {
     $errores[] = 'El nombre de usuario no puede tener más de 30 letras.';
 } elseif (str_contains($usuario, ' ')) {
     $errores[] = 'El nombre de usuario no debe contener espacios.';
+} elseif (!preg_match('/^[a-zA-Z0-9_]+$/', $usuario)) {
+    $errores[] = 'El nombre de usuario solo puede tener letras sin acentos, números y guion bajo (_).';
 }
 
 if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) { 
@@ -35,28 +39,41 @@ if (strlen($contrasena) < 8) {
 
 if ($nombres === '') {
     $errores[] = 'Los nombres son obligatorios.';
-} elseif (strlen($nombres) > 50) {
+} elseif (mb_strlen($nombres) > 50) {
     $errores[] = 'Los nombres no pueden tener más de 50 letras.';
+} elseif (!preg_match($soloLetras, $nombres)) {
+    $errores[] = 'Los nombres solo pueden tener letras y espacios.';
 }
 
 if ($apellidos === '') {
     $errores[] = 'Los apellidos son obligatorios.';
-} elseif (strlen($apellidos) > 100) {
+} elseif (mb_strlen($apellidos) > 100) {
     $errores[] = 'Los apellidos no pueden tener más de 100 letras.';
+} elseif (!preg_match($soloLetras, $apellidos)) {
+    $errores[] = 'Los apellidos solo pueden tener letras y espacios.';
 }
 
+// Teléfonos de 10 dígitos y distintos
 if (!preg_match('/^[0-9]{10}$/', $telefono)) {
     $errores[] = 'El teléfono debe tener 10 dígitos.';
+} elseif (preg_match('/^(\d)\1+$/', $telefono)) {
+    $errores[] = 'El teléfono no es válido.';
 }
 
 if (!preg_match('/^[0-9]{10}$/', $emergencia_telefono)) {
-    $errores[] = 'El teléfono de emergencia debe tener 10 dígitos';
+    $errores[] = 'El teléfono de emergencia debe tener 10 dígitos.';
+} elseif (preg_match('/^(\d)\1+$/', $emergencia_telefono)) {
+    $errores[] = 'El teléfono de emergencia no es válido.';
+} elseif ($emergencia_telefono === $telefono) {
+    $errores[] = 'El teléfono de emergencia debe ser distinto a tu teléfono.';
 }
 
 if ($emergencia_nombre === '') {
     $errores[] = 'El nombre de emergencia es obligatorio.';
-} elseif (strlen($emergencia_nombre) > 100) {
+} elseif (mb_strlen($emergencia_nombre) > 100) {
     $errores[] = 'El nombre de emergencia no puede tener más de 100 letras.';
+} elseif (!preg_match($soloLetras, $emergencia_nombre)) {
+    $errores[] = 'El nombre de emergencia solo puede tener letras y espacios.';
 }
 
 if (count($errores) > 0) {
@@ -76,7 +93,6 @@ $resultado = Cliente::registrarCuenta([
     'apellido' => $apellidos,
     'telefono' => $telefono,
     'correo' => $correo,
-    'direccion' => $direccion,
     'contacto_emergencia' => $emergencia_nombre,
     'telefono_emergencia' => $emergencia_telefono,
     'contrasena' => password_hash($contrasena, PASSWORD_DEFAULT),

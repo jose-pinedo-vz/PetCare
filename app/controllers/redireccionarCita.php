@@ -27,16 +27,20 @@
 
         $esrvicio = ConexionesClientes::consultarServicio((int)$id_servicio);
 
-        if ($esrvicio['nombre'] === 'Desparasitación') {
+        if ($esrvicio['nombre'] === 'Desparasitación') 
+        {
             header("Location: ../views/desparasitacion.php?id_consulta=" . urlencode((string)$id_consulta));
             exit();
-        } else if ($esrvicio['nombre'] === 'Corte de uñas') {
+        } else if ($esrvicio['nombre'] === 'Corte de uñas') 
+        {
             header("Location: ../views/corte_unias.php?id_consulta=" . urlencode((string)$id_consulta));
             exit();
-        } else if ($esrvicio['nombre'] === 'Baño') {
+        } else if ($esrvicio['nombre'] === 'Baño') 
+        {
             header("Location: ../views/servicioBanio.php?id_consulta=" . urlencode((string)$id_consulta));
             exit();
-        } else if ($esrvicio['nombre'] === 'Corte de pelo') {
+        } else if ($esrvicio['nombre'] === 'Corte de pelo') 
+        {
             header("Location: ../views/servicioCortepelo.php?id_consulta=" . urlencode((string)$id_consulta));
             exit();
         }

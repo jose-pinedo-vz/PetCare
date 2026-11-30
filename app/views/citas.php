@@ -85,7 +85,7 @@ if (session_status() === PHP_SESSION_NONE)
           <td><?php echo htmlspecialchars($servicios[$d['servicio']] ?? 'Sin servicio'); ?></td>
           
           <td>
-            <a class="btn" href="Ventas.php">Pagar</a>
+            <a class="btn" href="Ventas.php#pagos">Pagar</a>
           </td>
 
         </tr>

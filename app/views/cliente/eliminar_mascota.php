@@ -18,6 +18,9 @@ if (!$mascota || !$mascota['esta_activo'] || (int) $mascota['id_cliente'] !== (i
     header('Location: mis_mascotas.php');
     exit;
 }
+
+require_once __DIR__ . '/../../models/CitasCliente.php';
+$citas = CitasCliente::proximasDeMascota($idMascota, (int) $_SESSION['id_cliente']);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -34,17 +37,35 @@ if (!$mascota || !$mascota['esta_activo'] || (int) $mascota['id_cliente'] !== (i
     <main class="contenedor contenedor--angosto">
         <div class="tarjeta tarjeta--formulario">
             <h1 class="tarjeta__titulo">Eliminar mascota</h1>
-            <p class="tarjeta__subtitulo">¿Seguro que quieres eliminar a <strong><?= htmlspecialchars($mascota['nombre']) ?></strong>?</p>
 
-            <p class="aviso">Dejará de aparecer en tu cuenta. Su historial médico se conserva en la veterinaria.</p>
+            <?php if ($citas): ?>
+                <p class="tarjeta__subtitulo">No puedes eliminar a <strong><?= htmlspecialchars($mascota['nombre']) ?></strong> porque tiene citas próximas:</p>
 
-            <form action="../../controllers/cliente_eliminar_mascota.php" method="post">
-                <input type="hidden" name="id_mascota" value="<?= (int) $mascota['id_mascota'] ?>">
-                <div class="grupo-botones">
-                    <button class="boton" type="submit">Sí, eliminar</button>
-                    <a class="boton boton--contorno" href="mis_mascotas.php">No, volver</a>
+                <div class="aviso aviso--error">
+                    <?php foreach ($citas as $cita): ?>
+                        <p><?= htmlspecialchars($cita['servicio'] ?? 'Cita') ?> · <?= htmlspecialchars(date('d/m/Y H:i', strtotime($cita['fecha']))) ?></p>
+                    <?php endforeach; ?>
                 </div>
-            </form>
+
+                <p class="aviso">Cancélalas primero en Mis citas y después podrás eliminarla.</p>
+
+                <div class="grupo-botones">
+                    <a class="boton" href="mis_citas.php">Ir a Mis citas</a>
+                    <a class="boton boton--contorno" href="mis_mascotas.php">Volver</a>
+                </div>
+            <?php else: ?>
+                <p class="tarjeta__subtitulo">¿Seguro que quieres eliminar a <strong><?= htmlspecialchars($mascota['nombre']) ?></strong>?</p>
+
+                <p class="aviso">Dejará de aparecer en tu cuenta. Su historial médico se conserva en la veterinaria.</p>
+
+                <form action="../../controllers/cliente_eliminar_mascota.php" method="post">
+                    <input type="hidden" name="id_mascota" value="<?= (int) $mascota['id_mascota'] ?>">
+                    <div class="grupo-botones">
+                        <button class="boton" type="submit">Sí, eliminar</button>
+                        <a class="boton boton--contorno" href="mis_mascotas.php">No, volver</a>
+                    </div>
+                </form>
+            <?php endif; ?>
         </div>
     </main>
 

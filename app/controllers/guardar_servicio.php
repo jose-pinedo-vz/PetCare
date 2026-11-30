@@ -114,9 +114,20 @@ if (!preg_match('/^[0-9]{1,7}(\.[0-9]{1,2})?$/', $precio)) {
     errorSession("El precio debe estar entre $1 y $999.");
 }
 
+// Empleado responsable oculto por ahora: ya no es obligatorio
+/*
+if ($id_empleados === '') {
+    errorSession("Selecciona el empleado responsable.");
+}
+*/
 if ($id_empleados !== '' && (!preg_match('/^[0-9]+$/', $id_empleados) || !Servicios::empleadoActivo((int)$id_empleados))) {
     errorSession("El empleado seleccionado no es válido o está inactivo.");
 }
+/*
+if (!Servicios::empleadoPuedeCategoria((int)$id_empleados, $categoria)) {
+    errorSession($categoria === 'Salud' ? "El responsable de un servicio de salud debe ser veterinario." : "El responsable de un servicio de estética debe ser estilista.");
+}
+*/
 
 if (!in_array($estado, ['0', '1'], true)) {
     errorSession("El estado no es válido.");

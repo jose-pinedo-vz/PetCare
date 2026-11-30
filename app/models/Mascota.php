@@ -385,6 +385,34 @@ class Mascota {
         ];
     }
 
+    // Edad máxima (en años) que se acepta por especie; una especie que no esté aquí usa 40
+    public static function edadMaxima(string $especie): int {
+        $maximos = [
+            'perro' => 30, 'gato' => 30, 'conejo' => 20, 'hamster' => 5,
+            'cobaya' => 15, 'pez' => 50, 'ave' => 80,
+        ];
+        // sin acentos ni mayúsculas: "Hámster" y "hamster" son la misma especie
+        $clave = strtr(mb_strtolower($especie, 'UTF-8'), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u']);
+        return $maximos[$clave] ?? 40;
+    }
+
+    // Fecha de nacimiento más antigua que se acepta para esa especie (Y-m-d)
+    public static function fechaNacimientoMinima(string $especie): string {
+        return date('Y-m-d', strtotime('-' . self::edadMaxima($especie) . ' years'));
+    }
+
+    public static function especieExiste(string $especie): bool {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $stmt = $conexion->prepare("SELECT 1 FROM especies WHERE especie = ? LIMIT 1");
+            $stmt->execute([$especie]);
+            return $stmt->fetchColumn() !== false;
+        } catch (Exception $e) {
+            error_log("Error al validar especie de mascota: " . $e->getMessage());
+            return false;
+        }
+    }
+
     public static function especieRazaExiste(string $especie, string $raza): bool {
         try {
             $conexion = ConexionDB::obtenerConexion();

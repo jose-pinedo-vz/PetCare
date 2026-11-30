@@ -14,7 +14,8 @@ $edad = $datos['edad'];
 $vacunas_mascota = $datos['vacunas'] ?? [];
 $imagenes_mascota = $datos['imagenes'] ?? [];
 
-$urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#';
+/* $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#'; */
+$urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota : '#';
 $urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) : '#';
 
 /* $idConsulta    = 0; */
@@ -155,7 +156,7 @@ unset($_SESSION['error']);
                 <select class="campo" name="id_mascota" id="mascota" onchange="this.form.submit()">
                     <option value="" selected disabled>Selecciona una mascota</option>
                     <?php foreach ($listaMascotas as $listM): ?>
-                        <option value="<?php echo (int)$listM['id_mascota']?>" <?php echo ((int)$listM['id_mascota'] === $idMascota) ? 'selected' : '' ?> > <?php echo htmlspecialchars($listM['nombre']) ?> </option>
+                    <option value="<?php echo (int)$listM['id_mascota']?>" <?php echo ((int)$listM['id_mascota'] === $idMascota) ? 'selected' : '' ?> > <?php echo htmlspecialchars($listM['nombre']) ?> - <?php echo htmlspecialchars($listM['nombreCliente']) ?> </option>
                     <?php endforeach; ?>
                 </select>
             </form>
