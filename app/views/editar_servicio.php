@@ -112,6 +112,9 @@ unset(
                   value="<?php echo htmlspecialchars($f['precio']); ?>">
               </div>
 
+              <!-- Empleado responsable oculto por ahora; se manda el valor actual para no perderlo -->
+              <input type="hidden" name="id_empleados" value="<?php echo htmlspecialchars((string)$f['id_empleados']); ?>">
+              <!--
               <div>
                 <label class="label-campo" for="id_empleados">Empleado responsable *:</label>
                 <select class="campo" id="id_empleados" name="id_empleados" required>
@@ -121,6 +124,7 @@ unset(
                   <?php endforeach; ?>
                 </select>
               </div>
+              -->
 
               <div>
                 <label class="label-campo" for="estado">Estado:</label>
