@@ -44,7 +44,7 @@ function validar_datos($datos){
     if (empty($datos['razon_social'])) {
         $errores[] = "La razon social es obligatoria.";
     }else if (strlen($datos['razon_social']) > 30) {
-        $errores[] = "La razon no puede tener mas de 30 letras";
+        $errores[] = "La razón social no puede tener mas de 30 letras";
     }else if (is_numeric($datos['razon_social'])) {
         $errores[] = "La razón social no puede ser únicamente números.";
     }else if (existeRazonSocial($datos['razon_social'])) {
@@ -221,7 +221,7 @@ function actualizar_proveedor(int $id, array $datos) {
     if (empty($datos['razon_social'])) {
         $errores[] = "La razon social es obligatoria.";
     } else if (strlen($datos['razon_social']) > 30) {
-        $errores[] = "La razon no puede tener mas de 30 letras";
+        $errores[] = "La razón social no puede tener mas de 30 letras";
     } else if (is_numeric($datos['razon_social'])) {
         $errores[] = "La razón social no puede ser únicamente números.";
     } else if (existeRazonSocial($datos['razon_social'], $id)) {
@@ -231,7 +231,7 @@ function actualizar_proveedor(int $id, array $datos) {
     if (empty($datos['nombre_comercial'])) {
         $errores[] = "El nombre comercial es obligatoria.";
     } else if (strlen($datos['nombre_comercial']) > 30) {
-        $errores[] = "El nombre comerrcial no puede tener mas de 30 letras.";
+        $errores[] = "El nombre comercial no puede tener mas de 30 letras.";
     } else if (is_numeric($datos['nombre_comercial'])) {
         $errores[] = "El nombre comercial no puede ser únicamente números.";
     }
@@ -284,7 +284,7 @@ function actualizar_proveedor(int $id, array $datos) {
     if (empty($datos['domicilio'])) {
         $errores[] = "El domicilio es obligatoria.";
     } else if (strlen($datos['domicilio']) > 35) {
-        $errores[] = "El domicilio no puede tener mas de 35 letras";
+        $errores[] = "El domicilio no puede tener más de 35 letras";
     } else if (!preg_match('/[a-zA-ZáéíóúÁÉÍÓÚñÑ]/u', $datos['domicilio'])) {
         $errores[] = "El domicilio debe incluir el nombre de la calle, no solo números.";
     }
@@ -292,7 +292,7 @@ function actualizar_proveedor(int $id, array $datos) {
     if (empty($datos['ciudad'])) {
         $errores[] = "La ciudad es obligatoria.";
     } else if (strlen($datos['ciudad']) > 100) {
-        $errores[] = "La ciudad no puede tener mas de 100 letras";
+        $errores[] = "La ciudad no puede tener más de 100 letras";
     } else if (preg_match('/\d/', $datos['ciudad'])) {
         $errores[] = "La ciudad no puede contener números.";
     }
@@ -300,17 +300,17 @@ function actualizar_proveedor(int $id, array $datos) {
     if (empty($datos['estado'])) {
         $errores[] = "El estado es obligatoria.";
     } else if (strlen($datos['estado']) > 100) {
-        $errores[] = "El estado no puede tener mas de 100 letras";
+        $errores[] = "El estado no puede tener más de 100 letras";
     } else if (preg_match('/\d/', $datos['estado'])) {
         $errores[] = "El estado no puede contener números.";
     }
 
     if (empty($datos['codigo_postal'])) {
-        $errores[] = "El codigo postal es obligatoria.";
+        $errores[] = "El código postal es obligatoria.";
     } else if (strlen($datos['codigo_postal']) != 5) {
-        $errores[] = "El codigo postal debe tener exactamente 5 caracteres";
+        $errores[] = "El código postal debe tener exactamente 5 caracteres";
     } else if (!is_numeric($datos['codigo_postal'])) {
-        $errores[] = "El codigo postal debe de ser puros numeros";
+        $errores[] = "El código postal debe de ser puros números";
     }
 
     if (empty($datos['condicion_pago'])) {
@@ -320,11 +320,11 @@ function actualizar_proveedor(int $id, array $datos) {
     }
 
     if (empty($datos['tiempo_entrega']) || !is_numeric($datos['tiempo_entrega'])) {
-        $errores[] = "El tiempo de entrega es obligatorio y debe ser un valor numerico.";
+        $errores[] = "El tiempo de entrega es obligatorio y debe ser un valor númerico.";
     } else {
         $datos['tiempo_entrega'] = (int)$datos['tiempo_entrega'];
         if ($datos['tiempo_entrega'] <= 0) {
-            $errores[] = "El tiempo de entrega debe ser un numero mayor a 0.";
+            $errores[] = "El tiempo de entrega debe ser un número mayor a 0.";
         }
     }
 

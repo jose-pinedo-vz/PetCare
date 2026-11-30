@@ -122,13 +122,13 @@ function validar_datos_hotel(array $datos) {
 
     //El saldo es obligatorio
     if (empty($datos['saldo'])) {
-        $errores[] = "El saldo es obligatorio.";
+        $errores[] = "El total a pagar es obligatorio.";
     }else if(!(float)$datos['saldo']){
-        $errores[] = "El saldo debe ser un valor numerico.";
+        $errores[] = "El total a pagar debe ser un valor numerico.";
     }else if ((float)$datos['saldo'] < 1) {
-        $errores[] = "El saldo debe ser un valor mayor a 0.";
+        $errores[] = "El total a pagar debe ser un valor mayor a 0.";
     }else if (!preg_match('/^\d+(?:\.\d{1,2})?$/D', $datos['saldo'])) {
-    $errores[] = 'El saldo debe ser numérico y no puede tener más de dos decimales.';
+    $errores[] = 'El total a pagar debe ser numérico y no puede tener más de dos decimales.';
     }
 
     //Los Servicios adicionales no son obligatorios
