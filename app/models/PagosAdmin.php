@@ -71,7 +71,8 @@ class PagosAdmin
     }
 
     // ---------- Pagos de servicios (citas y hotel) ----------
-    public static function servicios(PDO $db): array
+    // $tipo/$id: para buscar un solo servicio sin el limite de 200 de la lista
+    public static function servicios(PDO $db, string $tipo = '', int $id = 0): array
     {
         self::preparar($db);
         $filas = [];
@@ -84,8 +85,9 @@ class PagosAdmin
                 LEFT JOIN clientes cl ON cl.id_cliente = c.cliente
                 LEFT JOIN mascotas m ON m.id_mascota = c.mascota
                 LEFT JOIN servicios s ON s.id_servicio = c.servicio
-                ORDER BY fecha DESC LIMIT 200";
-        foreach ($db->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $f) {
+                " . ($id > 0 ? "WHERE c.id_cita = " . (int)$id : "ORDER BY fecha DESC LIMIT 200");
+        $citas = ($tipo === '' || $tipo === 'cita') ? $db->query($sql)->fetchAll(PDO::FETCH_ASSOC) : [];
+        foreach ($citas as $f) {
             $f['tipo'] = 'cita';
             $f['folio'] = 'CT-' . $f['id'];
             $f['cancelada'] = in_array(strtolower((string)$f['estado_cita']), ['cancelada', 'cancelado'], true);
@@ -100,8 +102,9 @@ class PagosAdmin
                 FROM hotel h
                 LEFT JOIN clientes cl ON cl.id_cliente = h.cliente
                 LEFT JOIN mascotas m ON m.id_mascota = h.mascota
-                ORDER BY h.fecha_entrada DESC LIMIT 200";
-        foreach ($db->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $f) {
+                " . ($id > 0 ? "WHERE h.id_reservacion = " . (int)$id : "ORDER BY h.fecha_entrada DESC LIMIT 200");
+        $reservas = ($tipo === '' || $tipo === 'hotel') ? $db->query($sql)->fetchAll(PDO::FETCH_ASSOC) : [];
+        foreach ($reservas as $f) {
             $f['tipo'] = 'hotel';
             $f['folio'] = 'HT-' . $f['id'];
             $f['cancelada'] = in_array(strtolower((string)$f['estado_cita']), ['cancelada', 'cancelado', 'no asistio', 'vencida', 'abandonada'], true);
@@ -135,7 +138,7 @@ class PagosAdmin
 
     private static function buscarServicio(PDO $db, string $tipo, int $id): ?array
     {
-        foreach (self::servicios($db) as $f) {
+        foreach (self::servicios($db, $tipo, $id) as $f) {
             if ($f['tipo'] === $tipo && (int)$f['id'] === $id) {
                 return $f;
             }
