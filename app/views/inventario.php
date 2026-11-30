@@ -113,7 +113,7 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
             <thead>
               <tr>
                 <th>Imagen</th>
-                <th>Codigo</th>
+                <th>Código</th>
                 <th>Nombre</th>
                 <th>Existencia</th>
                 <th>Precio venta</th>

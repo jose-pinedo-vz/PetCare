@@ -122,7 +122,7 @@ if ($datos['ubicacion'] === '') {
 } elseif (strlen($datos['ubicacion']) > 20) {
     $errores[] = 'La ubicación no puede tener más de 20 caracteres.';
 } elseif (!preg_match('/^(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-Z0-9ñÑ_-]+$/', $datos['ubicacion'])) {
-    $errores[] = 'La ubicación debe contener al menos una letra, un número y solo se permiten guiones (-) o guiones bajos (_) ejemplo: A-001/estante-1A.';
+    $errores[] = 'La ubicación debe contener al menos una letra, un número y solo se permiten guiones (-) o guiones bajos (_) ejemplos: A-001 o estante-1A.';
 }
 
 if ($datos['cantidad'] === '') {
@@ -160,6 +160,15 @@ if ($errores !== []) {
     exit;
 }
 
+$idEmpleado = filter_var($_SESSION['id_empleado'] ?? null, FILTER_VALIDATE_INT);
+if ($idEmpleado === false || $idEmpleado === null || $idEmpleado < 1) {
+    $_SESSION['errores'] = ['Tu sesión no tiene un empleado asociado para registrar el movimiento de inventario.'];
+    $_SESSION['old'] = $datos;
+    $_SESSION['abrir_formulario_lote'] = true;
+    header('Location: ../views/lotes.php#lotes');
+    exit;
+}
+
 try {
     $registrado = Lotes::registrarLote([
         'id_producto' => $idProducto,
@@ -168,7 +177,7 @@ try {
         'precio_compra' => $datos['precio_compra'],
         'ubicacion' => $datos['ubicacion'],
         'cantidad' => $cantidad,
-    ]);
+    ], (int) $idEmpleado);
 
     if (!$registrado) {
         $_SESSION['errores'] = ['El producto seleccionado ya no está activo o no existe.'];
