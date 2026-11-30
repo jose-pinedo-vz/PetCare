@@ -102,8 +102,8 @@
                         <input class="campo" id="vencimientoTarjeta" type="month" autocomplete="cc-exp">
                     </div>
                     <div>
-                        <label for="cvvTarjeta">CVV dinámico</label>
-                        <input class="campo" id="cvvTarjeta" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" pattern="[0-9]{3,4}" placeholder="3 dígitos" title="CVV dinámico de la banca en línea (cambia cada 5 minutos)">
+                        <label for="cvvTarjeta">CVV</label>
+                        <input class="campo" id="cvvTarjeta" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" pattern="[0-9]{3,4}" placeholder="3 dígitos" title="CVV que aparece en la banca en línea">
                     </div>
                 </div>
             </section>

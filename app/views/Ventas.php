@@ -677,7 +677,7 @@ $rutaFotoAnimal = function (string $foto): string {
                     <input class="campo" id="titularTarjetaMascota" type="text" maxlength="60" autocomplete="cc-name">
                     <label class="label-campo" for="vencimientoTarjetaMascota">Vencimiento (mes/año) *</label>
                     <input class="campo" id="vencimientoTarjetaMascota" type="month" autocomplete="cc-exp">
-                    <label class="label-campo" for="cvvTarjetaMascota">CVV dinámico *</label>
+                    <label class="label-campo" for="cvvTarjetaMascota">CVV *</label>
                     <input class="campo" id="cvvTarjetaMascota" type="password" inputmode="numeric" maxlength="4" autocomplete="cc-csc">
                 </div>
                 <div id="transferenciaMascota" hidden>
@@ -849,6 +849,8 @@ $rutaFotoAnimal = function (string $foto): string {
             }
 
             contextoPago = { tipo, total, fila };
+            // Un cobro anterior del punto de venta pudo dejar el boton apagado
+            if (esServicio) botonConfirmarPago.disabled = false;
             actualizarCambio();
         }
 
@@ -888,7 +890,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 : esEfectivo
                     ? 'El monto recibido debe cubrir el total de la venta.'
                     : esTarjeta
-                        ? 'El cobro se autoriza con el banco: usa el CVV dinámico de la banca en línea (cambia cada 5 minutos).'
+                        ? 'El cobro se autoriza con el banco: usa el CVV que aparece en la banca en línea.'
                         : 'Captura la referencia de la transferencia (solo letras, números y guiones).';
             actualizarCambio();
         }
