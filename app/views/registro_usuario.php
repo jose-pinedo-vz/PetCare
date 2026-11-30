@@ -1,23 +1,30 @@
 <?php
-if (session_status() === PHP_SESSION_NONE)
-{
+if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-if (!isset($_SESSION['usuario']))
-{
-  header("Location: ../views/login.php");
-  exit();
+if (!isset($_SESSION['usuario'])) {
+    header("Location: ../views/login.php");
+    exit();
 }
-if (strtolower((string)($_SESSION['rol'] ?? '')) !== 'admin')
-{
-  header("Location: inicio.php");
-  exit();
+if (strtolower((string)($_SESSION['rol'] ?? '')) !== 'admin') {
+    header("Location: inicio.php");
+    exit();
 }
+
 require_once __DIR__ . '/../models/usuarios_db.php';
 $empleados_disponibles = UsuariosDB::empleados_disponibles();
+
 $mensaje = $_SESSION['mensaje'] ?? '';
 $error = $_SESSION['error'] ?? '';
-unset($_SESSION['mensaje'], $_SESSION['error']);
+$formData = $_SESSION['form_data'] ?? [];
+unset($_SESSION['mensaje'], $_SESSION['error'], $_SESSION['form_data']);
+
+$oldUsuario = $formData['nuevo_usuario'] ?? '';
+$oldEmpleado = $formData['empleado_asociado'] ?? '';
+$oldRol = $formData['rol'] ?? '';
+$oldEstado = $formData['estado'] ?? 'activo';
+$tieneDatosPrevios = !empty($formData);
+
 $usuario = $_SESSION['usuario'];
 ?>
 <!DOCTYPE html>
@@ -51,7 +58,13 @@ $usuario = $_SESSION['usuario'];
                 <form action="../controllers/Registro.php" method="POST" enctype="multipart/form-data">
                     <div style="margin-bottom: 12px;">
                         <label class="label-campo">Usuario (Obligatorio):</label>
-                        <input type="text" name="nuevo_usuario" class="campo" required>
+                        <input
+                            type="text"
+                            name="nuevo_usuario"
+                            class="campo"
+                            value="<?= htmlspecialchars($oldUsuario) ?>"
+                            required
+                        >
                     </div>
 
                     <div style="margin-bottom: 12px;">
@@ -65,7 +78,12 @@ $usuario = $_SESSION['usuario'];
                             <option value="">Seleccione un empleado</option>
                             <?php if (!empty($empleados_disponibles)): ?>
                                 <?php foreach ($empleados_disponibles as $emp): ?>
-                                    <option value="<?= htmlspecialchars($emp['id_empleado']); ?>" data-puesto="<?= htmlspecialchars($emp['puesto']); ?>">
+                                    <?php $idEmp = (string)$emp['id_empleado']; ?>
+                                    <option
+                                        value="<?= htmlspecialchars($idEmp); ?>"
+                                        data-puesto="<?= htmlspecialchars($emp['puesto']); ?>"
+                                        <?= $oldEmpleado === $idEmp ? 'selected' : ''; ?>
+                                    >
                                         <?= htmlspecialchars($emp['nombre']); ?> — <?= htmlspecialchars($emp['puesto']); ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -78,21 +96,21 @@ $usuario = $_SESSION['usuario'];
                     <div style="margin-bottom: 12px;">
                         <label class="label-campo">Rol:</label>
                         <select name="rol" class="campo">
-                            <option value="admin">Administrador</option>
-                            <option value="veterinario">Veterinario</option>
-                            <option value="vendedor">Vendedor</option>
-                            <option value="estilista">Estilista</option>
-                            <option value="recepcionista">Recepcionista</option>
-                            <option value="hotelero">Hotelero</option>
-                            <option value="cajero">Cajero</option>
+                            <option value="admin" <?= $oldRol === 'admin' ? 'selected' : ''; ?>>Administrador</option>
+                            <option value="veterinario" <?= $oldRol === 'veterinario' ? 'selected' : ''; ?>>Veterinario</option>
+                            <option value="vendedor" <?= $oldRol === 'vendedor' ? 'selected' : ''; ?>>Vendedor</option>
+                            <option value="estilista" <?= $oldRol === 'estilista' ? 'selected' : ''; ?>>Estilista</option>
+                            <option value="recepcionista" <?= $oldRol === 'recepcionista' ? 'selected' : ''; ?>>Recepcionista</option>
+                            <option value="hotelero" <?= $oldRol === 'hotelero' ? 'selected' : ''; ?>>Hotelero</option>
+                            <option value="cajero" <?= $oldRol === 'cajero' ? 'selected' : ''; ?>>Cajero</option>
                         </select>
                     </div>
                     
                     <div style="margin-bottom: 20px;">
                         <label class="label-campo">Estado:</label>
                         <select name="estado" class="campo">
-                            <option value="activo">Activo</option>
-                            <option value="inactivo">Inactivo</option>
+                            <option value="activo" <?= $oldEstado === 'activo' ? 'selected' : ''; ?>>Activo</option>
+                            <option value="inactivo" <?= $oldEstado === 'inactivo' ? 'selected' : ''; ?>>Inactivo</option>
                         </select>
                     </div>
 
@@ -109,6 +127,7 @@ $usuario = $_SESSION['usuario'];
     (() => {
       const rol = document.querySelector('[name="rol"]');
       const empleado = document.querySelector('[name="empleado_asociado"]');
+      const tieneDatosPrevios = <?= json_encode($tieneDatosPrevios); ?>;
       if (!rol || !empleado) return;
 
       const rolPorPuesto = {
@@ -135,8 +154,7 @@ $usuario = $_SESSION['usuario'];
 
       empleado.addEventListener('change', sincronizarRolConEmpleado);
 
-      // Si al abrir el formulario ya viene un empleado seleccionado, sincroniza el rol
-      if (empleado.value) {
+      if (!tieneDatosPrevios && empleado.value) {
         sincronizarRolConEmpleado();
       }
     })();

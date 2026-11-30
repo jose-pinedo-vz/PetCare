@@ -69,7 +69,7 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
         }
 
         if (!empty($datos['edad'])) {
-            $fechaNacimiento = DateTime::createFromFormat('Y-m-d', $datos['edad']);
+            $fechaNacimiento = DateTime::createFromFormat('!Y-m-d', $datos['edad']);
             if ($fechaNacimiento) {
                 $fechaActual = new DateTime();
                 $intervalo = $fechaActual->diff($fechaNacimiento);
@@ -195,7 +195,6 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     // Vacunas Opcional
     if (is_array($datos['vacunas'])) {
 
-        // NUEVO: id de la especie elegida (el formulario manda el nombre, no el id)
         $idEspecieMascota = null;
         foreach (Mascota::obtenerEspecies() as $registroEspecie) {
             if ($registroEspecie['especie'] === $datos['especie']) {
@@ -204,7 +203,6 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
             }
         }
 
-        // NUEVO: vacunas del catalogo que SI corresponden a esa especie
         $catalogoPermitido = [];
         foreach (Mascota::catalogoVacunasMascota() as $registroVacuna) {
             if ((int)$registroVacuna['especie'] === $idEspecieMascota) {
@@ -234,7 +232,7 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
             }
 
             $fechasVacunas[$idVacuna] = $fechaVacuna;
-            $objetoFecha = DateTime::createFromFormat('Y-m-d', $fechaVacuna);
+            $objetoFecha = DateTime::createFromFormat('!Y-m-d', $fechaVacuna);
 
             if (!$objetoFecha || $objetoFecha->format('Y-m-d') !== $fechaVacuna) {
                 $errores[] = "La fecha de una vacuna no es válida.";

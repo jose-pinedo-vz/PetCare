@@ -44,10 +44,16 @@
                 opcion.setAttribute('aria-pressed', String(activa));
             });
             grupo.querySelectorAll('[data-grafica-panel]').forEach((panel) => {
-                panel.hidden = panel.dataset.graficaPanel !== vista;
+                const ocultar = panel.dataset.graficaPanel !== vista;
+                panel.hidden = ocultar;
+                // El display del css pisa a hidden; se fuerza aqui
+                panel.style.display = ocultar ? 'none' : '';
             });
         });
     });
+
+    // Aplica la vista activa al cargar
+    document.querySelectorAll('[data-grafica-vista].activa').forEach((b) => b.click());
 
     document.getElementById('abrirArqueo')?.addEventListener('click', () => {
         if (dialogArqueo && !dialogArqueo.open) dialogArqueo.showModal();

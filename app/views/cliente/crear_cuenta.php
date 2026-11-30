@@ -45,12 +45,12 @@ $paginaActiva = '';
                     <div class="formulario-rejilla">
                         <div class="campo">
                             <label class="campo__etiqueta" for="usuario">Usuario <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="usuario" name="usuario" placeholder="Ej. maria.lopez" value="<?= $v('usuario') ?>" required>
+                            <input class="campo__entrada" type="text" id="usuario" name="usuario" maxlength="30" placeholder="Ej. maria.lopez" value="<?= $v('usuario') ?>" required>
                         </div>
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="correo">Correo electrónico <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="email" id="correo" name="correo" placeholder="correo@ejemplo.com" value="<?= $v('correo') ?>" required>
+                            <input class="campo__entrada" type="email" id="correo" name="correo" maxlength="100" placeholder="correo@ejemplo.com" value="<?= $v('correo') ?>" required>
                         </div>
 
                         <div class="campo">
@@ -71,23 +71,19 @@ $paginaActiva = '';
                     <div class="formulario-rejilla">
                         <div class="campo">
                             <label class="campo__etiqueta" for="nombres">Nombre(s) <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="nombres" name="nombres" value="<?= $v('nombres') ?>" required>
+                            <input class="campo__entrada" type="text" id="nombres" name="nombres" maxlength="50" value="<?= $v('nombres') ?>" required>
                         </div>
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="apellidos">Apellidos <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="apellidos" name="apellidos" value="<?= $v('apellidos') ?>" required>
+                            <input class="campo__entrada" type="text" id="apellidos" name="apellidos" maxlength="100" value="<?= $v('apellidos') ?>" required>
                         </div>
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="telefono">Teléfono <span class="campo__obligatorio">*</span></label>
                             <input class="campo__entrada" type="tel" id="telefono" name="telefono" placeholder="10 dígitos" maxlength="10" pattern="[0-9]{10}" value="<?= $v('telefono') ?>" required>
                         </div>
-
-                        <div class="campo">
-                            <label class="campo__etiqueta" for="direccion">Dirección (opcional)</label>
-                            <input class="campo__entrada" type="text" id="direccion" name="direccion" value="<?= $v('direccion') ?>">
-                        </div>
+                        <!-- La dirección se llena en Mi perfil -->
                     </div>
                 </fieldset>
 
@@ -97,7 +93,7 @@ $paginaActiva = '';
                     <div class="formulario-rejilla">
                         <div class="campo">
                             <label class="campo__etiqueta" for="emergencia_nombre">Nombre <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="emergencia_nombre" name="emergencia_nombre" value="<?= $v('emergencia_nombre') ?>" required>
+                            <input class="campo__entrada" type="text" id="emergencia_nombre" name="emergencia_nombre" maxlength="100" value="<?= $v('emergencia_nombre') ?>" required>
                         </div>
 
                         <div class="campo">

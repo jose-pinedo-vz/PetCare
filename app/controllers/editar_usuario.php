@@ -7,6 +7,7 @@ if (strtolower((string)($_SESSION['rol'] ?? '')) !== 'admin') {
 
 require_once '../models/usuarios_db.php';
 require_once '../models/conexion_db.php';
+$conexion=ConexionDB::obtenerConexion();
 
 $rolesValidos = ['admin', 'gerente', 'veterinario', 'recepcionista', 'vendedor', 'estilista', 'hotelero', 'cajero'];
 
@@ -38,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "El rol no coincide con el puesto del empleado asociado.";
     } else {
         UsuariosDB::insertar($id, $nuevo_usuario, $nueva_password, $empleado_asociado, $rol, $estado);
+        $datosUsuario=ConexionDB::buscarUsuarioPorNombre($conexion, $nuevo_usuario);
         header("Location: ../views/usuarios.php");
         exit();
     }

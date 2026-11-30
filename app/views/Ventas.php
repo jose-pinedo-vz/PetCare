@@ -39,12 +39,14 @@ $periodoNomina = date('Y-m');
 $mesesEs = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 $etiquetaPeriodo = ucfirst($mesesEs[(int)date('n') - 1]) . ' ' . date('Y');
 $pagosServicios = [];
+$pedidosPorPagar = [];
 $nominaFilas = [];
 $cajaPagos = ['abierta' => false, 'efectivo' => 0.0, 'movimientos' => []];
 $puedeAdminPagos = in_array($rolSesion, ['admin', 'gerente'], true);
 try {
     $dbPagos = ConexionDB::obtenerConexion();
     $pagosServicios = PagosAdmin::servicios($dbPagos);
+    $pedidosPorPagar = PagosAdmin::pedidosPorPagar($dbPagos);
     $nominaFilas = PagosAdmin::nomina($dbPagos, $periodoNomina);
     if (!empty($id_empleado)) {
         $cajaPagos = PagosAdmin::resumenCaja($dbPagos, (int)$id_empleado);
@@ -65,6 +67,23 @@ $conAbonoServ = count(array_filter($pendientesServ, fn($f) => $f['abonado'] > 0)
 $categoriasServ = array_values(array_unique(array_filter(array_column($serviciosCitas, 'categoria'))));
 $nominaPendiente = array_sum(array_map(fn($f) => $f['pagado'] ? 0 : $f['sueldo'], $nominaFilas));
 $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
+// Solo los entregados se pueden pagar; los pendientes faltan por recibir
+$pedidosEntregados = array_values(array_filter($pedidosPorPagar, fn($p) => $p['estado'] === 'entregado'));
+$pedidosPorRecibir = count($pedidosPorPagar) - count($pedidosEntregados);
+$totalPedidosPorPagar = array_sum(array_column($pedidosEntregados, 'total'));
+
+// Mascotas en venta o adopcion
+require_once __DIR__ . '/../models/VentaMascotas.php';
+$mascotasVenta = VentaMascotas::disponibles();
+$puedeVenderMascotas = in_array($rolSesion, VentaMascotas::ROLES, true);
+$rutaFotoAnimal = function (string $foto): string {
+    $foto = trim($foto);
+    if ($foto === '' || $foto === 'Sin foto') return '';
+    if (preg_match('#^(https?://|/|\.\./\.\./)#', $foto)) return $foto;
+    if (str_starts_with($foto, '../')) return '../' . $foto;
+    if (str_starts_with($foto, 'uploads/')) return '../../' . $foto;
+    return '../../uploads/mascotas/' . ltrim($foto, '/');
+};
 // Mostrar nombre del usuario
 ?>
 <!DOCTYPE html>
@@ -91,6 +110,8 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
                 <a href="#pagos" id="pestanaPagos" aria-controls="panel-pagos">2. Pagos de servicios</a>
                 <a href="#pagos-empleados" id="pestanaPagosEmpleados" aria-controls="panel-pagos-empleados">3. Pagos a empleados</a>
                 <a href="#pagos-hotel" id="pestanaPagosHotel" aria-controls="panel-pagos-hotel">4. Pagos de hotel</a>
+                <a href="#pagos-pedidos" id="pestanaPagosPedidos" aria-controls="panel-pagos-pedidos">5. Pagos de pedidos</a>
+                <a href="#mascotas" id="pestanaMascotas" aria-controls="panel-mascotas">6. Mascotas</a>
             </nav>
 
             <section id="panel-ventas" class="ventas-panel" aria-labelledby="pestanaVentas">
@@ -364,12 +385,123 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
                 </section>
             </section>
 
+            <section id="panel-pagos-pedidos" class="ventas-panel" aria-labelledby="pestanaPagosPedidos" hidden>
+                <div class="inventario-resumen pagos-resumen" aria-label="Resumen de pagos de pedidos">
+                    <article class="inventario-tarjeta">
+                        <h3>Pedidos por pagar</h3>
+                        <p><?= count($pedidosEntregados) ?></p>
+                    </article>
+                    <article class="inventario-tarjeta">
+                        <h3>Total por pagar</h3>
+                        <p>$<?= number_format($totalPedidosPorPagar, 2) ?></p>
+                    </article>
+                    <article class="inventario-tarjeta">
+                        <h3>Por recibir</h3>
+                        <p><?= $pedidosPorRecibir ?></p>
+                    </article>
+                </div>
+
+                <section class="tarjeta" aria-labelledby="tituloPagosPedidos">
+                    <div class="pagos-encabezado">
+                        <div>
+                            <h2 id="tituloPagosPedidos">Pagos de pedidos</h2>
+                            <p>Pedidos a proveedores sin pagar. Los entregados se pagan con el efectivo de la caja y pasan a Pagado; los pendientes primero se reciben en Inventario → Pedidos pendientes.<?= $puedeAdminPagos ? '' : ' Solo administrador o gerente pueden pagar pedidos.' ?></p>
+                        </div>
+                    </div>
+                    <div class="pagos-filtros">
+                        <div>
+                            <label class="label-campo" for="buscarPagoPedido">Buscar</label>
+                            <input class="campo" id="buscarPagoPedido" type="search" placeholder="Pedido, proveedor o producto">
+                        </div>
+                    </div>
+                    <div class="tabla-envoltura pagos-tabla-envoltura">
+                        <table class="pagos-tabla">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Pedido</th>
+                                    <th>Proveedor</th>
+                                    <th>Productos</th>
+                                    <th>Total</th>
+                                    <th>Estado</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaPagosPedidos">
+                                <?php if (empty($pedidosPorPagar)): ?>
+                                    <tr id="sinPedidosPorPagar"><td colspan="7">No hay pedidos por pagar.</td></tr>
+                                <?php endif; ?>
+                                <?php foreach ($pedidosPorPagar as $pp): $porRecibir = $pp['estado'] !== 'entregado'; ?>
+                                <tr data-id="<?= (int)$pp['id'] ?>" data-total="<?= $pp['total'] ?>" data-proveedor="<?= htmlspecialchars((string)$pp['proveedor']) ?>">
+                                    <td><?= $pp['fecha'] ? date('d/m/Y', strtotime($pp['fecha'])) : '' ?></td>
+                                    <td>ORD-<?= (int)$pp['id'] ?></td>
+                                    <td><?= htmlspecialchars((string)$pp['proveedor']) ?></td>
+                                    <td><?= htmlspecialchars((string)$pp['productos']) ?><small><?= (int)$pp['piezas'] ?> piezas</small></td>
+                                    <td><strong>$<?= number_format($pp['total'], 2) ?></strong></td>
+                                    <td class="pago-estado"><span class="historial-estado pendiente"><?= $porRecibir ? 'Por recibir' : 'Por pagar' ?></span></td>
+                                    <td>
+                                        <?php if ($porRecibir): ?>
+                                            <button class="btn btn-info btn-chico" type="button" disabled title="Primero recibe el pedido en Inventario → Pedidos pendientes">Recíbelo primero</button>
+                                        <?php else: ?>
+                                        <button class="btn btn-info btn-chico" type="button" data-pagar-pedido <?= ($pp['total'] <= 0 || !$tieneCajaAbierta || !$puedeAdminPagos) ? 'disabled' : '' ?>>Pagar desde caja</button>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="mensajePagoPedido" class="venta-mensaje" role="status" aria-live="polite"></p>
+                </section>
+            </section>
+
+            <section id="panel-mascotas" class="ventas-panel" aria-labelledby="pestanaMascotas" hidden>
+                <section class="tarjeta" aria-labelledby="tituloMascotasVenta">
+                    <div class="pagos-encabezado">
+                        <div>
+                            <h2 id="tituloMascotasVenta">Mascotas en venta y adopción</h2>
+                            <p>Para entregar una mascota el cliente debe estar registrado y la caja abierta. Las de venta se cobran; las de adopción no tienen costo.<?= $puedeVenderMascotas ? '' : ' Solo administrador, gerente o vendedor pueden entregarlas.' ?></p>
+                        </div>
+                    </div>
+                    <div class="tabla-envoltura pagos-tabla-envoltura">
+                        <table class="pagos-tabla">
+                            <thead>
+                                <tr>
+                                    <th>Foto</th>
+                                    <th>Especie / raza</th>
+                                    <th>Sexo</th>
+                                    <th>Color</th>
+                                    <th>Peso</th>
+                                    <th>Tipo</th>
+                                    <th>Precio</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaMascotasVenta">
+                                <?php if (empty($mascotasVenta)): ?>
+                                    <tr><td colspan="8">No hay mascotas disponibles para venta o adopción.</td></tr>
+                                <?php endif; ?>
+                                <?php foreach ($mascotasVenta as $mv): $fotoMv = $rutaFotoAnimal((string)($mv['fotografia'] ?? '')); ?>
+                                <tr data-id="<?= (int)$mv['id_animal'] ?>" data-precio="<?= $mv['precio'] ?>" data-adopcion="<?= $mv['adopcion'] ? '1' : '0' ?>" data-descripcion="<?= htmlspecialchars(trim($mv['especie'] . ' ' . $mv['raza'])) ?>">
+                                    <td><?php if ($fotoMv !== ''): ?><img src="<?= htmlspecialchars($fotoMv) ?>" alt="Sin foto" onerror="this.replaceWith('Sin foto')" style="width:56px;height:56px;object-fit:cover;border-radius:8px"><?php else: ?>Sin foto<?php endif; ?></td>
+                                    <td><strong><?= htmlspecialchars((string)$mv['especie']) ?></strong><small><?= htmlspecialchars((string)$mv['raza']) ?></small></td>
+                                    <td><?= htmlspecialchars((string)$mv['sexo']) ?></td>
+                                    <td><?= htmlspecialchars((string)$mv['color']) ?></td>
+                                    <td><?= number_format((float)$mv['peso'], 2) ?> kg</td>
+                                    <td><span class="historial-estado <?= $mv['adopcion'] ? 'pagada' : 'pendiente' ?>"><?= $mv['adopcion'] ? 'Adopción' : 'Venta' ?></span></td>
+                                    <td><strong><?= $mv['adopcion'] ? 'Sin costo' : '$' . number_format($mv['precio'], 2) ?></strong></td>
+                                    <td><button class="btn btn-info btn-chico" type="button" data-entregar-mascota <?= (!$puedeVenderMascotas || !$tieneCajaAbierta) ? 'disabled' : '' ?>><?= $mv['adopcion'] ? 'Dar en adopción' : 'Vender' ?></button></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="mensajeMascotasVenta" class="venta-mensaje" role="status" aria-live="polite"><?= ($puedeVenderMascotas && !$tieneCajaAbierta) ? 'Abre tu caja en Corte de caja para vender o dar en adopción.' : '' ?></p>
+                </section>
+            </section>
+
             <section id="panel-pagos-empleados" class="ventas-panel" aria-labelledby="pestanaPagosEmpleados" hidden>
                 <div class="inventario-resumen pagos-resumen nomina-resumen" aria-label="Resumen de pagos a empleados">
-                    <article class="inventario-tarjeta">
-                        <h3>Efectivo disponible en caja</h3>
-                        <p id="saldoCajaEmpleados">$<?= number_format($cajaPagos['efectivo'], 2) ?></p>
-                    </article>
                     <article class="inventario-tarjeta">
                         <h3>Nómina pendiente</h3>
                         <p id="nominaPendienteTotal">$<?= number_format($nominaPendiente, 2) ?></p>
@@ -415,7 +547,7 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
                                         <?php endif; ?>
                                     </td>
                                     <td class="nomina-estado"><span class="historial-estado <?= $ne['pagado'] ? 'pagada' : 'pendiente' ?>"><?= $ne['pagado'] ? 'Pagado' : 'Pendiente' ?></span></td>
-                                    <td><button class="btn btn-info btn-chico" type="button" data-pagar-empleado <?= ($ne['pagado'] || !$puedeAdminPagos) ? 'disabled' : '' ?>>Pagar en efectivo</button></td>
+                                    <td><button class="btn btn-info btn-chico" type="button" data-pagar-empleado <?= ($ne['pagado'] || !$puedeAdminPagos || (int)$ne['id_empleado'] === (int)$id_empleado) ? 'disabled' : '' ?>>Pagar en efectivo</button></td>
                                 </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -424,39 +556,6 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
                     <p id="mensajePagoEmpleado" class="venta-mensaje" role="status" aria-live="polite"></p>
                 </section>
 
-                <section class="tarjeta nomina-movimientos" aria-labelledby="tituloMovimientosCaja">
-                    <div class="pagos-encabezado">
-                        <div>
-                            <h2 id="tituloMovimientosCaja">Movimientos de caja</h2>
-                            <p>Abonos y pagos de nómina de tu corte abierto.</p>
-                        </div>
-                    </div>
-                    <div class="tabla-envoltura">
-                        <table class="pagos-tabla movimientos-caja-tabla">
-                            <thead>
-                                <tr>
-                                    <th>Fecha</th>
-                                    <th>Concepto</th>
-                                    <th>Movimiento</th>
-                                    <th>Importe</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tablaMovimientosCaja">
-                                <?php if (empty($cajaPagos['movimientos'])): ?>
-                                    <tr id="sinMovimientosCaja"><td colspan="4">Aún no hay movimientos en este corte.</td></tr>
-                                <?php endif; ?>
-                                <?php foreach (array_reverse($cajaPagos['movimientos']) as $mv): $ent = $mv['tipo'] === 'ingreso manual'; ?>
-                                    <tr>
-                                        <td><?= date('d/m/Y H:i', strtotime($mv['fecha'])) ?></td>
-                                        <td><?= htmlspecialchars((string)$mv['concepto']) ?></td>
-                                        <td><?= $ent ? 'Entrada' : 'Salida' ?></td>
-                                        <td><?= $ent ? '+' : '-' ?>$<?= number_format((float)$mv['importe'], 2) ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
             </section>
             <div style="margin-top: 20px; text-align: right;">
                 <a href="../../banca_simulada/banca_cliente.php" target="_blank" rel="noopener noreferrer">
@@ -509,6 +608,20 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
             </div>
         </form>
     </dialog>
+    <dialog class="inventario-dialog producto-dialog pago-empleado-dialog" id="modalConfirmarPagoPedido" aria-labelledby="tituloConfirmarPagoPedido">
+        <div class="producto-dialog-encabezado pago-dialog-encabezado">
+            <h1 id="tituloConfirmarPagoPedido">Confirmar pago de pedido</h1>
+            <button class="producto-dialog-cerrar" id="cerrarConfirmarPagoPedido" type="button" aria-label="Cerrar">&times;</button>
+        </div>
+        <div class="pago-empleado-contenido">
+            <p id="resumenPagoPedido"></p>
+            <p class="pago-nota">Este pago se descontará del efectivo disponible en caja y se registrará la entrada del pedido en el inventario.</p>
+            <div class="pago-acciones">
+                <button class="btn btn-secundario btn-chico" id="cancelarPagoPedido" type="button">Cancelar</button>
+                <button class="btn btn-chico" id="confirmarPagoPedido" type="button">Confirmar pago en efectivo</button>
+            </div>
+        </div>
+    </dialog>
     <dialog class="inventario-dialog producto-dialog pago-empleado-dialog" id="modalConfirmarPagoEmpleado" aria-labelledby="tituloConfirmarPagoEmpleado">
         <div class="producto-dialog-encabezado pago-dialog-encabezado">
             <h1 id="tituloConfirmarPagoEmpleado">Confirmar pago a empleado</h1>
@@ -522,6 +635,62 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
                 <button class="btn btn-chico" id="confirmarPagoEmpleado" type="button">Confirmar pago en efectivo</button>
             </div>
         </div>
+    </dialog>
+    <dialog class="inventario-dialog producto-dialog pago-empleado-dialog" id="modalEntregarMascota" aria-labelledby="tituloEntregarMascota">
+        <div class="producto-dialog-encabezado pago-dialog-encabezado">
+            <h1 id="tituloEntregarMascota">Entregar mascota</h1>
+            <button class="producto-dialog-cerrar" id="cerrarEntregarMascota" type="button" aria-label="Cerrar">&times;</button>
+        </div>
+        <form class="pago-servicio-formulario" id="formEntregarMascota" novalidate>
+            <p id="resumenEntregaMascota" style="font-weight:600"></p>
+            <label class="label-campo" for="telefonoClienteMascota">Teléfono del cliente registrado *</label>
+            <div style="display:flex;gap:8px">
+                <input class="campo" id="telefonoClienteMascota" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10 dígitos" required>
+                <button class="btn btn-info btn-chico" id="buscarClienteMascota" type="button">Buscar</button>
+            </div>
+            <p id="clienteMascotaEncontrado" class="pago-nota"></p>
+            <label class="label-campo" for="nombreMascotaNueva">Nombre de la mascota *</label>
+            <input class="campo" id="nombreMascotaNueva" type="text" maxlength="20" placeholder="Nombre que le pone el cliente" required>
+            <label class="label-campo" for="tamanioMascotaNueva">Tamaño *</label>
+            <select class="campo" id="tamanioMascotaNueva" required>
+                <option value="">Selecciona...</option>
+                <option value="Pequeño">Pequeño</option>
+                <option value="Mediano">Mediano</option>
+                <option value="Grande">Grande</option>
+                <option value="Gigante">Gigante</option>
+            </select>
+            <div id="cobroMascota">
+                <label class="label-campo" for="metodoPagoMascota">Forma de pago *</label>
+                <select class="campo" id="metodoPagoMascota">
+                    <option value="efectivo">Efectivo</option>
+                    <option value="tarjeta">Tarjeta</option>
+                    <option value="transferencia">Transferencia</option>
+                </select>
+                <div id="efectivoMascota">
+                    <label class="label-campo" for="recibidoMascota">Monto recibido *</label>
+                    <input class="campo" id="recibidoMascota" type="number" min="0" step="0.01" inputmode="decimal">
+                </div>
+                <div id="tarjetaMascota" hidden>
+                    <label class="label-campo" for="numeroTarjetaMascota">Número de tarjeta *</label>
+                    <input class="campo" id="numeroTarjetaMascota" type="text" inputmode="numeric" maxlength="23" autocomplete="cc-number">
+                    <label class="label-campo" for="titularTarjetaMascota">Titular *</label>
+                    <input class="campo" id="titularTarjetaMascota" type="text" maxlength="60" autocomplete="cc-name">
+                    <label class="label-campo" for="vencimientoTarjetaMascota">Vencimiento (mes/año) *</label>
+                    <input class="campo" id="vencimientoTarjetaMascota" type="month" autocomplete="cc-exp">
+                    <label class="label-campo" for="cvvTarjetaMascota">CVV *</label>
+                    <input class="campo" id="cvvTarjetaMascota" type="password" inputmode="numeric" maxlength="4" autocomplete="cc-csc">
+                </div>
+                <div id="transferenciaMascota" hidden>
+                    <label class="label-campo" for="referenciaMascota">Referencia / folio *</label>
+                    <input class="campo" id="referenciaMascota" type="text" maxlength="30" autocomplete="off">
+                </div>
+            </div>
+            <p id="errorEntregaMascota" role="alert" style="color:#b00020;font-weight:600;margin:8px 0" hidden></p>
+            <div class="pago-acciones">
+                <button class="btn btn-secundario btn-chico" id="cancelarEntregarMascota" type="button">Cancelar</button>
+                <button class="btn btn-chico" id="confirmarEntregarMascota" type="submit">Confirmar</button>
+            </div>
+        </form>
     </dialog>
     <dialog class="inventario-dialog producto-dialog pago-empleado-dialog" id="modalAbonoCaja" aria-labelledby="tituloAbonoCaja">
         <div class="producto-dialog-encabezado pago-dialog-encabezado">
@@ -588,17 +757,23 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
             { enlace: document.getElementById('pestanaVentas'), panel: document.getElementById('panel-ventas') },
             { enlace: document.getElementById('pestanaPagos'), panel: document.getElementById('panel-pagos') },
             { enlace: document.getElementById('pestanaPagosEmpleados'), panel: document.getElementById('panel-pagos-empleados') },
-            { enlace: document.getElementById('pestanaPagosHotel'), panel: document.getElementById('panel-pagos-hotel') }
+            { enlace: document.getElementById('pestanaPagosHotel'), panel: document.getElementById('panel-pagos-hotel') },
+            { enlace: document.getElementById('pestanaPagosPedidos'), panel: document.getElementById('panel-pagos-pedidos') },
+            { enlace: document.getElementById('pestanaMascotas'), panel: document.getElementById('panel-mascotas') }
         ];
 
         function activarPestana() {
-            const indiceActivo = window.location.hash === '#pagos-hotel'
-                ? 3
-                : window.location.hash === '#pagos-empleados'
-                    ? 2
-                    : window.location.hash === '#pagos'
-                        ? 1
-                        : 0;
+            const indiceActivo = window.location.hash === '#mascotas'
+                ? 5
+                : window.location.hash === '#pagos-pedidos'
+                ? 4
+                : window.location.hash === '#pagos-hotel'
+                    ? 3
+                    : window.location.hash === '#pagos-empleados'
+                        ? 2
+                        : window.location.hash === '#pagos'
+                            ? 1
+                            : 0;
             pestanasVentas.forEach(({ enlace, panel }, indice) => {
                 const activa = indice === indiceActivo;
                 enlace.classList.toggle('activa', activa);
@@ -674,6 +849,8 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
             }
 
             contextoPago = { tipo, total, fila };
+            // Un cobro anterior del punto de venta pudo dejar el boton apagado
+            if (esServicio) botonConfirmarPago.disabled = false;
             actualizarCambio();
         }
 
@@ -704,6 +881,7 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
             document.getElementById('cambioPago').hidden = contextoPago.tipo === 'servicio' || !esEfectivo;
             detallesTarjeta.hidden = !esTarjeta;
             detallesTransferencia.hidden = !esTransferencia;
+            document.getElementById('referenciaTransferencia').required = esTransferencia;
             [numeroTarjeta, nombreTarjeta, vencimientoTarjeta, cvvTarjeta].forEach((campo) => {
                 campo.required = esTarjeta;
             });
@@ -712,8 +890,8 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
                 : esEfectivo
                     ? 'El monto recibido debe cubrir el total de la venta.'
                     : esTarjeta
-                        ? 'El cobro se autoriza con el banco: usa el CVV dinámico de la banca en línea (cambia cada 5 minutos).'
-                        : 'La referencia de transferencia es opcional; la validación bancaria se conectará después.';
+                        ? 'El cobro se autoriza con el banco: usa el CVV que aparece en la banca en línea.'
+                        : 'Captura la referencia de la transferencia (solo letras, números y guiones).';
             actualizarCambio();
         }
 
@@ -744,6 +922,8 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
         document.getElementById('vencimientoTarjeta').max = (new Date().getFullYear() + 15) + '-12';
 
         function limpiarDatosTarjeta() {
+            const avisoError = document.getElementById('errorPagoModal');
+            if (avisoError) { avisoError.textContent = ''; avisoError.hidden = true; }
             [numeroTarjeta, nombreTarjeta, vencimientoTarjeta, cvvTarjeta].forEach((campo) => {
                 campo.value = '';
                 campo.required = false;
@@ -756,6 +936,21 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
         document.getElementById('cerrarModalPago').addEventListener('click', () => modalPagarVenta.close());
         document.getElementById('cancelarPago').addEventListener('click', () => modalPagarVenta.close());
         modalPagarVenta.addEventListener('close', limpiarDatosTarjeta);
+
+        // Mensaje de error dentro del modal de pago
+        function mostrarErrorPago(texto) {
+            let aviso = document.getElementById('errorPagoModal');
+            if (!aviso) {
+                aviso = document.createElement('p');
+                aviso.id = 'errorPagoModal';
+                aviso.setAttribute('role', 'alert');
+                aviso.style.cssText = 'color:#b00020;font-weight:600;margin:8px 0';
+                botonConfirmarPago.parentNode.parentNode.insertBefore(aviso, botonConfirmarPago.parentNode);
+            }
+            aviso.textContent = texto;
+            aviso.hidden = !texto;
+            if (texto) aviso.scrollIntoView({ block: 'nearest' });
+        }
 
         botonConfirmarPago.addEventListener('click', () => {
             const esServicio = contextoPago.tipo === 'servicio';
@@ -775,19 +970,15 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
             }
 
             if (metodoPagoActual === 'Tarjeta') {
-
                 const tarjetaValida = [numeroTarjeta, nombreTarjeta, vencimientoTarjeta, cvvTarjeta]
-
                     .every((campo) => campo.reportValidity());
-
                 if (!tarjetaValida) return;
-
             }
-
             if (metodoPagoActual === 'Transferencia' && !document.getElementById('referenciaTransferencia').reportValidity()) return;
 
             if (esServicio) {
                 const fila = contextoPago.fila;
+                mostrarErrorPago('');
                 botonConfirmarPago.disabled = true;
                 llamarPagos({
                     accion: 'registrar_pago',
@@ -806,8 +997,8 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
                     botonConfirmarPago.disabled = false;
                     const esHotel = fila.dataset.kind === 'hotel';
                     if (!r.ok) {
-                        document.getElementById(esHotel ? 'mensajePagoHotel' : 'mensajePagoServicio').textContent = r.error || 'No se pudo registrar el pago.';
-                        modalPagarVenta.close();
+                        // El error se muestra dentro del modal y no se borran los datos escritos
+                        mostrarErrorPago(r.error || 'No se pudo registrar el pago.');
                         return;
                     }
                     modalPagarVenta.close();
@@ -913,7 +1104,7 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
             if (guardado) {
                 sessionStorage.removeItem('mensajePagos');
                 const { mensaje, hash } = JSON.parse(guardado);
-                const destino = document.getElementById(hash === '#pagos-empleados' ? 'mensajePagoEmpleado' : (hash === '#pagos-hotel' ? 'mensajePagoHotel' : 'mensajePagoServicio'));
+                const destino = document.getElementById(hash === '#pagos-pedidos' ? 'mensajePagoPedido' : (hash === '#pagos-empleados' ? 'mensajePagoEmpleado' : (hash === '#pagos-hotel' ? 'mensajePagoHotel' : 'mensajePagoServicio')));
                 if (destino) destino.textContent = mensaje;
             }
         } catch (e) {}
@@ -935,26 +1126,9 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
 
         function actualizarResumenEmpleados() {
             const pagados = filasPagoEmpleado.filter((fila) => fila.dataset.estado === 'pagado').length;
-            document.getElementById('saldoCajaEmpleados').textContent = monedaCaja.format(saldoCajaEmpleados);
+            // El efectivo de caja no se muestra (arqueo a ciegas)
             document.getElementById('nominaPendienteTotal').textContent = monedaCaja.format(obtenerPendienteNomina());
             document.getElementById('empleadosPagadosConteo').textContent = `${pagados} de ${filasPagoEmpleado.length}`;
-        }
-
-        function registrarMovimientoCaja(concepto, tipo, importe) {
-            const tabla = document.getElementById('tablaMovimientosCaja');
-            document.getElementById('sinMovimientosCaja')?.remove();
-
-            const fila = document.createElement('tr');
-            const fecha = document.createElement('td');
-            fecha.textContent = new Intl.DateTimeFormat('es-MX', { dateStyle: 'short' }).format(new Date());
-            const detalle = document.createElement('td');
-            detalle.textContent = concepto;
-            const movimiento = document.createElement('td');
-            movimiento.textContent = tipo;
-            const monto = document.createElement('td');
-            monto.textContent = `${tipo === 'Salida' ? '-' : '+'}${monedaCaja.format(importe)}`;
-            fila.append(fecha, detalle, movimiento, monto);
-            tabla.prepend(fila);
         }
 
         function abrirConfirmacionPagoEmpleado(fila) {
@@ -965,12 +1139,11 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
                 return;
             }
             if (monto > saldoCajaEmpleados) {
-                const faltante = monto - saldoCajaEmpleados;
                 document.getElementById('mensajePagoEmpleado').textContent =
-                    `No hay efectivo suficiente para pagar a ${fila.dataset.empleado}. Faltan ${monedaCaja.format(faltante)}; se requiere un abono a caja del administrador.`;
-                inputAbonoCaja.value = faltante.toFixed(2);
+                    `No hay efectivo suficiente en caja para pagar a ${fila.dataset.empleado}; se requiere un abono a caja del administrador.`;
+                inputAbonoCaja.value = '';
                 document.getElementById('notaAbonoCaja').textContent =
-                    `El pago de ${fila.dataset.empleado} requiere ${monedaCaja.format(monto)}; hay ${monedaCaja.format(saldoCajaEmpleados)} en caja. Abona al menos ${monedaCaja.format(faltante)} para continuar.`;
+                    `El pago de ${fila.dataset.empleado} requiere ${monedaCaja.format(monto)} y no alcanza el efectivo de la caja. Registra un abono para continuar.`;
                 modalAbonoCaja.showModal();
                 return;
             }
@@ -1056,11 +1229,70 @@ $nominaPagados = count(array_filter($nominaFilas, fn($f) => $f['pagado']));
             });
         });
 
+        // ---- Pagos de pedidos a proveedores (efectivo de caja)
+        const filasPagoPedido = [...document.querySelectorAll('#tablaPagosPedidos tr[data-id]')];
+        const modalConfirmarPagoPedido = document.getElementById('modalConfirmarPagoPedido');
+        const mensajePagoPedido = document.getElementById('mensajePagoPedido');
+        const efectivoCajaPedidos = <?= json_encode((float)$cajaPagos['efectivo']) ?>;
+        let pedidoPagoSeleccionado = null;
+
+        document.getElementById('buscarPagoPedido').addEventListener('input', (evento) => {
+            const texto = evento.target.value.trim().toLocaleLowerCase('es');
+            filasPagoPedido.forEach((fila) => {
+                fila.hidden = !fila.textContent.toLocaleLowerCase('es').includes(texto);
+            });
+        });
+
+        filasPagoPedido.forEach((fila) => {
+            const botonPagarPedido = fila.querySelector('[data-pagar-pedido]');
+            if (!botonPagarPedido) return;
+            botonPagarPedido.addEventListener('click', () => {
+                const total = Number(fila.dataset.total);
+                const codigo = fila.cells[1].textContent.trim();
+                if (!(total > 0)) {
+                    mensajePagoPedido.textContent = 'El pedido no tiene un total válido.';
+                    return;
+                }
+                if (total > efectivoCajaPedidos) {
+                    mensajePagoPedido.textContent =
+                        `No hay efectivo suficiente en caja para pagar el pedido ${codigo} (${monedaCaja.format(total)}).`;
+                    return;
+                }
+                mensajePagoPedido.textContent = '';
+                pedidoPagoSeleccionado = fila;
+                document.getElementById('resumenPagoPedido').textContent =
+                    `¿Confirmas el pago en efectivo de ${monedaCaja.format(total)} del pedido ${codigo} a ${fila.dataset.proveedor}?`;
+                modalConfirmarPagoPedido.showModal();
+            });
+        });
+
+        document.getElementById('confirmarPagoPedido').addEventListener('click', (evento) => {
+            if (!pedidoPagoSeleccionado) return;
+            const boton = evento.currentTarget;
+            const fila = pedidoPagoSeleccionado;
+            const total = Number(fila.dataset.total);
+            const codigo = fila.cells[1].textContent.trim();
+            boton.disabled = true;
+            llamarPagos({ accion: 'pagar_pedido', id: Number(fila.dataset.id) }).then((r) => {
+                boton.disabled = false;
+                modalConfirmarPagoPedido.close();
+                if (!r.ok) {
+                    mensajePagoPedido.textContent = r.error || 'No se pudo registrar el pago del pedido.';
+                    return;
+                }
+                recargarCon(`Pedido ${codigo} pagado: ${monedaCaja.format(total)} en efectivo. La entrada quedó registrada en el inventario.`, '#pagos-pedidos');
+            });
+        });
+
+        document.getElementById('cerrarConfirmarPagoPedido').addEventListener('click', () => modalConfirmarPagoPedido.close());
+        document.getElementById('cancelarPagoPedido').addEventListener('click', () => modalConfirmarPagoPedido.close());
+
         document.getElementById('cerrarConfirmarPagoEmpleado').addEventListener('click', () => modalConfirmarPagoEmpleado.close());
         document.getElementById('cancelarPagoEmpleado').addEventListener('click', () => modalConfirmarPagoEmpleado.close());
         document.getElementById('cerrarAbonoCaja').addEventListener('click', () => modalAbonoCaja.close());
         document.getElementById('cancelarAbonoCaja').addEventListener('click', () => modalAbonoCaja.close());
     </script>
     <script src="js/ventas.js"></script>
+    <script src="js/venta_mascotas.js"></script>
 </body>
 </html>

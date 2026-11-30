@@ -98,20 +98,20 @@
                         <input class="campo" id="nombreTarjeta" type="text" autocomplete="cc-name" maxlength="60" minlength="3" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]{3,60}" title="Solo letras, espacios, punto, apóstrofo o guion (3 a 60 caracteres)" placeholder="Como aparece en la tarjeta">
                     </div>
                     <div>
-                        <label for="vencimientoTarjeta">Vencimiento</label>
+                        <label for="vencimientoTarjeta">Vencimiento (mes/año)</label>
                         <input class="campo" id="vencimientoTarjeta" type="month" autocomplete="cc-exp">
                     </div>
                     <div>
-                        <label for="cvvTarjeta">CVV dinámico</label>
-                        <input class="campo" id="cvvTarjeta" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" pattern="[0-9]{3,4}" placeholder="3 dígitos" title="CVV dinámico de la banca en línea (cambia cada 5 minutos)">
+                        <label for="cvvTarjeta">CVV</label>
+                        <input class="campo" id="cvvTarjeta" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" pattern="[0-9]{3,4}" placeholder="3 dígitos" title="CVV que aparece en la banca en línea">
                     </div>
                 </div>
             </section>
 
             <section class="pago-detalles-metodo" id="detallesTransferencia" hidden aria-labelledby="tituloDatosTransferencia">
                 <h3 id="tituloDatosTransferencia">Datos de transferencia</h3>
-                <label for="referenciaTransferencia">Referencia / folio (opcional)</label>
-                <input class="campo" id="referenciaTransferencia" type="text" maxlength="30" pattern="[A-Za-z0-9\-]{1,30}" title="Solo letras, números y guiones (máximo 30)" autocomplete="off" placeholder="Referencia SPEI">
+                <label for="referenciaTransferencia">Referencia / folio *</label>
+                <input class="campo" id="referenciaTransferencia" type="text" maxlength="30" required pattern="[A-Za-z0-9\-]{1,30}" title="Solo letras, números y guiones (máximo 30)" autocomplete="off" placeholder="Referencia SPEI">
             </section>
 
             <div class="pago-acciones">

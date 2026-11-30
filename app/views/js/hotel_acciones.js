@@ -3,6 +3,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const botonAbrirModal = document.getElementById('btn-abrir-modal-jaula');
     const mensajeAcciones = document.getElementById('mensaje-acciones-hotel');
     const csrf = modal ? modal.dataset.csrf : '';
+    const modalExtension = document.getElementById('modal-extender-reservacion');
+    const diasExtension = document.getElementById('dias-extension');
+    const botonConfirmarExtension = document.getElementById('btn-confirmar-extension');
+    const mensajeExtension = document.getElementById('mensaje-modal-extender');
+    let idReservacionExtension = 0;
 
     const mostrarError = (mensaje) => {
         if (mensajeAcciones) {
@@ -92,7 +97,40 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    if (modalExtension && diasExtension && botonConfirmarExtension) {
+        modalExtension.querySelectorAll('[data-cerrar-extender]').forEach((boton) => {
+            boton.addEventListener('click', () => modalExtension.close());
+        });
+
+        botonConfirmarExtension.addEventListener('click', () => {
+            const dias = Number(diasExtension.value);
+            if (!Number.isInteger(dias) || dias < 1 || dias > 365) {
+                mensajeExtension.textContent = 'Indica entre 1 y 365 días para la extensión.';
+                mensajeExtension.className = 'msg-error';
+                mensajeExtension.hidden = false;
+                diasExtension.focus();
+                return;
+            }
+
+            mensajeExtension.hidden = true;
+            enviarAccion(
+                { accion: 'reservacion_extender', id: idReservacionExtension, dias },
+                botonConfirmarExtension
+            );
+        });
+    }
+
     document.addEventListener('click', (evento) => {
+        const botonExtender = evento.target.closest('[data-hotel-extender]');
+        if (botonExtender) {
+            idReservacionExtension = Number(botonExtender.dataset.id);
+            diasExtension.value = '1';
+            mensajeExtension.hidden = true;
+            modalExtension.showModal();
+            diasExtension.focus();
+            return;
+        }
+
         const boton = evento.target.closest('[data-hotel-accion]');
         if (!boton || boton.disabled) {
             return;
@@ -111,4 +149,53 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         enviarAccion({ accion, id }, boton);
     });
+
+    if (csrf) {
+        fetch('../controllers/hotel_acciones.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ accion: 'avisar_salidas', csrf })
+        })
+            .then(async (respuesta) => {
+                const resultado = await respuesta.json();
+                if (!respuesta.ok || !resultado.exito) {
+                    throw new Error(resultado.mensaje || 'No se pudieron revisar los avisos de salida.');
+                }
+
+                (resultado.notificadas || []).forEach((id) => {
+                    const fila = document.querySelector(`[data-id-reservacion="${Number(id)}"]`);
+                    const acciones = fila && fila.querySelector('.acciones');
+                    const estadosAbiertos = [
+                        'por pagar',
+                        'pagado',
+                        'activo',
+                        'pendiente de pago',
+                        'pendiente cartilla',
+                        'confirmada'
+                    ];
+                    if (
+                        !acciones
+                        || !estadosAbiertos.includes(fila.dataset.estado)
+                        || acciones.querySelector('[data-hotel-extender]')
+                    ) {
+                        return;
+                    }
+
+                    const boton = document.createElement('button');
+                    boton.type = 'button';
+                    boton.className = 'btn btn-chico';
+                    boton.dataset.hotelExtender = '';
+                    boton.dataset.id = String(id);
+                    boton.textContent = 'Extender días';
+                    acciones.appendChild(boton);
+                });
+
+                if (resultado.fallidas > 0) {
+                    mostrarError('No se pudieron enviar algunos avisos de salida. Verifica los correos de los clientes y la configuración del correo.');
+                }
+            })
+            .catch((error) => {
+                mostrarError(error.message || 'No se pudieron revisar los avisos de salida.');
+            });
+    }
 });

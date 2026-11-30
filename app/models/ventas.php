@@ -49,7 +49,9 @@ class Ventas
                                   WHERE l.id_producto = p.id_producto
                                     AND (l.fecha_caducidad IS NULL OR l.fecha_caducidad >= CURDATE())), 0) AS existencia
                  FROM productos p
-                 WHERE p.estado IN ('activo', '1') AND p.codigo = ?"
+                 WHERE p.estado IN ('activo', '1') AND p.codigo = ?
+                 ORDER BY existencia DESC
+                 LIMIT 1"
             );
             $stmt->execute([$codigo]);
             $producto = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -110,7 +112,10 @@ class Ventas
         } elseif ($formaPago === 'transferencia') {
             $ref = $datosPago['referencia'] ?? '';
             $ref = is_scalar($ref) ? trim((string)$ref) : '';
-            if ($ref !== '' && !preg_match('/^[A-Za-z0-9-]{1,30}$/', $ref)) {
+            if ($ref === '') {
+                return ['ok' => false, 'error' => 'Captura la referencia de la transferencia.'];
+            }
+            if (!preg_match('/^[A-Za-z0-9-]{1,30}$/', $ref)) {
                 return ['ok' => false, 'error' => 'La referencia de transferencia debe tener máximo 30 caracteres (solo letras, números y guiones).'];
             }
             $referenciaPago = ($ref === '') ? null : $ref;
@@ -584,7 +589,7 @@ class Ventas
                              ELSE TRIM(CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''))) END AS cliente_nombre,
                         c.telefono AS cliente_telefono,
                         TRIM(CONCAT(COALESCE(e.nombre, ''), ' ', COALESCE(e.apellido, ''))) AS empleado_nombre,
-                        v.estado, p.forma_pago, p.monto_recibido, p.cambio, p.referencia_pago, v.total, v.factura
+                        v.estado, p.forma_pago, p.monto_recibido, p.cambio, p.referencia_pago, v.total, v.factura, v.observaciones
                  FROM ventas v
                  LEFT JOIN clientes c ON c.id_cliente = v.cliente
                  LEFT JOIN empleados e ON e.id_empleado = v.empleado
@@ -617,6 +622,21 @@ class Ventas
             );
             $stmt->execute([$idVenta]);
             $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Venta de mascota: no tiene renglones, se muestra como uno solo
+            $obsVenta = (string)($venta['observaciones'] ?? '');
+            unset($venta['observaciones']);
+            if (empty($productos) && empty($servicios) && str_starts_with($obsVenta, 'Venta de mascota: ')) {
+                $productos[] = [
+                    'codigo' => 'MASCOTA',
+                    'nombre' => 'Mascota: ' . preg_replace('/\s*\(animal \d+\)$/', '', substr($obsVenta, strlen('Venta de mascota: '))),
+                    'cantidad' => 1,
+                    'precio_unitario' => (float)$venta['total'],
+                    'descuento' => 0,
+                    'iva' => 0,
+                    'subtotal' => (float)$venta['total'],
+                ];
+            }
 
             // Totales a partir de los renglones
             $subtotal = 0;

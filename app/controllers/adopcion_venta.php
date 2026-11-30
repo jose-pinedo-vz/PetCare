@@ -169,6 +169,9 @@ function validar_datos($datos) {
     } else {
         $datos['estado'] = $estado;
     }
+    if ($datos['estado'] === 'Adopcion') {
+        $datos['precio_de_venta'] = 0;
+    }
 
     $validarTextoLibre = function(string $campo, string $nombreCampo, int $min, int $max) use (&$errores): ?string {
         $limpio = preg_replace('/\s+/u', ' ', trim($campo));
