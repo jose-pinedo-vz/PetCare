@@ -113,8 +113,8 @@ final class CorteCaja
         );
         $stmt->execute([':corte' => $corte]);
         $resumen = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
-        $resumen['efectivo'] = (float)($resumen['efectivo'] ?? 0);
         $citas = self::pagosCitaNoEfectivo($db, $corte);
+        $resumen['efectivo'] = (float)($resumen['efectivo'] ?? 0) + $citas['efectivo'];
         $resumen['tarjeta'] = (float)($resumen['tarjeta'] ?? 0) + $citas['tarjeta'];
         $resumen['transferencia'] = (float)($resumen['transferencia'] ?? 0) + $citas['transferencia'];
         $resumen['general'] = round($resumen['efectivo'] + $resumen['tarjeta'] + $resumen['transferencia'], 2);
@@ -528,6 +528,8 @@ final class CorteCaja
                 COALESCE(SUM(total_transferencia), 0) AS transferencia,
                 COALESCE(SUM(total_general), 0) AS comercial,
                 COALESCE(SUM(fondo_inicial), 0) AS fondos_iniciales,
+                COALESCE(SUM(CASE WHEN diferencia < 0 THEN ABS(diferencia) ELSE 0 END), 0) AS faltantes_acumulados,
+                COALESCE(SUM(CASE WHEN diferencia > 0 THEN diferencia ELSE 0 END), 0) AS sobrantes_acumulados,
                 COUNT(*) AS cortes
              FROM corte_de_caja
              WHERE tipo = 'diario' AND estado = 'cerrado'
@@ -601,6 +603,8 @@ final class CorteCaja
             'transferencia' => (float)($totales['transferencia'] ?? 0),
             'comercial' => $comercial,
             'fondos_iniciales' => (float)($totales['fondos_iniciales'] ?? 0),
+            'faltantes_acumulados' => (float)($totales['faltantes_acumulados'] ?? 0),
+            'sobrantes_acumulados' => (float)($totales['sobrantes_acumulados'] ?? 0),
             'cortes' => (int)($totales['cortes'] ?? 0),
             'ventas_cantidad' => (int)($ventas['cantidad'] ?? 0),
             'ventas_importe' => (float)($ventas['importe'] ?? 0),
@@ -692,10 +696,10 @@ final class CorteCaja
         return round((float)$fondo + $pagosEfectivo + $impactoMovimientos, 2);
     }
 
-    // Pagos de citas con tarjeta o transferencia cobrados en este corte (el efectivo ya entra como movimiento)
+    // Pagos de citas y hotel cobrados en este corte (el efectivo tambien entra como movimiento de caja)
     private static function pagosCitaNoEfectivo(PDO $db, int $corte): array
     {
-        $res = ['tarjeta' => 0.0, 'transferencia' => 0.0, 'pagos' => 0];
+        $res = ['efectivo' => 0.0, 'tarjeta' => 0.0, 'transferencia' => 0.0, 'pagos' => 0];
         try {
             foreach (['pagos_cita', 'pagos_hotel'] as $tabla) {
                 if (!$db->query("SHOW TABLES LIKE '$tabla'")->fetch()
@@ -705,7 +709,7 @@ final class CorteCaja
                 $stmt = $db->prepare(
                     "SELECT metodo, COALESCE(SUM(monto), 0) AS total, COUNT(*) AS n
                      FROM $tabla
-                     WHERE corte = :corte AND metodo IN ('tarjeta', 'transferencia')
+                     WHERE corte = :corte AND metodo IN ('efectivo', 'tarjeta', 'transferencia')
                        AND id_venta IS NULL AND devuelto = 0
                      GROUP BY metodo"
                 );
@@ -738,6 +742,7 @@ final class CorteCaja
             $totales[$fila['forma_pago']] = round((float)$fila['total'], 2);
         }
         $citas = self::pagosCitaNoEfectivo($db, $corte);
+        $totales['efectivo'] = round($totales['efectivo'] + $citas['efectivo'], 2);
         $totales['tarjeta'] = round($totales['tarjeta'] + $citas['tarjeta'], 2);
         $totales['transferencia'] = round($totales['transferencia'] + $citas['transferencia'], 2);
         $totales['general'] = round(array_sum($totales), 2);

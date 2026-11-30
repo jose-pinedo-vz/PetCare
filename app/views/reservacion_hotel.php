@@ -59,7 +59,14 @@ if (
 }
 
 $valorCampo = static function (string $campo, string $porDefecto = '') use ($old): string {
-  return htmlspecialchars((string)($old[$campo] ?? $porDefecto), ENT_QUOTES, 'UTF-8');
+  $valor = (string)($old[$campo] ?? $porDefecto);
+  if (in_array($campo, ['fecha_entrada', 'fecha_salida'], true) && $valor !== '') {
+    $valor = str_replace(' ', 'T', substr($valor, 0, 16));
+    if (strlen($valor) === 10) {
+      $valor .= 'T00:00';
+    }
+  }
+  return htmlspecialchars($valor, ENT_QUOTES, 'UTF-8');
 };
 ?>
 <!DOCTYPE html>
@@ -158,11 +165,11 @@ $valorCampo = static function (string $campo, string $porDefecto = '') use ($old
               </div>
               <div>
                 <label class="label-campo" for="fecha_entrada">Fecha de entrada *:</label>
-                <input type="date" class="campo" id="fecha_entrada" name="fecha_entrada" value="<?= $valorCampo('fecha_entrada') ?>" required>
+                <input type="datetime-local" class="campo" id="fecha_entrada" name="fecha_entrada" value="<?= $valorCampo('fecha_entrada') ?>" required>
               </div>
               <div>
                 <label class="label-campo" for="fecha_salida">Fecha de salida *:</label>
-                <input type="date" class="campo" id="fecha_salida" name="fecha_salida" value="<?= $valorCampo('fecha_salida') ?>" required>
+                <input type="datetime-local" class="campo" id="fecha_salida" name="fecha_salida" value="<?= $valorCampo('fecha_salida') ?>" required>
               </div>
               <div>
                 <label class="label-campo" for="noches">Noches:</label>

@@ -162,6 +162,7 @@ $usuario=$_SESSION['usuario'];
   </div>
 
   <script src="js/buscador_inteligente.js"></script>
+  <script src="js/visor_imagen.js"></script>
   <script>
     document.querySelector('tbody').addEventListener('click', (e) => {
       if (e.target.closest('a, button, .foto-miniatura')) return;
@@ -173,52 +174,6 @@ $usuario=$_SESSION['usuario'];
         el.textContent = datos[el.dataset.campo] || '-';
       });
       document.getElementById('modalDetalle').showModal();
-    })
-
-    document.addEventListener('DOMContentLoaded', function () {
-      var modal = document.getElementById('modal-visor-imagen');
-      var imgAmpliada = document.getElementById('imagen-ampliada');
-      var pie = document.getElementById('pie-imagen-ampliada');
-      var btnCerrar = modal.querySelector('.btn-cerrar-visor');
-
-      function abrirModal(src, titulo) {
-        imgAmpliada.src = src;
-        pie.textContent = titulo || '';
-        modal.classList.add('activo');
-        document.body.style.overflow = 'hidden';
-      }
-
-      function cerrarModal() {
-        modal.classList.remove('activo');
-        document.body.style.overflow = '';
-        imgAmpliada.src = '';
-      }
-
-      document.addEventListener('click', function (e) {
-        var target = e.target;
-        if (target && target.classList.contains('foto-miniatura')) {
-          var src = target.getAttribute('data-full') || target.src;
-          var titulo = target.getAttribute('data-title') || '';
-          abrirModal(src, titulo);
-        }
-      });
-
-      btnCerrar.addEventListener('click', function (e) {
-        e.stopPropagation();
-        cerrarModal();
-      });
-
-      modal.addEventListener('click', function (e) {
-        if (e.target === modal || e.target === imgAmpliada || e.target.classList.contains('visor-contenido')) {
-          cerrarModal();
-        }
-      });
-
-      document.addEventListener('keydown', function (e) {
-        if ((e.key === 'Escape' || e.key === 'Esc') && modal.classList.contains('activo')) {
-          cerrarModal();
-        }
-      });
     });
   </script>
 

@@ -27,13 +27,14 @@ function extraerDatosMascota(): array {
         $idMascota = (int) ($_SESSION['oldMascota'] ?? 0);
     }
 
-    unset($_SESSION['oldMascota']);
+    unset($_SESSION['mascotaSeleccionada'], $_SESSION['oldMascota']);
 
     $listaMascotas = Veterinaria::listaMascotas();
     $detMascotas = [];
     $detProp = [];
     $edad = '';
     $vacunas = [];
+    $imagenes = [];
 
     if ($idMascota > 0) {
         $detMascotas = Veterinaria::obtenerNombreMascota($idMascota);
@@ -42,10 +43,10 @@ function extraerDatosMascota(): array {
             unset($_SESSION['mascotaSeleccionada']);
             $idMascota = 0;
         } else {
-            $_SESSION['mascotaSeleccionada'] = $idMascota;
             $detProp = Veterinaria::obtenerDatosPropietario($idMascota);
             $edad = calcularEdad((string) ($detMascotas['edad'] ?? ''));
             $vacunas = Veterinaria::historialVacunasMascota($idMascota);
+            $imagenes = Veterinaria::historialImagenesMascota($idMascota);
         }
     } 
 
@@ -55,13 +56,18 @@ function extraerDatosMascota(): array {
         'detMascotas' => $detMascotas, 
         'detProp' => $detProp,
         'edad' => $edad,
-        'vacunas' => $vacunas
+        'vacunas' => $vacunas,
+        'imagenes' => $imagenes
     ];
 }
 
 function extraerCitasHoy(): array {
     return Veterinaria::citasHoyVeterinaria(date('Y-m-d'));
 }
+
+/* function historialDesparasitaciones(): array { */
+/*     return Veterinaria::conseguirHistorialDesparasitacion(); */
+/* } */
 
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {

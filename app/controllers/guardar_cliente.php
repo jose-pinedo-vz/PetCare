@@ -114,6 +114,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (empty($nombre)) {
         errorSession("El nombre del cliente es obligatorio.");
         //$errores[] = "El nombre del cliente es obligatorio.";
+    } elseif (!preg_match("/^\p{L}[\p{L} .'\-]*$/u", trim($_POST['nombre'] ?? ''))) {
+        errorSession("El nombre solo puede llevar letras, espacios, punto, apóstrofo o guion.");
     } elseif (mb_strlen($nombre) > 50) {
         errorSession("El nombre no puede exceder los 50 caracteres");
         //$errores[] = "El nombre no puede exceder los 50 caracteres.";
@@ -122,6 +124,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (empty($apellido)) {
         errorSession("El apellido del cliente es obligatorio.");
         //$errores[] = "El apellido del cliente es obligatorio.";
+    } elseif (!preg_match("/^\p{L}[\p{L} .'\-]*$/u", trim($_POST['apellido'] ?? ''))) {
+        errorSession("El apellido solo puede llevar letras, espacios, punto, apóstrofo o guion.");
     } elseif (mb_strlen($apellido) > 100) {
         errorSession("El apellido no puede exceder los 100 caracteres..");
         //$errores[] = "El apellido no puede exceder los 100 caracteres.";
@@ -193,6 +197,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (empty($contacto_emergencia)) {
         errorSession("El nombre del contacto de emergencia es obligatorio.");
         //$errores[] = "El nombre del contacto de emergencia es obligatorio.";
+    } elseif (!preg_match("/^\p{L}[\p{L} .'\-]*$/u", trim($_POST['contacto_emergencia'] ?? ''))) {
+        errorSession("El contacto de emergencia solo puede llevar letras, espacios, punto, apóstrofo o guion.");
     }
 
     if (empty($telefono_emergencia)) {
@@ -201,6 +207,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         errorSession("El teléfono de emergencia solo puede contener números.");
     } elseif (strlen($telefono_emergencia) !== 10) {
         errorSession("El teléfono de emergencia debe tener exactamente 10 dígitos.");
+    } elseif ($telefono_emergencia === $telefono) {
+        errorSession("El teléfono de emergencia debe ser distinto al teléfono del cliente.");
     }
 
     if (Cliente::estaRegistrado($correo, $telefono, $id_cliente)) {

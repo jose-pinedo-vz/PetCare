@@ -60,6 +60,24 @@ class Servicios
         return (int) $r->fetchColumn();
     }
 
+    // El responsable debe tener el puesto del servicio (Estetica: estilista, Salud: veterinario)
+    public static function empleadoPuedeCategoria(int $idEmpleado, string $categoria): bool
+    {
+        $condicion = $categoria === 'Salud' ? "puesto LIKE 'Veterinario%'" : ($categoria === 'Estética' ? "puesto = 'Estilista'" : '');
+        if ($condicion === '') {
+            return false;
+        }
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->prepare("SELECT COUNT(*) FROM empleados WHERE id_empleado = ? AND esta_activo + 0 = 1 AND $condicion");
+            $stmt->execute([$idEmpleado]);
+            return $stmt->fetchColumn() > 0;
+        } catch (Exception $e) {
+            error_log("Error en Servicios::empleadoPuedeCategoria: " . $e->getMessage());
+            return false;
+        }
+    }
+
     // Revisa que el empleado exista y este activo
     public static function empleadoActivo(int $idEmpleado): bool
     {

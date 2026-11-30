@@ -15,10 +15,21 @@ $idServicio = (int)($_GET['servicio'] ?? 0);
 $idMascota = (int)($_GET['mascota'] ?? $_GET['id_mascota'] ?? 0);
 $fecha = (string)($_GET['fecha'] ?? '');
 $hora = (string)($_GET['hora'] ?? '');
+$idEmpleado = (int)($_GET['empleado'] ?? 0);
 $error = $_SESSION['error_cita'] ?? '';
-unset($_SESSION['error_cita']);
+$old = $_SESSION['old'] ?? [];
+unset($_SESSION['error_cita'], $_SESSION['old']);
+
+// Valor anterior del formulario, ya escapado
+$v = function (string $clave) use ($old): string {
+    return htmlspecialchars(is_string($old[$clave] ?? null) ? $old[$clave] : '');
+};
 $srv = $idServicio ? CitasCliente::servicio($idServicio) : null;
-$ocupadas = ($srv && $fecha !== '') ? CitasCliente::horasOcupadas($idServicio, $fecha) : [];
+$empleados = $srv ? CitasCliente::empleadosParaServicio($idServicio) : [];
+if (!CitasCliente::empleadoPuedeDarServicio($idServicio, $idEmpleado)) {
+    $idEmpleado = 0; // el empleado elegido no corresponde a este servicio
+}
+$ocupadas = ($srv && $idEmpleado && $fecha !== '') ? CitasCliente::horasOcupadas($idServicio, $fecha, 0, $idEmpleado) : [];
 $minFecha = date('Y-m-d');
 ?>
 <!DOCTYPE html>
@@ -51,10 +62,20 @@ $minFecha = date('Y-m-d');
                     <div class="formulario-rejilla">
                         <div class="campo">
                             <label class="campo__etiqueta" for="id_servicio">Servicio <span class="campo__obligatorio">*</span></label>
-                            <select class="campo__entrada" id="id_servicio" name="servicio" required onchange="recargar()">
+                            <select class="campo__entrada" id="id_servicio" name="servicio" required onchange="recargar(true)">
                                 <option value="">Elige un servicio</option>
                                 <?php foreach ($servicios as $sv): ?>
                                     <option value="<?= (int)$sv['id_servicio'] ?>" <?= $idServicio === (int)$sv['id_servicio'] ? 'selected' : '' ?>><?= htmlspecialchars($sv['nombre']) ?> ($<?= number_format((float)$sv['precio'], 2) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="campo">
+                            <label class="campo__etiqueta" for="id_empleado">Empleado <span class="campo__obligatorio">*</span></label>
+                            <select class="campo__entrada" id="id_empleado" name="id_empleado" required onchange="recargar()">
+                                <option value="">Selecciona un empleado</option>
+                                <?php foreach ($empleados as $em): ?>
+                                    <option value="<?= (int)$em['id_empleado'] ?>" <?= $idEmpleado === (int)$em['id_empleado'] ? 'selected' : '' ?>><?= htmlspecialchars($em['nombre']) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -76,8 +97,8 @@ $minFecha = date('Y-m-d');
                     </div>
 
                     <p class="selector-horario__titulo">Hora <span class="campo__obligatorio">*</span></p>
-                    <?php if (!$srv || $fecha === ''): ?>
-                        <p class="aviso">Elige servicio y fecha para ver los horarios.</p>
+                    <?php if (!$srv || !$idEmpleado || $fecha === ''): ?>
+                        <p class="aviso">Elige servicio, empleado y fecha para ver los horarios.</p>
                     <?php else: ?>
                     <div class="selector-horario">
                         <?php foreach (CitasCliente::HORAS as $h):
@@ -92,7 +113,7 @@ $minFecha = date('Y-m-d');
                     <div class="formulario-rejilla">
                         <div class="campo campo--ancho-completo">
                             <label class="campo__etiqueta" for="motivo">Motivo o comentarios</label>
-                            <textarea class="campo__entrada" id="motivo" name="motivo" rows="3" maxlength="250"></textarea>
+                            <textarea class="campo__entrada" id="motivo" name="motivo" rows="3" maxlength="250"><?= $v('motivo') ?></textarea>
                         </div>
                     </div>
 
@@ -108,6 +129,12 @@ $minFecha = date('Y-m-d');
                 <dl class="resumen-cita__lista">
                     <dt class="resumen-cita__dato">Servicio</dt>
                     <dd class="resumen-cita__valor"><?= $srv ? htmlspecialchars($srv['nombre']) : '—' ?></dd>
+                    <dt class="resumen-cita__dato">Empleado</dt>
+                    <dd class="resumen-cita__valor"><?php
+                        $nombreEmp = '—';
+                        foreach ($empleados as $em) { if ((int)$em['id_empleado'] === $idEmpleado) { $nombreEmp = $em['nombre']; } }
+                        echo htmlspecialchars($nombreEmp);
+                    ?></dd>
                     <dt class="resumen-cita__dato">Fecha y hora</dt>
                     <dd class="resumen-cita__valor"><?= $fecha !== '' ? htmlspecialchars($fecha . ($hora !== '' ? ' · ' . $hora : '')) : '—' ?></dd>
                     <dt class="resumen-cita__dato">Duración</dt>
@@ -121,10 +148,22 @@ $minFecha = date('Y-m-d');
         </div>
     </main>
     <script>
-    function recargar() {
+    // Al cambiar servicio, mascota o fecha la pagina se recarga para mostrar los horarios;
+    // el motivo se guarda un momento en el navegador para no perderlo en la recarga.
+    var motivo = document.getElementById('motivo');
+    try {
+        var guardado = sessionStorage.getItem('cita_motivo');
+        if (guardado !== null && motivo.value === '') motivo.value = guardado;
+        sessionStorage.removeItem('cita_motivo');
+    } catch (e) {}
+
+    function recargar(cambioServicio) {
         var f = document.getElementById('formCita');
+        try { sessionStorage.setItem('cita_motivo', motivo.value); } catch (e) {}
+        // la lista de empleados depende del servicio: al cambiarlo se elige de nuevo
         var q = new URLSearchParams({
-            servicio: f.servicio.value, mascota: f.mascota.value, fecha: f.fecha.value, hora: ''
+            servicio: f.servicio.value, mascota: f.mascota.value,
+            empleado: cambioServicio ? '' : f.id_empleado.value, fecha: f.fecha.value, hora: ''
         });
         location.href = 'agendar_cita.php?' + q.toString();
     }

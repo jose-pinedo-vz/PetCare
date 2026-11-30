@@ -100,7 +100,7 @@ $usuario=$_SESSION['usuario'];
                 $valorOldMascota = $_SESSION['oldMascota'] ?? '';
                 unset($_SESSION['oldMascota']);
                 $mascota = consultarMascota((int)$valorOldMascota);
-                $mascota = $mascota['nombre'];
+                $mascota = $mascota['nombre'] ?? '';
 
                 if (!empty($valorOldMascota))
                 { ?> 

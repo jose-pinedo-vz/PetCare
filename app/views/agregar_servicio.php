@@ -96,15 +96,19 @@ unset(
                   value="<?php echo htmlspecialchars((string)$old['precio']); ?>">
               </div>
 
+              <!-- Empleado responsable oculto por ahora; se manda el valor actual para no perderlo -->
+              <input type="hidden" name="id_empleados" value="<?php echo htmlspecialchars((string)$old['id_empleados']); ?>">
+              <!--
               <div>
-                <label class="label-campo" for="id_empleados">Empleado responsable:</label>
-                <select class="campo" id="id_empleados" name="id_empleados">
+                <label class="label-campo" for="id_empleados">Empleado responsable *:</label>
+                <select class="campo" id="id_empleados" name="id_empleados" required>
                   <option value="">Seleccionar...</option>
                   <?php foreach ($empleadosActivos as $emp): ?>
-                    <option value="<?php echo (int)$emp['id_empleado']; ?>" <?php echo (string)$old['id_empleados'] === (string)$emp['id_empleado'] ? 'selected' : ''; ?>><?php echo htmlspecialchars($emp['nombre'] . ' ' . $emp['apellido']); ?></option>
+                    <option value="<?php echo (int)$emp['id_empleado']; ?>" data-puesto="<?php echo htmlspecialchars((string)$emp['puesto']); ?>" <?php echo (string)$old['id_empleados'] === (string)$emp['id_empleado'] ? 'selected' : ''; ?>><?php echo htmlspecialchars($emp['nombre'] . ' ' . $emp['apellido']); ?></option>
                   <?php endforeach; ?>
                 </select>
               </div>
+              -->
 
               <div>
                 <label class="label-campo" for="estado">Estado:</label>
@@ -175,6 +179,24 @@ unset(
       d.addEventListener('input', function () { limpiarDescripcion(); validarDescripcion(); });
       validarNombre();
       validarDescripcion();
+    })();
+    // Solo muestra responsables con el puesto de la categoria
+    (function () {
+      const cat = document.getElementById('categoria');
+      const emp = document.getElementById('id_empleados');
+      if (!cat || !emp) return;
+      function filtrar() {
+        const puesto = cat.value === 'Salud' ? 'veterinario' : (cat.value === 'Estética' ? 'estilista' : '');
+        [...emp.options].forEach(function (o) {
+          if (!o.value) return;
+          const ok = puesto !== '' && (o.dataset.puesto || '').toLowerCase().startsWith(puesto);
+          o.hidden = !ok;
+          o.disabled = !ok;
+          if (!ok && o.selected) emp.value = '';
+        });
+      }
+      cat.addEventListener('change', filtrar);
+      filtrar();
     })();
   </script>
 </body>

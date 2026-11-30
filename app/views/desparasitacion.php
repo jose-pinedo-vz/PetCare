@@ -68,7 +68,7 @@ function old(string $clave): string
             <label class="label-campo" for="Tipo">Tipo de desparasitación *:</label>
             <select class="campo" name="Tipo" id="Tipo" required>
 
-              <?php if ($_SESSION['oldTipo']) { ?>
+              <?php if (!empty($_SESSION['oldTipo'])) { ?>
               <option value="<?php echo htmlspecialchars((string)($_SESSION['oldTipo'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldTipo'] ?? '')); unset($_SESSION['oldTipo']); ?></option>
               <?php } else { ?> <option value="">Selecciona un tipo</option> <?php }?> 
 
@@ -83,7 +83,7 @@ function old(string $clave): string
             <label class="label-campo" for="ProductoUtilizado">Producto utilizado *:</label>
             <select class="campo" name="ProductoUtilizado" id="ProductoUtilizado" required>
 
-              <?php if ($_SESSION['oldProductoUtilizado']) { ?>
+              <?php if (!empty($_SESSION['oldProductoUtilizado'])) { ?>
                 <option value="<?php echo htmlspecialchars((string)($_SESSION['oldProductoUtilizado'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldProductoUtilizado'] ?? '')); unset($_SESSION['oldProductoUtilizado']); ?></option>
               <?php } else { ?> <option value="">Selecciona un producto</option> <?php }?> 
 

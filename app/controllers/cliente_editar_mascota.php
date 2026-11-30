@@ -32,39 +32,50 @@ $temperamento = trim($_POST['temperamento'] ?? '');
 $tamanio = trim($_POST['tamanio'] ?? '');
 $alergias = trim($_POST['alergias'] ?? '');
 $condiciones_especiales = trim($_POST['condiciones_especiales'] ?? '');
+$enfermedades = trim($_POST['enfermedades'] ?? '');
+$medicamentos = trim($_POST['medicamentos'] ?? '');
+$ultima_desparasitacion = trim($_POST['ultima_desparasitacion'] ?? '');
+$restricciones_para_manejo = trim($_POST['restricciones_para_manejo'] ?? '');
+$observaciones = trim($_POST['observaciones'] ?? '');
 
 $errores = [];
-if ($nombre === '') {
-    $errores[] = 'El nombre es obligatorio.';
-} elseif (strlen($nombre) > 20) {
-    $errores[] = 'El nombre no puede tener más de 20 letras.';
-} 
-
-if ($especie === '') {
-    $errores[] = 'La especie es obligatoria';
-} 
+// nombre, especie, raza y color (mismas reglas en registrar y editar)
+require_once __DIR__ . '/cliente_validar_mascota.php';
+$color = validarCamposMascotaCliente($errores, $nombre, $especie, $raza, $color, trim($_POST['color_otro'] ?? ''));
 
 if (!in_array($sexo, ['Hembra', 'Macho'])) {
     $errores[] = '¿Es macho o hembra?';
 } 
 
-if (!is_numeric($peso) || $peso <= 0 || $peso > 100) {
-    $errores[] = 'El peso debe ser mayor a 0 y no mas de 100 kg';
+// Peso de 0.01 a 100 kg
+$peso = str_replace(',', '.', $peso);
+if (!is_numeric($peso) || round((float) $peso, 2) < 0.01 || (float) $peso > 100) {
+    $errores[] = 'El peso debe ser de 0.01 a 100 kg.';
+} else {
+    $peso = round((float) $peso, 2);
 }
 
-if (!is_numeric($edad) || $edad < 0 || $edad > 40) {
-    $errores[] = 'La edad debe ser un número entre 0 y 40 años.';
-} /*else {
-    $fechaNacimiento = (new DateTime('today'))
-         ->modify('-' . round($edad * 12) . 'months')  
-         ->format('Y-m-d');
-}*/
-
-if ($raza === '') {
-    $raza = 'Sin especificar';
-} elseif (strlen($raza) > 20) {
-    $errores[] = 'La raza no puede tener más de 20 letras.';
+// Tamaño de la lista
+if (!in_array($tamanio, ['Pequeño', 'Mediano', 'Grande', 'Gigante'], true)) {
+    $errores[] = 'Elige un tamaño de la lista.';
 }
+
+// fecha de nacimiento: obligatoria, no futura y con edad maxima segun la especie
+validarFechaNacimientoMascotaCliente($errores, $edad, $especie);
+
+// temperamento: opcional, solo letras, espacios y comas
+validarTemperamentoMascotaCliente($errores, $temperamento);
+
+// alergias, enfermedades, medicamentos, desparasitacion, etc. (mismos campos que el empleado)
+validarSaludMascotaCliente($errores, [
+    'alergias' => $alergias,
+    'enfermedades' => $enfermedades,
+    'medicamentos' => $medicamentos,
+    'condiciones_especiales' => $condiciones_especiales,
+    'ultima_desparasitacion' => $ultima_desparasitacion,
+    'restricciones_para_manejo' => $restricciones_para_manejo,
+    'observaciones' => $observaciones,
+], $edad);
 
 if (count($errores) > 0) {
     $_SESSION['errores'] = $errores;
@@ -73,13 +84,11 @@ if (count($errores) > 0) {
     exit;
 }
 
-//convertir los años a fecha de nacimiento
-$fechaNacimiento = (new DateTime('today'))
-    ->modify('-' . round($edad * 12) . ' months')
-    ->format('Y-m-d');
+//la BD guarda la fecha de nacimiento tal cual
+$fechaNacimiento = $edad;
 
-$sets = 'nombre = ?, especie = ?, raza = ?, sexo = ?, edad = ?, color = ?, peso = ?, tamanio = ?, temperamento = ?, alergias = ?, condiciones_especiales = ?';
-$valores = [$nombre, $especie, $raza, $sexo, $fechaNacimiento, $color, $peso, $tamanio, $temperamento, $alergias, $condiciones_especiales];
+$sets = 'nombre = ?, especie = ?, raza = ?, sexo = ?, edad = ?, color = ?, peso = ?, tamanio = ?, temperamento = ?, alergias = ?, condiciones_especiales = ?, enfermedades = ?, medicamentos = ?, ultima_desparasitacion = ?, restricciones_para_manejo = ?, observaciones = ?';
+$valores = [$nombre, $especie, $raza, $sexo, $fechaNacimiento, $color, $peso, $tamanio, $temperamento, $alergias, $condiciones_especiales, $enfermedades, $medicamentos, $ultima_desparasitacion !== '' ? $ultima_desparasitacion : null, $restricciones_para_manejo, $observaciones];
 
 if (!empty($_FILES['fotografia']['name'])) {
     require_once __DIR__ . '/ImagenController.php';
@@ -100,5 +109,6 @@ if (!Mascota::actualizar($idMascota, $sets, $valores)) {
     header('Location: ../views/cliente/editar_mascota.php?id_mascota=' . $idMascota);
     exit;
 }
+$_SESSION['mascota_exito'] = 'Se guardaron los cambios de ' . $nombre . '.';
 header('Location: ../views/cliente/mis_mascotas.php');
 exit;

@@ -114,13 +114,13 @@ function validar_datos(array $datos) {
     }
 
     if ($datos['existencia_maxima'] === '') {
-        $errores[] = "La existencia maxima es obligatoria.";
+        $errores[] = "La existencia máxima es obligatoria.";
     }else if (filter_var($datos['existencia_maxima'], FILTER_VALIDATE_INT) === false) {
-        $errores[] = "La existencia maxima debe ser un valor numerico.";
+        $errores[] = "La existencia máxima debe ser un valor numerico.";
     }else if ((int)$datos['existencia_maxima'] < 0) {
-        $errores[] = "La existencia maxima debe ser un valor mayor a 0.";
+        $errores[] = "La existencia máxima debe ser un valor mayor a 0.";
     }else if ((int)$datos['existencia_maxima'] < (int)$datos['existencia_minima']) {
-        $errores[] = "La existencia maxima debe ser mayor a la existencia minima.";
+        $errores[] = "La existencia máxima debe ser mayor a la existencia mínima.";
     }else{
         $datos['existencia_maxima']=(int)$datos['existencia_maxima'];
     }
