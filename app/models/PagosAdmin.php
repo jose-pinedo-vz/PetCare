@@ -432,11 +432,25 @@ class PagosAdmin
         )->fetchAll(PDO::FETCH_ASSOC);
         foreach ($filas as &$f) {
             $f['id'] = (int)$f['id'];
-            $f['total'] = round((float)$f['total'], 2);
+            // Si ya se cobro al recibir (version anterior), solo falta la diferencia
+            $cobrado = self::cobradoAlRecibir($db, $f['id']);
+            $f['total'] = round(max(0, (float)$f['total'] - $cobrado), 2);
+            $f['ya_cobrado'] = $cobrado > 0 && $f['total'] <= 0;
             $f['piezas'] = (int)$f['piezas'];
         }
         unset($f);
         return $filas;
+    }
+
+    // Gasto que se registro en caja al recibir el pedido (antes se cobraba al recibir)
+    private static function cobradoAlRecibir(PDO $db, int $idPedido): float
+    {
+        $s = $db->prepare(
+            "SELECT COALESCE(SUM(importe), 0) FROM movimientos_de_caja
+             WHERE tipo = 'gasto' AND concepto = ?"
+        );
+        $s->execute(['Compra a proveedor, pedido #' . $idPedido]);
+        return round((float)$s->fetchColumn(), 2);
     }
 
     // Paga un pedido entregado con efectivo de la caja: valida fondos, registra el gasto,
@@ -506,6 +520,15 @@ class PagosAdmin
             $total = round($total, 2);
             if ($total <= 0 || $total > 99999999.99) {
                 throw new DomainException('El total del pedido no es válido.');
+            }
+            $totalPedido = $total;
+            // Si ya se cobro al recibir, solo se paga lo que falta
+            $total = round(max(0, $total - self::cobradoAlRecibir($db, $idPedido)), 2);
+            if ($total <= 0) {
+                $up = $db->prepare("UPDATE orden_compra SET estado = 'pagado', total_estimado = :t WHERE clave_compra = :id AND estado = 'entregado'");
+                $up->execute([':t' => $totalPedido, ':id' => $idPedido]);
+                $db->commit();
+                return ['ok' => true, 'total' => 0.0, 'proveedor' => (string)$pedido['proveedor'], 'ya_cobrado' => true];
             }
 
             $disponible = CorteCaja::efectivoDisponible($db, $idCorte);
