@@ -357,7 +357,7 @@ final class CorteCaja
         $db->beginTransaction();
         try {
             self::bloquearCorteAbierto($db, $corte, $empleado);
-            if ($tipo === 'retiro') {
+            if (in_array($tipo, ['retiro', 'gasto', 'nomina'], true)) {
                 $efectivoDisponible = max(self::calcularEfectivoEsperado($db, $corte), 0);
                 if (round($importe, 2) > $efectivoDisponible) {
                     throw new DomainException(

@@ -109,6 +109,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($edad < 18) {
         errorSession("El cliente tiene que ser mayor de edad.");
     }
+    else if ($edad > 120)
+    {
+        errorSession("La fecha de nacimiento no es valida.");
+    }
+
+    $hoy = new DateTime();
+    if ($fecha_nacimiento > $hoy)
+    {
+        errorSession("La fecha de nacimiento no puede ser futura.");
+    }
 
     // Validaciones
     if (empty($nombre)) {
@@ -145,15 +155,37 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         //$errores[] = "Debe proporcionar un correo electrónico válido.";
     }
 
+    // validar ftc
+    if ($rfc !== '' && !preg_match('/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/u', strtoupper($rfc))) 
+    {
+        errorSession("El RFC no tiene un formato válido ej. PEGJ900101XXX.");
+    }
+
+
+    // validar calles 
     if (empty($calle)) {
         errorSession("La calle es obligatoria.");
         //$errores[] = "La calle es obligatoria.";
     }
+    else if (mb_strlen($calle) < 3 || mb_strlen($calle) > 100) 
+    {
+        errorSession("La calle debe tener entre 3 y 100 caracteres.");
+    } 
+    else if (!preg_match('/[\p{L}]/u', $calle)) 
+    {
+        errorSession("La calle debe incluir el nombre de la calle en letras.");
+    } 
+    else if (!preg_match('/^[\p{L}0-9\s.,#\-\/]+$/u', $calle)) 
+    {
+        errorSession("La calle contiene caracteres no permitidos.");
+    }
+
+
 
     if (empty($numero_exterior)) {
         errorSession("El número exterior es obligatorio.");
         //$errores[] = "El número exterior es obligatorio.";
-    } else if (mb_strlen($numero_exterior) > 15) {
+    } else if (mb_strlen($numero_exterior) > 10) {
         errorSession("El número exterior no debe tener más de 15 caracteres.");
     } else if (substr($numero_exterior, 0, 1) === '-'){
         errorSession("El número exterior no puede ser negativo");
@@ -163,7 +195,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if (empty($numero_interior)) {
         $numero_interior = null;
-    } else if (mb_strlen($numero_interior) > 15) {
+    } else if (mb_strlen($numero_interior) > 10) {
         errorSession("El número interior no debe tener más de 15 caracteres.");
     } else if (substr($numero_interior, 0, 1) === '-'){
         errorSession("El número interior no puede ser negativo");

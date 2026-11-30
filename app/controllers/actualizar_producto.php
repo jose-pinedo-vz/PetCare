@@ -143,6 +143,11 @@ if (session_status() === PHP_SESSION_NONE) {
         }else if ((float)$datos['precio_venta'] < 0) {
             $errores[] = "El precio de venta debe ser un valor mayor a 0.";
         }
+
+        else if ((float)$datos['precio_venta'] > 50000.00)
+        {
+            $errores[] = "El precio de venta tiene que ser realista.";
+        }
     }
 
     $precioCompraLote = Productos::obtenerPrecioCompra((int) $id);
