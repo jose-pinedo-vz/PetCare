@@ -53,7 +53,8 @@ $listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion())
             <a class="btn" href="registro_usuario.php">+ Agregar usuario</a>
           </div>
           <style>
-              .panel-filtros {background: #f5e6be;border: 1px solid #dcc38a;border-radius: 8px;padding: 14px 16px;margin-bottom: 18px;display: flex;flex-wrap: wrap;align-items: flex-end;justify-content: space-between;gap: 14px;}
+              .panel-filtros {position: relative;background: #f5e6be;border: 2px solid #c5a86b; border-radius: 8px;padding: 14px 16px;margin-bottom: 18px;animation: cambiarBorde 3s ease-in-out infinite alternate;}
+              @keyframes cambiarBorde {0% {border-color: #c5a86b;box-shadow: 0 0 0 rgba(74, 46, 22, 0);} 100% {border-color: #4a2e16;box-shadow: 0 0 8px rgba(74, 46, 22, 0.25);}}
               .filtros-campos {display: flex;flex-wrap: wrap;align-items: flex-end;gap: 12px;flex: 1 1 auto;}
               .filtro-grupo {display: flex;flex-direction: column;gap: 5px;min-width: 145px;}
               .filtro-grupo.filtro-buscar {flex: 1 1 210px;min-width: 190px;}
@@ -64,10 +65,9 @@ $listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion())
               .filtro-grupo input:focus {border-color: #6b3e19;box-shadow: 0 0 0 3px rgba(107, 62, 25, 0.14);}
               .filtros-acciones {display: flex;align-items: center;gap: 10px;height: 36px;}
               .contador-resultados {font-size: 12.5px;font-weight: 600;color: #5a3a1e;white-space: nowrap;padding: 6px 10px;background: rgba(255, 253, 247, 0.75);border: 1px solid #d8be84;border-radius: 6px;}
-              .btn-limpiar-filtro {height: 36px;padding: 0 14px;border: 1px solid #8c5828;border-radius: 6px;background: #a67342;color: #fff;font-size: 13px;font-weight: 600;cursor: pointer;transition: background-color 0.15s ease;}
+              .btn-limpiar-filtro {height: 26px;padding: 0 14px;border: 1px solid #8c5828;border-radius: 6px;background: #a67342;color: #fff;font-size: 13px;font-weight: 600;cursor: pointer;transition: background-color 0.15s ease;}
               .btn-limpiar-filtro:hover {background: #8c5d30;}
           </style>
-
           <div class="panel-filtros" id="barra-filtros">
             <div class="filtros-campos">
               <div class="filtro-grupo">
