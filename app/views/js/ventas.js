@@ -278,7 +278,7 @@
     // El descuento va de 0 a 100
     function ajustarDescuento(item) {
         if (isNaN(item.descuento) || item.descuento < 0) item.descuento = 0;
-        if (item.descuento > 100) item.descuento = 100;
+        if (item.descuento > 99) item.descuento = 99;
     }
 
     // Dibuja la tabla del carrito
@@ -342,7 +342,7 @@
             // Descuento en porcentaje
             const caja = document.createElement('div');
             const desc = filaControl();
-            const inputDesc = inputMini('0', '100', item.descuento);
+            const inputDesc = inputMini('0', '99', item.descuento);
             inputDesc.title = 'Porcentaje de descuento';
             if (item.id_cita) {
                 inputDesc.disabled = true;

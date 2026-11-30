@@ -76,7 +76,7 @@
                           class="campo"
                           id="razon_social"
                           name="razon_social"
-                          maxlength="100"
+                          maxlength="30"
                           value="<?= htmlspecialchars($old['razon_social'] ?? '') ?>"
                           required>
                     </div>
@@ -91,7 +91,7 @@
                           class="campo"
                           id="nombre_comercial"
                           name="nombre_comercial"
-                          maxlength="100"
+                          maxlength="30"
                           value="<?= htmlspecialchars($old['nombre_comercial'] ?? '') ?>"
                           required>
 
@@ -183,7 +183,7 @@
                           class="campo"
                           id="domicilio"
                           name="domicilio"
-                          maxlength="100"
+                          maxlength="35"
                           value="<?= htmlspecialchars($old['domicilio'] ?? '') ?>"
                           required>
                     </div>
@@ -251,6 +251,7 @@
                           id="tiempo_entrega"
                           name="tiempo_entrega"
                           maxlength="60"
+                          required
                           value="<?= htmlspecialchars($old['tiempo_entrega'] ?? '') ?>">
                     </div>
 
