@@ -8,6 +8,11 @@ function validar_datos_hotel(array $datos) {
     }
 
     $errores = [];
+    $zonaHoraria = new DateTimeZone('America/Mexico_City');
+    $ahora = new DateTime('now', $zonaHoraria);
+    $ahora->setTime((int) $ahora->format('H'), (int) $ahora->format('i'), 0);
+    $fechaEntrada = null;
+    $fechaSalida = null;
 
     //El id_cliente es obligatorio
     if (empty($datos['id_cliente'])) {
@@ -57,24 +62,41 @@ function validar_datos_hotel(array $datos) {
     //La fecha de entrada es obligatoria
     if (empty($datos['fecha_entrada'])) {
         $errores[] = "La fecha de entrada es obligatoria.";
-    }else if(!DateTime::createFromFormat('Y-m-d', $datos['fecha_entrada'])){
-        $errores[] = "La fecha de entrada no tiene un formato válido.";
-    }else if (new DateTime($datos['fecha_entrada']) < new DateTime(date('Y-m-d'))) {
-        $errores[] = "La fecha de entrada no puede ser anterior a la fecha actual.";
+    } else {
+        $fechaEntrada = DateTime::createFromFormat('!Y-m-d\TH:i', $datos['fecha_entrada'], $zonaHoraria);
+        $erroresFormatoEntrada = DateTime::getLastErrors();
+        if (
+            $fechaEntrada === false
+            || ($erroresFormatoEntrada !== false && ($erroresFormatoEntrada['warning_count'] > 0 || $erroresFormatoEntrada['error_count'] > 0))
+            || $fechaEntrada->format('Y-m-d\TH:i') !== $datos['fecha_entrada']
+        ) {
+            $fechaEntrada = null;
+            $errores[] = "La fecha y hora de entrada no tienen un formato válido.";
+        } elseif ($fechaEntrada < $ahora) {
+            $errores[] = "La fecha y hora de entrada no pueden ser anteriores a la fecha y hora actual.";
+        }
     }
 
     //La fecha de salida es obligatoria
     if (empty($datos['fecha_salida'])) {
         $errores[] = "La fecha de salida es obligatoria.";
-    }else if(!DateTime::createFromFormat('Y-m-d', $datos['fecha_salida'])){
-        $errores[] = "La fecha de salida no tiene un formato válido.";
-    }else if (new DateTime($datos['fecha_salida']) < new DateTime(date('Y-m-d'))) {
-        $errores[] = "La fecha de salida no puede ser anterior a la fecha actual.";
-    }else if (!empty($datos['fecha_entrada']) && DateTime::createFromFormat('Y-m-d', $datos['fecha_entrada'])) {
-        $fechaEntrada = new DateTime($datos['fecha_entrada']);
-        $fechaSalida = new DateTime($datos['fecha_salida']);
-        if ($fechaSalida <= $fechaEntrada) {
-            $errores[] = "La fecha de salida debe ser posterior a la fecha de entrada.";
+    } else {
+        $fechaSalida = DateTime::createFromFormat('!Y-m-d\TH:i', $datos['fecha_salida'], $zonaHoraria);
+        $erroresFormatoSalida = DateTime::getLastErrors();
+        if (
+            $fechaSalida === false
+            || ($erroresFormatoSalida !== false && ($erroresFormatoSalida['warning_count'] > 0 || $erroresFormatoSalida['error_count'] > 0))
+            || $fechaSalida->format('Y-m-d\TH:i') !== $datos['fecha_salida']
+        ) {
+            $fechaSalida = null;
+            $errores[] = "La fecha y hora de salida no tienen un formato válido.";
+        } elseif ($fechaSalida < $ahora) {
+            $errores[] = "La fecha y hora de salida no pueden ser anteriores a la fecha y hora actual.";
+        }
+    }
+    if ($fechaEntrada instanceof DateTime && $fechaSalida instanceof DateTime) {
+        if ($fechaSalida->format('Y-m-d') <= $fechaEntrada->format('Y-m-d')) {
+            $errores[] = "La fecha de salida debe ser al menos un día posterior a la fecha de entrada.";
         }
     }
 
@@ -226,6 +248,8 @@ function validar_datos_hotel(array $datos) {
         header("Location: reservacion_hotel.php");
         exit();
     } else {
+        $datos['fecha_entrada'] = $fechaEntrada->format('Y-m-d H:i:s');
+        $datos['fecha_salida'] = $fechaSalida->format('Y-m-d H:i:s');
         $advertencias = Hotel::insertarHotel($datos);
         if (is_array($advertencias) && isset($advertencias['error'])) {
             $_SESSION['errores'] = [$advertencias['error']];

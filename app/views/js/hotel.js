@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return null;
         }
 
-        const [anio, mes, dia] = valorFecha.split('-').map(Number);
+        const [anio, mes, dia] = valorFecha.slice(0, 10).split('-').map(Number);
         const fecha = new Date(Date.UTC(anio, mes - 1, dia));
 
         if (
@@ -191,7 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const idMascota = idMascotaOculto ? idMascotaOculto.value : '';
         const hoy = new Date();
         const salida = fechaSalida && fechaSalida.value
-            ? fechaSalida.value
+            ? fechaSalida.value.slice(0, 10)
             : `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
 
         if (!idMascota) {
