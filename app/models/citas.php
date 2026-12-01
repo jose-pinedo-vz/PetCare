@@ -281,7 +281,7 @@
 
         public static function obtenerDetalleCita(int $cita)
         {
-            $query = "SELECT id_cita, cliente, mascota, empleado, fecha, servicio FROM citas WHERE id_cita = ?";
+            $query = "SELECT id_cita, cliente, mascota, empleado, fecha, servicio, duracion_estimada FROM citas WHERE id_cita = ?";
             $db = ConexionDB::obtenerConexion();
             $stml = $db->prepare($query);
             $stml->execute([$cita]);
@@ -501,10 +501,13 @@
             }
         }
 
-        public function hayMasCitas($idResponsable, $fecha, $idMascota = null, $idCliente = null, $excluirIdCita = null)
+        public function hayMasCitas($idResponsable, $fecha, $idMascota = null, $idCliente = null, $excluirIdCita = null, $duracion = 60)
         {
             try
             {
+                if ($duracion <= 0) { $duracion = 60; }
+
+
                 $condiciones = ["empleado = ?"];
                 $params = [$idResponsable];
                 if (!empty($idMascota)) {
@@ -515,7 +518,13 @@
                     $condiciones[] = "cliente = ?";
                     $params[] = $idCliente;
                 }
-                $query = "SELECT * FROM citas WHERE (" . implode(" OR ", $condiciones) . ") AND fecha = ? AND estado_cita != 'cancelada'";
+                $query = "SELECT 1 FROM citas
+                  WHERE (" . implode(" OR ", $condiciones) . ")
+                        AND estado_cita != 'cancelada'
+                        AND fecha < DATE_ADD(?, INTERVAL ? MINUTE)
+                        AND DATE_ADD(fecha, INTERVAL IF(duracion_estimada > 0, duracion_estimada, 60) MINUTE) > ?";
+                $params[] = $fecha;
+                $params[] = (int)$duracion;
                 $params[] = $fecha;
                 if (!empty($excluirIdCita)) {
                     $query .= " AND id_cita != ?";

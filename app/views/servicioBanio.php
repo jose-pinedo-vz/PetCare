@@ -35,7 +35,7 @@ function old(string $clave): string
 
 
   <main>
-      <div class="migaja"><a href="citas.php" class="link-tenue">Gestión de citas</a> / ficha veterinaria</div>
+      <div class="migaja"><a href="citas.php" class="link-tenue">Gestión de citas</a> / Servicio de baño</div>
       <div class="encabezado-pagina">
         <h1>Baño</h1>
       </div>

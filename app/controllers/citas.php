@@ -203,7 +203,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
 
     // echo "hola " . $fecha . "<br>". $horaLimpia . "<br>";
 
-    $HayMasHoras = $consultasCitas->hayMasCitas((int)$responsable, $fechaHoraFinal, (int)$mascota, (int)$claveCliente);
+    //$HayMasHoras = $consultasCitas->hayMasCitas((int)$responsable, $fechaHoraFinal, (int)$mascota, (int)$claveCliente, (int)$duracino);
+    $HayMasHoras = $consultasCitas->hayMasCitas((int)$responsable, $fechaHoraFinal, (int)$mascota, (int)$claveCliente, null, (int)$duracion);
+    //$HayMasHoras = $consultasCitas->hayMasCitas((int)$responsable, $fechaHoraFinal, (int)$mascota, (int)$claveCliente, (int)$duracino);
     if ($HayMasHoras === true)
     {
         errorSession("Ya hay una consulta registrada para este horario (el responsable, el cliente o la mascota ya tienen cita a esta hora).");
@@ -507,7 +509,8 @@ function actualizarConsulta($idConsulta, $nuevaFecha, $responsable, $nuevoHorari
     $manana = date('Y-m-d', strtotime('+1 day'));
     if ($nuevaFecha < $manana)
     {
-        erroresDeReprogramarCitas("La cita se tiene que agendar con mínimo un día de anticipación.");
+        //erroresDeReprogramarCitas("La cita se tiene que agendar con mínimo un día de anticipación.");
+        erroresDeReprogramarCitas("La cita se tiene que agendar con mínimo un día de anticipación.", $nuevaFecha, $responsable, $nuevoHorario, $idConsulta);
     }
 
     $objetoHora = DateTime::createFromFormat('g:i A', $nuevoHorario);
@@ -537,7 +540,8 @@ function actualizarConsulta($idConsulta, $nuevaFecha, $responsable, $nuevoHorari
     $citaDetalle = ConexionesClientes::obtenerDetalleCita((int)$idConsulta);
     $idMascota = $citaDetalle ? (int)$citaDetalle['mascota'] : null;
     $idCliente = $citaDetalle ? (int)$citaDetalle['cliente'] : null;
-    $HayMasHoras = $consultasCitas->hayMasCitas((int)($citaDetalle['empleado'] ?? 0), $fechaHoraFinal, $idMascota, $idCliente, (int)$idConsulta);
+    //$HayMasHoras = $consultasCitas->hayMasCitas((int)($citaDetalle['empleado'] ?? 0), $fechaHoraFinal, $idMascota, $idCliente, (int)$idConsulta);
+    $HayMasHoras = $consultasCitas->hayMasCitas((int)($citaDetalle['empleado'] ?? 0), $fechaHoraFinal, $idMascota, $idCliente, (int)$idConsulta, (int)($citaDetalle['duracion_estimada'] ?? 60));
     //$HayMasHoras = $consultasCitas->hayMasCitas((int)$responsable, $fechaHoraFinal, $idMascota, $idCliente, (int)$idConsulta);
     if ($HayMasHoras)
     {
