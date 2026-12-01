@@ -2,6 +2,14 @@
 require_once __DIR__ . '/../models/Hotel.php';
 date_default_timezone_set('America/Mexico_City');
 
+function esHorarioHotelValido(string $horario): bool {
+    $formatoLegado = '/^\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)(?:\s*(?:,|\/|-|\by\b)\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?))*\s*$/iu';
+    $formatoSelector = '/^(?:[01]\d|2[0-3]):[0-5]\d(?:,(?:[01]\d|2[0-3]):[0-5]\d)*$/';
+
+    return preg_match($formatoLegado, $horario) === 1
+        || preg_match($formatoSelector, $horario) === 1;
+}
+
 function validar_datos_hotel(array $datos) {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
@@ -100,6 +108,14 @@ function validar_datos_hotel(array $datos) {
         }
     }
 
+    if (!empty($datos['fecha_entrada']) || !empty($datos['fecha_salida'])) {
+        if ($fechaEntrada instanceof DateTime && $fechaSalida instanceof DateTime) {
+            if ($fechaSalida <= $fechaEntrada) {
+                $errores[] = "La fecha y hora de salida deben ser posteriores a la fecha y hora de entrada.";
+            }
+        }
+    }
+
     //El numero de noches es obligatoria
     if (empty($datos['num_noches'])) {
         $errores[] = "El numero de noches es obligatorio.";
@@ -167,10 +183,13 @@ function validar_datos_hotel(array $datos) {
     }
 
     //El horario de alimentación no es obligatorio
+    if (($datos['horario_alimentacion_opcion'] ?? '') === 'Otro' && empty(trim($datos['horario_alimentacion'] ?? ''))) {
+        $errores[] = "Especifica el horario de alimentación si seleccionas 'Otro'.";
+    }
     if (!empty($datos['horario_alimentacion'])) {
         if (strlen($datos['horario_alimentacion']) > 50) {
             $errores[] = "El horario de alimentación no puede exceder los 50 caracteres.";
-        }elseif (!preg_match('/^\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)(?:\s*(?:,|\/|-|\by\b)\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?))*\s*$/iu', $datos['horario_alimentacion'])) {
+        }elseif (!esHorarioHotelValido($datos['horario_alimentacion'])) {
             $errores[] = "Ingresa un horario válido, por ejemplo: 8 am, 3 pm y 10 pm.";
         }
     }
@@ -187,10 +206,13 @@ function validar_datos_hotel(array $datos) {
     }
 
     //El horario de medicamentos no es obligatorio
+    if (($datos['horario_medicamentos_opcion'] ?? '') === 'Otro' && empty(trim($datos['horario_medicamentos'] ?? ''))) {
+        $errores[] = "Especifica el horario de medicamentos si seleccionas 'Otro'.";
+    }
     if (!empty($datos['horario_medicamentos'])) {
         if (strlen($datos['horario_medicamentos']) > 100) {
             $errores[] = "El horario de medicamentos no puede exceder los 100 caracteres.";
-        }else if (!preg_match('/^\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)(?:\s*(?:,|\/|-|\by\b)\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?))*\s*$/iu', $datos['horario_medicamentos'])) {
+        }else if (!esHorarioHotelValido($datos['horario_medicamentos'])) {
             $errores[] = "Ingresa un horario válido, por ejemplo: 8 am, 3 pm y 10 pm.";
         }
     }
