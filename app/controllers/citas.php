@@ -116,7 +116,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
     {
         if ($numeroTarjeta === '' || $vencimiento === "" || $cvv === '' || $titular === '')
         {
-            errorSession("La tarjeta no existe y hoy un valor mal.");
+            errorSession("Completa los datos de la tarjeta.");
             exit(); 
         }
     }
@@ -610,6 +610,13 @@ if ($accion === "mostrarCliente")
     //$id = (int)$_GET['id_Servicio'] ?? '';
     echo json_encode(ConexionesClientes::idConCliente());
     exit();
+}
+
+
+
+function obtenerdatoscita(int $idCita)
+{
+    return ConexionesClientes::obtenerDetalleCita($idCita);
 }
 
 ?>

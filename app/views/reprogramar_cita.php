@@ -67,6 +67,26 @@
           </div>
         <?php endif; ?>
 
+        <?php
+          $idCita = $_GET['id_consulta'] ?? '';
+          $datosCita = obtenerdatoscita((int)$idCita);
+
+          if (!$datosCita)
+          {
+              echo '<div class="msg-error">Cita no encontrada.</div>';
+              exit();
+          }
+
+          $cliente = MostrarnombreCliente((int)$datosCita['cliente']);
+          $nombreCliente = $cliente ? $cliente[0]['nombre'] . ' ' . $cliente[0]['apellido'] : 'Sin cliente';
+
+          $mascota = consultarMascota((int)$datosCita['mascota']);
+          $nombreMascota = $mascota ? $mascota['nombre'] : 'Sin mascota';
+        ?>
+
+        <p>ID: <?= (int)$idCita ?> · Cliente: <?= htmlspecialchars($nombreCliente) ?> · Mascota: <?= htmlspecialchars($nombreMascota) ?></p>
+        
+
       <form action="reprogramar_cita.php?id_consulta=<?php echo htmlspecialchars($_GET['id_consulta'] ?? ''); ?>&accion=guardar_reprogramacion" method="POST">
           <input type="hidden" name="id_consulta" value="<?php echo htmlspecialchars($_GET['id_consulta'] ?? ''); ?>">
         <div>

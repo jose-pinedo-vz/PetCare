@@ -569,6 +569,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (total === 0) {alert("Ingrese un total valido por favor."); return;}
             if (MontoResivido === 0) {alert("Ingrese un monto valido por favor."); return;}
+            if (metodoSeleccionado === "Efectivo" && MontoResivido > 10000) { alert("El monto recibido no puede ser mayor a 10000."); return; }
             // if (iva === 0) {alert("Ingrese un monto valido por favor."); return;}
             if (MontoResivido < total) { alert("El monto recibido es menor al total."); return; }
             if (MontoResivido > 10000) { alert("El monto recibido es Demaciado grande."); return; }
