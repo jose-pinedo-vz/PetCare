@@ -180,6 +180,15 @@ if (session_status() === PHP_SESSION_NONE)
       </div>
 
       
+      <?php 
+        $exito = $_GET['exito'] ?? '';
+        if ($exito === '1')
+        {
+          ?> <div class="msg-success"><h3>La cita se agendó correctamente.</h3></div> <?php
+        }
+      ?>
+
+      
 
       <div class="contenedor_citas">
         <!-- <div class="boton_control">
