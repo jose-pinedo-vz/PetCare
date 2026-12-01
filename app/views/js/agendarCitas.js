@@ -571,6 +571,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (MontoResivido === 0) {alert("Ingrese un monto valido por favor."); return;}
             // if (iva === 0) {alert("Ingrese un monto valido por favor."); return;}
             if (MontoResivido < total) { alert("El monto recibido es menor al total."); return; }
+            if (MontoResivido > 10000) { alert("El monto recibido es Demaciado grande."); return; }
             if (idCliente <= 0) { alert("Seleccione a un cliente por favor."); return; }
 
 

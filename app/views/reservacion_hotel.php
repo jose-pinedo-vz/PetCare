@@ -277,7 +277,7 @@ $valorCampo = static function (string $campo, string $porDefecto = '') use ($old
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
 
-  <script src="js/hotel.js?v=2"></script>
+  <script src="js/hotel.js?v=<?= filemtime(__DIR__ . '/js/ventas.js') ?>"></script>
 </body>
 
 </html>

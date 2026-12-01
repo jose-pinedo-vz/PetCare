@@ -43,8 +43,8 @@ function validar_datos($datos){
     // La razon social es obligatorio
     if (empty($datos['razon_social'])) {
         $errores[] = "La razon social es obligatoria.";
-    }else if (strlen($datos['razon_social']) > 30) {
-        $errores[] = "La razón social no puede tener mas de 30 letras";
+    }else if (mb_strlen($datos['razon_social']) > 30) {
+        $errores[] = "La razón social no puede tener más de 30 letras";
     }else if (is_numeric($datos['razon_social'])) {
         $errores[] = "La razón social no puede ser únicamente números.";
     }else if (existeRazonSocial($datos['razon_social'])) {
@@ -54,8 +54,8 @@ function validar_datos($datos){
     // Nombre comercial es obligatorio
     if (empty($datos['nombre_comercial'])) {
         $errores[] = "El nombre comercial es obligatoria.";
-    }else if (strlen($datos['nombre_comercial']) > 30) {
-        $errores[] = "El nombre comerrcial no puede tener mas de 30 letras.";
+    }else if (mb_strlen($datos['nombre_comercial']) > 30) {
+        $errores[] = "El nombre comercial no puede tener más de 30 letras.";
     }else if (is_numeric($datos['nombre_comercial'])) {
         $errores[] = "El nombre comercial no puede ser únicamente números.";
     }
@@ -64,7 +64,7 @@ function validar_datos($datos){
     if (empty($datos['rfc'])) {
         $errores[] = "El RFC es obligatoria.";
     }else if (strlen($datos['rfc']) > 13) {
-        $errores[] = "El RFC no puede tener mas de 13 letras.";
+        $errores[] = "El RFC no puede tener más de 13 letras.";
     }else {
         $erroresRfc = validarRfc($datos['rfc']);
         if (!empty($erroresRfc)) {
@@ -96,7 +96,7 @@ function validar_datos($datos){
         $errores[] = "El correo es obligatoria.";
         //$datos['correo'] = NULL;
     }else if (strlen($datos['correo']) > 100) {
-        $errores[] = "El correo no puede tener mas de 100 letras";   
+        $errores[] = "El correo no puede tener más de 100 letras";   
     }elseif (!filter_var($datos['correo'], FILTER_VALIDATE_EMAIL)) {
         $errores[] = "El formato del correo no es válido.";
     }else{
@@ -114,7 +114,7 @@ function validar_datos($datos){
         $errores[] = "El domicilio es obligatoria.";
         //$datos['domicilio'] = NULL;
     }else if (strlen($datos['domicilio']) > 35) {
-        $errores[] = "El domicilio no puede tener mas de 35 letras";
+        $errores[] = "El domicilio no puede tener más de 35 letras";
     }else if (!preg_match('/[a-zA-ZáéíóúÁÉÍÓÚñÑ]/u', $datos['domicilio'])) {
         $errores[] = "El domicilio debe incluir el nombre de la calle, no solo números.";
     }
@@ -123,8 +123,8 @@ function validar_datos($datos){
     if (empty($datos['ciudad'])) {
         $errores[] = "La ciudad es obligatoria.";
         //$datos['ciudad'] = NULL;
-    }else if (strlen($datos['ciudad']) > 100) {
-        $errores[] = "La ciudad no puede tener mas de 100 letras";
+    }else if (mb_strlen($datos['ciudad']) > 100) {
+        $errores[] = "La ciudad no puede tener más de 100 letras";
     }else if (preg_match('/\d/', $datos['ciudad'])) {
         $errores[] = "La ciudad no puede contener números.";
     }
@@ -133,8 +133,8 @@ function validar_datos($datos){
     if (empty($datos['estado'])) {
         $errores[] = "El estado es obligatoria.";
         //$datos['estado'] = NULL;
-    }else if (strlen($datos['estado']) > 100) {
-        $errores[] = "El estado no puede tener mas de 100 letras";
+    }else if (mb_strlen($datos['estado']) > 100) {
+        $errores[] = "El estado no puede tener más de 100 letras";
     }else if (preg_match('/\d/', $datos['estado'])) {
         $errores[] = "El estado no puede contener números.";
     }
@@ -154,7 +154,7 @@ function validar_datos($datos){
         $errores[] = "La condición de pago es obligatoria.";
         //$datos['condicion_pago'] = NULL;
     }else if (strlen($datos['condicion_pago']) > 30) {
-        $errores[] = "La condición de pago no puede tener mas de 30 caracteres";
+        $errores[] = "La condición de pago no puede tener más de 30 caracteres";
     }
 
     // El tiempo de entrega debe ser obligatorio
@@ -219,9 +219,9 @@ function actualizar_proveedor(int $id, array $datos) {
     $errores = [];
 
     if (empty($datos['razon_social'])) {
-        $errores[] = "La razon social es obligatoria.";
-    } else if (strlen($datos['razon_social']) > 30) {
-        $errores[] = "La razón social no puede tener mas de 30 letras";
+        $errores[] = "La razón social es obligatoria.";
+    } else if (mb_strlen($datos['razon_social']) > 30) {
+        $errores[] = "La razón social no puede tener más de 30 letras";
     } else if (is_numeric($datos['razon_social'])) {
         $errores[] = "La razón social no puede ser únicamente números.";
     } else if (existeRazonSocial($datos['razon_social'], $id)) {
@@ -230,8 +230,8 @@ function actualizar_proveedor(int $id, array $datos) {
 
     if (empty($datos['nombre_comercial'])) {
         $errores[] = "El nombre comercial es obligatoria.";
-    } else if (strlen($datos['nombre_comercial']) > 30) {
-        $errores[] = "El nombre comercial no puede tener mas de 30 letras.";
+    } else if (mb_strlen($datos['nombre_comercial']) > 30) {
+        $errores[] = "El nombre comercial no puede tener más de 30 letras.";
     } else if (is_numeric($datos['nombre_comercial'])) {
         $errores[] = "El nombre comercial no puede ser únicamente números.";
     }
@@ -239,7 +239,7 @@ function actualizar_proveedor(int $id, array $datos) {
     if (empty($datos['rfc'])) {
         $errores[] = "El RFC es obligatoria.";
     } else if (strlen($datos['rfc']) > 13) {
-        $errores[] = "El RFC no puede tener mas de 13 letras.";
+        $errores[] = "El RFC no puede tener más de 13 letras.";
     } else {
         $erroresRfc = validarRfc($datos['rfc']);
         if (!empty($erroresRfc)) {
@@ -265,8 +265,8 @@ function actualizar_proveedor(int $id, array $datos) {
 
     if (empty($datos['correo'])) {
         $errores[] = "El correo es obligatoria.";
-    } else if (strlen($datos['correo']) > 100) {
-        $errores[] = "El correo no puede tener mas de 100 letras";
+    } else if (mb_strlen($datos['correo']) > 100) {
+        $errores[] = "El correo no puede tener más de 100 letras";
     } else if (!filter_var($datos['correo'], FILTER_VALIDATE_EMAIL)) {
         $errores[] = "El formato del correo no es válido.";
     } else {
@@ -283,7 +283,7 @@ function actualizar_proveedor(int $id, array $datos) {
 
     if (empty($datos['domicilio'])) {
         $errores[] = "El domicilio es obligatoria.";
-    } else if (strlen($datos['domicilio']) > 35) {
+    } else if (mb_strlen($datos['domicilio']) > 35) {
         $errores[] = "El domicilio no puede tener más de 35 letras";
     } else if (!preg_match('/[a-zA-ZáéíóúÁÉÍÓÚñÑ]/u', $datos['domicilio'])) {
         $errores[] = "El domicilio debe incluir el nombre de la calle, no solo números.";
@@ -291,7 +291,7 @@ function actualizar_proveedor(int $id, array $datos) {
 
     if (empty($datos['ciudad'])) {
         $errores[] = "La ciudad es obligatoria.";
-    } else if (strlen($datos['ciudad']) > 100) {
+    } else if (mb_strlen($datos['ciudad']) > 100) {
         $errores[] = "La ciudad no puede tener más de 100 letras";
     } else if (preg_match('/\d/', $datos['ciudad'])) {
         $errores[] = "La ciudad no puede contener números.";
@@ -299,7 +299,7 @@ function actualizar_proveedor(int $id, array $datos) {
 
     if (empty($datos['estado'])) {
         $errores[] = "El estado es obligatoria.";
-    } else if (strlen($datos['estado']) > 100) {
+    } else if (mb_strlen($datos['estado']) > 100) {
         $errores[] = "El estado no puede tener más de 100 letras";
     } else if (preg_match('/\d/', $datos['estado'])) {
         $errores[] = "El estado no puede contener números.";
@@ -316,7 +316,7 @@ function actualizar_proveedor(int $id, array $datos) {
     if (empty($datos['condicion_pago'])) {
         $errores[] = "La condición de pago es obligatoria.";
     } else if (strlen($datos['condicion_pago']) > 30) {
-        $errores[] = "La condición de pago no puede tener mas de 30 caracteres";
+        $errores[] = "La condición de pago no puede tener más de 30 caracteres";
     }
 
     if (empty($datos['tiempo_entrega']) || !is_numeric($datos['tiempo_entrega'])) {

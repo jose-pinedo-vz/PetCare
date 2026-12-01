@@ -612,6 +612,6 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
     <?php if ($detalleCorte): ?>
         <?php include __DIR__ . '/modal_detalle_corte.php'; ?>
     <?php endif; ?>
-    <script src="js/corte_caja.js"></script>
+    <script src="js/corte_caja.js?v=<?= filemtime(__DIR__ . '/js/corte_caja.js') ?>"></script>
 </body>
 </html>

@@ -1296,7 +1296,7 @@ $rutaFotoAnimal = function (string $foto): string {
         document.getElementById('cerrarAbonoCaja').addEventListener('click', () => modalAbonoCaja.close());
         document.getElementById('cancelarAbonoCaja').addEventListener('click', () => modalAbonoCaja.close());
     </script>
-    <script src="js/ventas.js"></script>
-    <script src="js/venta_mascotas.js"></script>
+    <script src="js/ventas.js?v=<?= filemtime(__DIR__ . '/js/ventas.js') ?>"></script>
+    <script src="js/venta_mascotas.js?v=<?= filemtime(__DIR__ . '/js/venta_mascotas.js') ?>"></script>
 </body>
 </html>

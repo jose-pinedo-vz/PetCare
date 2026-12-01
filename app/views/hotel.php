@@ -331,9 +331,9 @@ $estadosReservacion = [
             </div>
         </div>
     </dialog>
-    <script src="js/buscador_inteligente.js"></script>
-    <script src="js/hotel_filtros.js"></script>
-    <script src="js/hotel_acciones.js"></script>
+    <script src="js/buscador_inteligente.js?v=<?= filemtime(__DIR__ . '/js/buscador_inteligente.js') ?>"></script>
+    <script src="js/hotel_filtros.js?v=<?= filemtime(__DIR__ . '/js/hotel_filtros.js') ?>"></script>
+    <script src="js/hotel_acciones.js?v=<?= filemtime(__DIR__ . '/js/hotel_filtros.js') ?>"></script>
 </body>
 
 </html>
