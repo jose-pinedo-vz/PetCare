@@ -30,6 +30,7 @@ function estraerDatosConsultas(): array
         $resultados[] = [
             'id_consulta' => (int)$cita['id_cita'],         
             'nombre' => $cita['nombre'] . ' ' . $cita['apellido'],
+            'mascota' => $cita['nombre_mascota'] ?? 'Sin mascota',
             'fecha' => $cita['fecha'],
             'motivo' => $cita['observacion'],           
             'estado_cita' => $cita['estado_cita'],
