@@ -15,6 +15,9 @@ if (strtolower((string)($_SESSION['rol'] ?? '')) !== 'admin')
 }
 require_once __DIR__ . '/../models/usuarios_db.php';
 $usuario=$_SESSION['usuario'];
+$mensaje=$_SESSION['mensaje']??'';
+$error=$_SESSION['error']??'';
+unset($_SESSION['mensaje'],$_SESSION['error']);
 
 $filtroTipo     = $_GET['tipo'] ?? 'todos';
 $filtroRol      = $_GET['rol'] ?? 'todos';
@@ -40,6 +43,13 @@ $listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion())
       <div class="encabezado-pagina">
           <h1>Modulo de usuarios</h1>
       </div>
+      <?php if (!empty($mensaje)): ?>
+        <p class='msg-success'><?= htmlspecialchars($mensaje) ?></p>
+      <?php endif; ?>
+
+      <?php if (!empty($error)): ?>
+        <p class='msg-error'><?= htmlspecialchars($error) ?></p>
+      <?php endif; ?>
       <?php
       if (empty($listaUsuarios)): ?>
         <div style="background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center;">
