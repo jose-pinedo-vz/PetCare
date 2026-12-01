@@ -432,7 +432,7 @@ $rutaFotoAnimal = function (string $foto): string {
                                     <tr id="sinPedidosPorPagar"><td colspan="7">No hay pedidos por pagar.</td></tr>
                                 <?php endif; ?>
                                 <?php foreach ($pedidosPorPagar as $pp): $porRecibir = $pp['estado'] !== 'entregado'; ?>
-                                <tr data-id="<?= (int)$pp['id'] ?>" data-total="<?= $pp['total'] ?>" data-proveedor="<?= htmlspecialchars((string)$pp['proveedor']) ?>">
+                                <tr data-id="<?= (int)$pp['id'] ?>" data-total="<?= $pp['total'] ?>" data-proveedor="<?= htmlspecialchars((string)$pp['proveedor']) ?>" data-ya-cobrado="<?= !empty($pp['ya_cobrado']) ? '1' : '0' ?>">
                                     <td><?= $pp['fecha'] ? date('d/m/Y', strtotime($pp['fecha'])) : '' ?></td>
                                     <td>ORD-<?= (int)$pp['id'] ?></td>
                                     <td><?= htmlspecialchars((string)$pp['proveedor']) ?></td>
@@ -443,7 +443,7 @@ $rutaFotoAnimal = function (string $foto): string {
                                         <?php if ($porRecibir): ?>
                                             <button class="btn btn-info btn-chico" type="button" disabled title="Primero recibe el pedido en Inventario → Pedidos pendientes">Recíbelo primero</button>
                                         <?php else: ?>
-                                        <button class="btn btn-info btn-chico" type="button" data-pagar-pedido <?= ($pp['total'] <= 0 || !$tieneCajaAbierta || !$puedeAdminPagos) ? 'disabled' : '' ?>>Pagar desde caja</button>
+                                        <button class="btn btn-info btn-chico" type="button" data-pagar-pedido <?= (($pp['total'] <= 0 && empty($pp['ya_cobrado'])) || !$tieneCajaAbierta || !$puedeAdminPagos) ? 'disabled' : '' ?>><?= !empty($pp['ya_cobrado']) ? 'Marcar como pagado' : 'Pagar desde caja' ?></button>
                                         <?php endif; ?>
                                     </td>
                                 </tr>
@@ -1249,19 +1249,21 @@ $rutaFotoAnimal = function (string $foto): string {
             botonPagarPedido.addEventListener('click', () => {
                 const total = Number(fila.dataset.total);
                 const codigo = fila.cells[1].textContent.trim();
-                if (!(total > 0)) {
+                const yaCobrado = fila.dataset.yaCobrado === '1';
+                if (!(total > 0) && !yaCobrado) {
                     mensajePagoPedido.textContent = 'El pedido no tiene un total válido.';
                     return;
                 }
-                if (total > efectivoCajaPedidos) {
+                if (!yaCobrado && total > efectivoCajaPedidos) {
                     mensajePagoPedido.textContent =
                         `No hay efectivo suficiente en caja para pagar el pedido ${codigo} (${monedaCaja.format(total)}).`;
                     return;
                 }
                 mensajePagoPedido.textContent = '';
                 pedidoPagoSeleccionado = fila;
-                document.getElementById('resumenPagoPedido').textContent =
-                    `¿Confirmas el pago en efectivo de ${monedaCaja.format(total)} del pedido ${codigo} a ${fila.dataset.proveedor}?`;
+                document.getElementById('resumenPagoPedido').textContent = yaCobrado
+                    ? `El pedido ${codigo} ya se cobró de la caja al recibirlo. ¿Lo marcas como pagado sin volver a cobrar?`
+                    : `¿Confirmas el pago en efectivo de ${monedaCaja.format(total)} del pedido ${codigo} a ${fila.dataset.proveedor}?`;
                 modalConfirmarPagoPedido.showModal();
             });
         });
@@ -1280,7 +1282,9 @@ $rutaFotoAnimal = function (string $foto): string {
                     mensajePagoPedido.textContent = r.error || 'No se pudo registrar el pago del pedido.';
                     return;
                 }
-                recargarCon(`Pedido ${codigo} pagado: ${monedaCaja.format(total)} en efectivo. La entrada quedó registrada en el inventario.`, '#pagos-pedidos');
+                recargarCon(r.ya_cobrado
+                    ? `Pedido ${codigo} marcado como pagado (ya se había cobrado al recibirlo).`
+                    : `Pedido ${codigo} pagado: ${monedaCaja.format(r.total)} en efectivo.`, '#pagos-pedidos');
             });
         });
 
@@ -1292,7 +1296,7 @@ $rutaFotoAnimal = function (string $foto): string {
         document.getElementById('cerrarAbonoCaja').addEventListener('click', () => modalAbonoCaja.close());
         document.getElementById('cancelarAbonoCaja').addEventListener('click', () => modalAbonoCaja.close());
     </script>
-    <script src="js/ventas.js"></script>
-    <script src="js/venta_mascotas.js"></script>
+    <script src="js/ventas.js?v=<?= filemtime(__DIR__ . '/js/ventas.js') ?>"></script>
+    <script src="js/venta_mascotas.js?v=<?= filemtime(__DIR__ . '/js/venta_mascotas.js') ?>"></script>
 </body>
 </html>

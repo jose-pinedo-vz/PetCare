@@ -325,7 +325,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     // validar que no este en la base de datos
     $estaReg = Empleados::estaRegistrado($correo, $telefono, $id_empleado);
     if ($estaReg) {
-        $errores[] = "Ya existe un empleado registrado con el mismo correo electrónico o numero de teléfono";
+        $errores[] = "Ya existe un empleado registrado con el mismo correo electrónico o número de teléfono";
     }
 
     if (count($errores) > 0) {

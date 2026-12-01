@@ -357,7 +357,7 @@ final class CorteCaja
         $db->beginTransaction();
         try {
             self::bloquearCorteAbierto($db, $corte, $empleado);
-            if ($tipo === 'retiro') {
+            if (in_array($tipo, ['retiro', 'gasto', 'nomina'], true)) {
                 $efectivoDisponible = max(self::calcularEfectivoEsperado($db, $corte), 0);
                 if (round($importe, 2) > $efectivoDisponible) {
                     throw new DomainException(
@@ -748,5 +748,37 @@ final class CorteCaja
         $totales['general'] = round(array_sum($totales), 2);
 
         return $totales;
+    }
+
+    // Anticipos pagados por el cliente en el portal (tarjeta). No entran a ninguna caja; solo se informan.
+    public static function cobrosEnLinea(PDO $db, string $desde, ?string $hasta = null): array
+    {
+        try {
+            if (!$db->query("SHOW TABLES LIKE 'pagos_cita'")->fetch()) {
+                return [];
+            }
+            $conDevuelto = (bool)$db->query("SHOW COLUMNS FROM pagos_cita LIKE 'devuelto'")->fetch();
+            $sql = "SELECT p.fecha, p.id_cita, p.monto, p.referencia,
+                           COALESCE(CONCAT_WS(' ', cl.nombre, cl.apellido), 'Cliente') AS cliente,
+                           COALESCE(s.nombre, 'Servicio') AS servicio
+                    FROM pagos_cita p
+                    LEFT JOIN citas c ON c.id_cita = p.id_cita
+                    LEFT JOIN clientes cl ON cl.id_cliente = c.cliente
+                    LEFT JOIN servicios s ON s.id_servicio = c.servicio
+                    WHERE p.origen = 'cliente' AND p.fecha >= :desde"
+                 . ($hasta !== null ? " AND p.fecha <= :hasta" : '')
+                 . ($conDevuelto ? " AND p.devuelto = 0" : '')
+                 . " ORDER BY p.fecha DESC";
+            $stmt = $db->prepare($sql);
+            $params = [':desde' => $desde];
+            if ($hasta !== null) {
+                $params[':hasta'] = $hasta;
+            }
+            $stmt->execute($params);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (Throwable $e) {
+            error_log('CorteCaja::cobrosEnLinea ' . $e->getMessage());
+            return [];
+        }
     }
 }

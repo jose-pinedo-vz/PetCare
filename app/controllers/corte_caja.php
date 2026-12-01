@@ -223,6 +223,10 @@ $historialCortes = $puedeOperarCaja && ($idEmpleado > 0 || $esAdministrador)
 $pagosCorte = $corteAbierto
     ? CorteCaja::listarPagos($db, (int)$corteAbierto['id'])
     : [];
+// Anticipos del portal desde que se abrio la caja (solo informativo)
+$cobrosEnLinea = $corteAbierto
+    ? CorteCaja::cobrosEnLinea($db, (string)$corteAbierto['apertura'])
+    : [];
 $resumenPagosCorte = $corteAbierto
     ? CorteCaja::obtenerResumenPagos($db, (int)$corteAbierto['id'])
     : ['efectivo' => 0.0, 'tarjeta' => 0.0, 'transferencia' => 0.0, 'general' => 0.0, 'pagos' => 0, 'ventas' => 0];

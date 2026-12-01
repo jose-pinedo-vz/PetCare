@@ -73,7 +73,7 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
             if ($fechaNacimiento) {
                 $fechaActual = new DateTime();
                 $intervalo = $fechaActual->diff($fechaNacimiento);
-                if ($intervalo->y > 30) {
+                if ($fechaNacimiento <= $fechaActual && $intervalo->y > 30) {
                     $errores[] = "Edad: La mascota no puede tener más de 30 años.";
                 }
             }

@@ -203,6 +203,30 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         </div>
                     </section>
 
+                    <section class="tarjeta corte-movimientos" aria-labelledby="tituloCobrosEnLinea">
+                        <div class="corte-seccion-titulo"><div><h2 id="tituloCobrosEnLinea">Cobros en línea (portal)</h2><p>Anticipos que los clientes pagaron con tarjeta desde el portal desde que abriste caja. No entran al efectivo de ninguna caja ni al arqueo; es solo informativo.</p></div></div>
+                        <div class="corte-tabla-envoltura">
+                            <table class="corte-tabla">
+                                <thead><tr><th>Fecha</th><th>Cita</th><th>Cliente</th><th>Servicio</th><th>Autorización</th><th class="corte-monto">Importe</th></tr></thead>
+                                <tbody>
+                                    <?php foreach ($cobrosEnLinea as $cobro): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars(date('d/m/Y H:i', strtotime($cobro['fecha']))) ?></td>
+                                            <td>CT-<?= (int)$cobro['id_cita'] ?></td>
+                                            <td><?= htmlspecialchars((string)$cobro['cliente']) ?></td>
+                                            <td><?= htmlspecialchars((string)$cobro['servicio']) ?></td>
+                                            <td><?= htmlspecialchars((string)($cobro['referencia'] ?? '—')) ?></td>
+                                            <td class="corte-monto"><?= $moneda($cobro['monto']) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                    <?php if (!$cobrosEnLinea): ?><tr><td colspan="6">No hay cobros en línea desde que abriste caja.</td></tr><?php else: ?>
+                                        <tr><td colspan="5"><strong>Total cobrado en línea</strong></td><td class="corte-monto"><strong><?= $moneda(array_sum(array_column($cobrosEnLinea, 'monto'))) ?></strong></td></tr>
+                                    <?php endif; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
                     <section class="tarjeta corte-movimientos" aria-labelledby="tituloMovimientos">
                         <div class="corte-seccion-titulo corte-movimientos-titulo">
                             <div><h2 id="tituloMovimientos">Movimientos de efectivo</h2><p>El saldo esperado no se muestra antes de enviar el arqueo.</p></div>
@@ -588,6 +612,6 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
     <?php if ($detalleCorte): ?>
         <?php include __DIR__ . '/modal_detalle_corte.php'; ?>
     <?php endif; ?>
-    <script src="js/corte_caja.js"></script>
+    <script src="js/corte_caja.js?v=<?= filemtime(__DIR__ . '/js/corte_caja.js') ?>"></script>
 </body>
 </html>

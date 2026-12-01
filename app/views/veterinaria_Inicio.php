@@ -93,7 +93,7 @@ $citas = extraerCitasHoy();
             <h2>Accesos rápidos</h2>
             <div class="lista-accesos">
               <a class="btn" href="agendarCita.php">Nueva consulta</a>
-              <a class="btn" href="citas.php">Revisar mis consultas</a>
+              <a class="btn" href="citas.php">Ver citas</a>
 
               <button type="button" class="btn" onclick="abrirAcceso()">Acceder como otro veterinario</button>
 

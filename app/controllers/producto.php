@@ -1,4 +1,4 @@
-<?php
+    <?php
 require_once __DIR__ . '/../models/Productos.php';
 date_default_timezone_set('America/Mexico_City');
 
@@ -92,8 +92,8 @@ function validar_datos(array $datos) {
     //El precio de venta es obligatorio
     if ($datos['precio_venta'] === '') {
         $errores[] = "El precio de venta es obligatorio.";
-    }else if (!is_numeric($datos['precio_venta']) || (float)$datos['precio_venta'] <= 0) {
-        $errores[] = "El precio de venta debe ser un valor numerico.";
+    }else if (!is_numeric($datos['precio_venta']) || (float)$datos['precio_venta'] <= 0 || (float)$datos['precio_venta'] >= 50000.00) {
+        $errores[] = "El precio de venta debe ser un valor numerico y correcto.";
     }else {
         $datos['precio_venta'] = (float)$datos['precio_venta'];
         $partesPrecio = explode('.', (string)$datos['precio_venta']);

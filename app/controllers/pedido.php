@@ -181,6 +181,9 @@ try {
             $responder(409, ['ok' => false, 'mensaje' => 'El pedido ya no está pendiente o la cantidad supera lo que falta por recibir.']);
         }
 
+        // Ya no se cobra al recibir: el pedido se paga en Ventas > Pagos de pedidos
+        $avisoCaja = ' Págalo en Ventas → Pagos de pedidos.';
+        /*
         // El pago al proveedor sale de la caja abierta como 'gasto' (si no hay caja abierta, solo se avisa)
         $avisoCaja = '';
         $idEmpleadoCaja = (int) ($_SESSION['id_empleado'] ?? 0);
@@ -204,6 +207,7 @@ try {
                 $avisoCaja = ' No se pudo registrar el gasto en caja.';
             }
         }
+        */
 
         $pedidoActualizado = Pedidos::obtenerPedido($idPedido);
         $productosPendientes = Pedidos::obtenerDetalles($idPedido, true);

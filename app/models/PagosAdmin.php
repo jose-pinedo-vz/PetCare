@@ -71,7 +71,8 @@ class PagosAdmin
     }
 
     // ---------- Pagos de servicios (citas y hotel) ----------
-    public static function servicios(PDO $db): array
+    // $tipo/$id: para buscar un solo servicio sin el limite de 200 de la lista
+    public static function servicios(PDO $db, string $tipo = '', int $id = 0): array
     {
         self::preparar($db);
         $filas = [];
@@ -84,8 +85,9 @@ class PagosAdmin
                 LEFT JOIN clientes cl ON cl.id_cliente = c.cliente
                 LEFT JOIN mascotas m ON m.id_mascota = c.mascota
                 LEFT JOIN servicios s ON s.id_servicio = c.servicio
-                ORDER BY fecha DESC LIMIT 200";
-        foreach ($db->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $f) {
+                " . ($id > 0 ? "WHERE c.id_cita = " . (int)$id : "ORDER BY fecha DESC LIMIT 200");
+        $citas = ($tipo === '' || $tipo === 'cita') ? $db->query($sql)->fetchAll(PDO::FETCH_ASSOC) : [];
+        foreach ($citas as $f) {
             $f['tipo'] = 'cita';
             $f['folio'] = 'CT-' . $f['id'];
             $f['cancelada'] = in_array(strtolower((string)$f['estado_cita']), ['cancelada', 'cancelado'], true);
@@ -100,8 +102,9 @@ class PagosAdmin
                 FROM hotel h
                 LEFT JOIN clientes cl ON cl.id_cliente = h.cliente
                 LEFT JOIN mascotas m ON m.id_mascota = h.mascota
-                ORDER BY h.fecha_entrada DESC LIMIT 200";
-        foreach ($db->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $f) {
+                " . ($id > 0 ? "WHERE h.id_reservacion = " . (int)$id : "ORDER BY h.fecha_entrada DESC LIMIT 200");
+        $reservas = ($tipo === '' || $tipo === 'hotel') ? $db->query($sql)->fetchAll(PDO::FETCH_ASSOC) : [];
+        foreach ($reservas as $f) {
             $f['tipo'] = 'hotel';
             $f['folio'] = 'HT-' . $f['id'];
             $f['cancelada'] = in_array(strtolower((string)$f['estado_cita']), ['cancelada', 'cancelado', 'no asistio', 'vencida', 'abandonada'], true);
@@ -135,7 +138,7 @@ class PagosAdmin
 
     private static function buscarServicio(PDO $db, string $tipo, int $id): ?array
     {
-        foreach (self::servicios($db) as $f) {
+        foreach (self::servicios($db, $tipo, $id) as $f) {
             if ($f['tipo'] === $tipo && (int)$f['id'] === $id) {
                 return $f;
             }
@@ -432,11 +435,25 @@ class PagosAdmin
         )->fetchAll(PDO::FETCH_ASSOC);
         foreach ($filas as &$f) {
             $f['id'] = (int)$f['id'];
-            $f['total'] = round((float)$f['total'], 2);
+            // Si ya se cobro al recibir (version anterior), solo falta la diferencia
+            $cobrado = self::cobradoAlRecibir($db, $f['id']);
+            $f['total'] = round(max(0, (float)$f['total'] - $cobrado), 2);
+            $f['ya_cobrado'] = $cobrado > 0 && $f['total'] <= 0;
             $f['piezas'] = (int)$f['piezas'];
         }
         unset($f);
         return $filas;
+    }
+
+    // Gasto que se registro en caja al recibir el pedido (antes se cobraba al recibir)
+    private static function cobradoAlRecibir(PDO $db, int $idPedido): float
+    {
+        $s = $db->prepare(
+            "SELECT COALESCE(SUM(importe), 0) FROM movimientos_de_caja
+             WHERE tipo = 'gasto' AND concepto = ?"
+        );
+        $s->execute(['Compra a proveedor, pedido #' . $idPedido]);
+        return round((float)$s->fetchColumn(), 2);
     }
 
     // Paga un pedido entregado con efectivo de la caja: valida fondos, registra el gasto,
@@ -506,6 +523,15 @@ class PagosAdmin
             $total = round($total, 2);
             if ($total <= 0 || $total > 99999999.99) {
                 throw new DomainException('El total del pedido no es válido.');
+            }
+            $totalPedido = $total;
+            // Si ya se cobro al recibir, solo se paga lo que falta
+            $total = round(max(0, $total - self::cobradoAlRecibir($db, $idPedido)), 2);
+            if ($total <= 0) {
+                $up = $db->prepare("UPDATE orden_compra SET estado = 'pagado', total_estimado = :t WHERE clave_compra = :id AND estado = 'entregado'");
+                $up->execute([':t' => $totalPedido, ':id' => $idPedido]);
+                $db->commit();
+                return ['ok' => true, 'total' => 0.0, 'proveedor' => (string)$pedido['proveedor'], 'ya_cobrado' => true];
             }
 
             $disponible = CorteCaja::efectivoDisponible($db, $idCorte);

@@ -172,6 +172,10 @@ function validar_datos($datos) {
     if ($datos['estado'] === 'Adopcion') {
         $datos['precio_de_venta'] = 0;
     }
+    if ($datos['estado'] === 'Disponible' && (float)($datos['precio_de_venta'] ?? 0) <= 0) 
+    {
+        $errores[] = "El precio es $0 y lo estás registrando como venta. Ponle un precio real o cámbialo a Adopción.";
+    }
 
     $validarTextoLibre = function(string $campo, string $nombreCampo, int $min, int $max) use (&$errores): ?string {
         $limpio = preg_replace('/\s+/u', ' ', trim($campo));
