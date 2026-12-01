@@ -6,6 +6,8 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/../models/Mascota.php';
+require_once __DIR__ . 'procesar_eliminar_mascotas.php';
+
 
 function errorSession(string $error, int $id): void
 {
@@ -37,3 +39,13 @@ if (!Mascota::eliminar($id)) {
 $_SESSION['exito_mascota'] = 'Mascota eliminada.';
 header('Location: ../views/mascotas.php');
 exit; 
+
+
+// function eliminarMascotasPorCliente(int $idCliente)
+// {
+//     Mascota::eliminarMuchasMascotas($idCliente);
+// }
+
+
+
+?>

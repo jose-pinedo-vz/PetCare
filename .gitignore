@@ -7,6 +7,9 @@ config.php
 .env.*
 !.env.example
 
+cookies.txt
+login.out
+
 # ==========================================
 # EDITORES DE CÓDIGO E IDEs
 # (Configuraciones personales de VS Code, Zed, PHPStorm, etc.)

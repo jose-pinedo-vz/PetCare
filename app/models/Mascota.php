@@ -439,6 +439,19 @@ class Mascota {
         }
     }
 
+
+    // public static function eliminarMuchasMascotas(int $idCliente): bool {
+    //     try {
+    //         $conexion = ConexionDB::obtenerConexion();
+    //         $sql = "UPDATE mascotas SET esta_activo = 0 WHERE id_cliente = ?";
+    //         $consulta = $conexion->prepare($sql);
+    //         return $consulta->execute([$idCliente]);
+    //     } catch (Exception $e) {
+    //         error_log("Error en eliminar muchas mascotas: " . $e->getMessage());
+    //         return false;
+    //     }
+    // }
+
     public static function obtenerTodos(): array {
         return obtenerDatosMascotas();
     }

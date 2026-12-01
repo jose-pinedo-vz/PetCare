@@ -14,7 +14,8 @@ document.addEventListener("DOMContentLoaded", async function()
             const selectHorarios = document.getElementById("horarioConsulta") || document.getElementById("orararioConsulta");
             if (!selectHorarios) return;
 
-            if (!fechaVal || !respVal) {
+            if (!fechaVal || !respVal) 
+            {
                 selectHorarios.innerHTML = '<option value="">Seleccione una fecha primero</option>';
                 return;
             }
@@ -178,7 +179,6 @@ document.addEventListener("DOMContentLoaded", async function()
 });
 
 // mostrar los clientes
-
 document.addEventListener("DOMContentLoaded", async function()
 {
     //console.log("se ejecuta");
