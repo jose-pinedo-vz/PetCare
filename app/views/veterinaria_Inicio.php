@@ -91,6 +91,13 @@ $citas = extraerCitasHoy();
         <div class="columna-lateral">
           <div class="tarjeta">
             <h2>Accesos rápidos</h2>
+            <?php if (!empty($_SESSION['error_generar'])): ?>          
+                <div class="msg-error">
+                    <?= htmlspecialchars($_SESSION['error_generar']) ?>
+                </div>                        
+                <?php unset($_SESSION['error_generar']); ?>          
+            <?php endif; ?>
+
             <div class="lista-accesos">
               <a class="btn" href="agendarCita.php">Nueva consulta</a>
               <a class="btn" href="citas.php">Ver citas</a>
@@ -138,11 +145,6 @@ $citas = extraerCitasHoy();
           </div>
     </form>        
   </dialog>
-
-</body>
-</html>
-
-<!-- Esto no lo hice yo si quieres cambialo, solo queria que quedara el ejemplo de como seria mas o menos -->
 <script>
 
 function abrirAcceso() {
@@ -162,3 +164,6 @@ function cerrarAcceso() {
 <?php endif; ?>
 
 </script>
+
+</body>
+</html>

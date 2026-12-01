@@ -14,19 +14,29 @@ function regresarInicio(): void {
 }
 
 function veterinarioAccesoActual(): int {
+    $accion = $_POST['accion'] ?? '';
 
+    $campoError = $accion === 'validarCodigo' ? 'error_acceso' : 'error_generar';
+
+    $rol = strtolower(trim((string) ($_SESSION['rol'] ?? '')));
     $idUsuario = (int) ($_SESSION['id_usuario'] ?? 0);
 
-    if ($idUsuario <= 0) {
-        http_response_code(403);
-        exit('Debes iniciar sesión');
+    // Validar permisos sin consultar la base de datos
+    if ($rol !== 'veterinario' || $idUsuario <= 0) {
+
+        $_SESSION[$campoError] = 'No tienes permisos de veterinario';
+
+        regresarInicio();
     }
 
+    // Consultar únicamente si tiene el rol de veterinario
     $idVeterinario = Veterinaria::obtenerIdVeterinario($idUsuario);
 
     if ($idVeterinario <= 0) {
-        http_response_code(403);
-        exit('No tienes permisos de veterinario');
+
+        $_SESSION[$campoError] = 'No tienes permisos de veterinario';
+
+        regresarInicio();
     }
 
     return $idVeterinario;
@@ -111,8 +121,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         else {
-            http_response_code(400);
-            exit('Acción no válida');
+            $_SESSION['error_generar'] = 'Acción no válida';
+            regresarInicio();
         }
 
     } catch (Throwable $error) {
