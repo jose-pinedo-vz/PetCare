@@ -66,7 +66,12 @@ unset($_SESSION['exito_cita']);
                 <div class="tarjeta-cita__informacion">
                     <h2 class="tarjeta-cita__titulo"><?= htmlspecialchars($ci['servicio'] . ' · ' . $ci['mascota']) ?></h2>
                     <p class="tarjeta-cita__detalle"><?= date('H:i', $ts) ?> · <?= (int)$ci['duracion_estimada'] ?> min · Atiende: <?= htmlspecialchars((string)$ci['empleado']) ?></p>
-                    <p class="tarjeta-cita__detalle">Total: $<?= number_format($total, 2) ?> · Anticipo: $<?= number_format(CitasCliente::anticipo($total), 2) ?><?= $anticipoOk ? ' (pagado)' : '' ?></p>
+                    <?php // Si ya se pago todo se dice asi, no solo el anticipo ?>
+                    <?php if ($total > 0 && $pagadoCita >= $total): ?>
+                    <p class="tarjeta-cita__detalle">Total: $<?= number_format($total, 2) ?> · Pagada completa</p>
+                    <?php else: ?>
+                    <p class="tarjeta-cita__detalle">Total: $<?= number_format($total, 2) ?> · Anticipo: $<?= number_format(CitasCliente::anticipo($total), 2) ?><?= $anticipoOk ? ' (pagado)' : '' ?><?= $pagadoCita > 0 ? ' · Pagado: $' . number_format($pagadoCita, 2) . ' · Resta: $' . number_format(max($total - $pagadoCita, 0), 2) : '' ?></p>
+                    <?php endif; ?>
                 </div>
                 <span class="estado-cita estado-cita--<?= $clase ?>"><?= $texto ?></span>
                 <?php if ($mod): ?>
