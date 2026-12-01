@@ -102,7 +102,7 @@ if (isset($_SESSION['old'])) {
                             class="campo"
                             id="razon_social"
                             name="razon_social"
-                            maxlength="100"
+                            maxlength="30"
                             value="<?= htmlspecialchars($proveedor['razon_social']) ?>"
                             required>
                     </div>
@@ -117,7 +117,7 @@ if (isset($_SESSION['old'])) {
                             class="campo"
                             id="nombre_comercial"
                             name="nombre_comercial"
-                            maxlength="100"
+                            maxlength="30"
                             value="<?= htmlspecialchars($proveedor['nombre_comercial']) ?>"
                             required>
                     </div>
@@ -196,7 +196,7 @@ if (isset($_SESSION['old'])) {
                             class="campo"
                             id="domicilio"
                             name="domicilio"
-                            maxlength="100"
+                            maxlength="35"
                             value="<?= htmlspecialchars($proveedor['domicilio'] ?? '') ?>">
                     </div>
 

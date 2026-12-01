@@ -104,6 +104,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     $hoy = new DateTime();
+
+    if ($fechaObj > $hoy) {
+        errorSession("La fecha de nacimiento no puede ser futura");
+    }
+
     $edad = $hoy->diff($fechaObj)->y;
 
     if ($edad < 18) {
@@ -112,12 +117,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     else if ($edad > 120)
     {
         errorSession("La fecha de nacimiento no es valida.");
-    }
-
-    $hoy = new DateTime();
-    if ($fecha_nacimiento > $hoy)
-    {
-        errorSession("La fecha de nacimiento no puede ser futura.");
     }
 
     // Validaciones
@@ -148,6 +147,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         errorSession("El teléfono solo puede contener números.");
     } elseif (strlen($telefono) !== 10) {
         errorSession("El teléfono debe tener exactamente 10 dígitos.");
+    }
+
+    if ($telefono_alternativo !== '') {
+        if (!preg_match('/^[0-9]+$/', $telefono_alternativo)) {
+            errorSession("El telefono telefono alternativo solo puede contener números.");
+        } elseif (strlen($telefono_alternativo) !== 10) {
+            errorSession("El telefono alternativo debe de tener exactamente 10 dígitos.");
+        }
     }
 
     if (empty($correo) || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
@@ -185,7 +192,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (empty($numero_exterior)) {
         errorSession("El número exterior es obligatorio.");
         //$errores[] = "El número exterior es obligatorio.";
-    } else if (mb_strlen($numero_exterior) > 10) {
+    } else if (mb_strlen($numero_exterior) > 15) {
         errorSession("El número exterior no debe tener más de 15 caracteres.");
     } else if (substr($numero_exterior, 0, 1) === '-'){
         errorSession("El número exterior no puede ser negativo");
@@ -195,7 +202,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if (empty($numero_interior)) {
         $numero_interior = null;
-    } else if (mb_strlen($numero_interior) > 10) {
+    } else if (mb_strlen($numero_interior) > 15) {
         errorSession("El número interior no debe tener más de 15 caracteres.");
     } else if (substr($numero_interior, 0, 1) === '-'){
         errorSession("El número interior no puede ser negativo");
@@ -241,6 +248,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         errorSession("El teléfono de emergencia debe tener exactamente 10 dígitos.");
     } elseif ($telefono_emergencia === $telefono) {
         errorSession("El teléfono de emergencia debe ser distinto al teléfono del cliente.");
+    }
+
+    if ($telefono === $telefono_alternativo) {
+        errorSession("El telefono y el telefono alternativo no pueden ser iguales.");
+    }
+
+    if ($telefono_alternativo === $telefono_emergencia) {
+        errorSession("El telefono alternativo y el telefono de emergencia no pueden ser iguales.");
     }
 
     if (Cliente::estaRegistrado($correo, $telefono, $id_cliente)) {

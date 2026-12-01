@@ -128,6 +128,8 @@ class PagosAdmin
                 $f['estado'] = 'devolver';
             } else {
                 $f['saldo'] = max(0, round($f['total'] - $f['abonado'], 2));
+                // Se abono de mas (el precio del servicio cambio despues de cobrar)
+                $f['a_favor'] = max(0, round($f['abonado'] - $f['total'], 2));
                 $f['estado'] = $f['saldo'] <= 0 ? 'pagado' : ($f['abonado'] > 0 ? 'parcial' : 'pendiente');
             }
             $salida[] = $f;
@@ -179,6 +181,31 @@ class PagosAdmin
         return ['ok' => true, 'numero' => $numero, 'vencimiento' => $vencimiento, 'cvv' => $cvv];
     }
 
+    // Referencia de transferencia: formato valido y que no se haya usado antes
+    public static function validarReferencia(PDO $db, string $ref): ?string
+    {
+        if ($ref === '') {
+            return 'Captura la referencia de la transferencia.';
+        }
+        if (!preg_match('/^(?=.*[A-Za-z0-9])[A-Za-z0-9-]{6,30}$/', $ref)) {
+            return 'La referencia debe tener de 6 a 30 caracteres, con letras o números (puede llevar guiones).';
+        }
+        self::preparar($db);
+        $usos = [
+            "SELECT COUNT(*) FROM pago WHERE forma_pago = 'transferencia' AND referencia_pago = ?",
+            "SELECT COUNT(*) FROM pagos_cita WHERE metodo = 'transferencia' AND referencia = ?",
+            "SELECT COUNT(*) FROM pagos_hotel WHERE metodo = 'transferencia' AND referencia = ?",
+        ];
+        foreach ($usos as $sql) {
+            $s = $db->prepare($sql);
+            $s->execute([$ref]);
+            if ((int)$s->fetchColumn() > 0) {
+                return 'Esa referencia de transferencia ya se usó en otro pago.';
+            }
+        }
+        return null;
+    }
+
     public static function registrarPagoServicio(PDO $db, string $tipo, int $id, float $monto, string $metodo, array $tarjeta, string $referencia, int $empleado): array
     {
         self::preparar($db);
@@ -204,6 +231,9 @@ class PagosAdmin
         if (!$corte) {
             return ['ok' => false, 'error' => 'Debes abrir caja para registrar pagos.'];
         }
+        if (CorteCaja::arqueoPendiente((int)$corte['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
+        }
         $fila = self::buscarServicio($db, $tipo, $id);
         if (!$fila || $fila['cancelada']) {
             return ['ok' => false, 'error' => 'El servicio no existe o está cancelado.'];
@@ -219,11 +249,9 @@ class PagosAdmin
         if ($metodo === 'efectivo') {
             $referencia = '';
         } elseif ($metodo === 'transferencia') {
-            if ($referencia === '') {
-                return ['ok' => false, 'error' => 'Captura la referencia de la transferencia.'];
-            }
-            if (!preg_match('/^[A-Za-z0-9-]{1,30}$/', $referencia)) {
-                return ['ok' => false, 'error' => 'La referencia de transferencia debe tener máximo 30 caracteres (solo letras, números y guiones).'];
+            $errRef = self::validarReferencia($db, $referencia);
+            if ($errRef !== null) {
+                return ['ok' => false, 'error' => $errRef];
             }
         } else {
             $datosTarjeta = self::validarTarjetaPago($tarjeta);
@@ -385,6 +413,9 @@ class PagosAdmin
         if (!$corte) {
             return ['ok' => false, 'error' => 'Debes abrir caja para pagar nómina.'];
         }
+        if (CorteCaja::arqueoPendiente((int)$corte['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
+        }
         if ($idEmpleado === $empleadoSesion) {
             return ['ok' => false, 'error' => 'No puedes pagarte a ti mismo; otro administrador debe hacerlo.'];
         }
@@ -468,6 +499,9 @@ class PagosAdmin
         $corte = CorteCaja::obtenerCorteAbierto($db, $empleado);
         if (!$corte) {
             return ['ok' => false, 'error' => 'Debes abrir caja para pagar pedidos.'];
+        }
+        if (CorteCaja::arqueoPendiente((int)$corte['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
         }
         $idCorte = (int)$corte['id'];
 
@@ -594,9 +628,15 @@ class PagosAdmin
         if (!$corte) {
             return ['ok' => false, 'error' => 'Debes abrir caja para abonar efectivo.'];
         }
+        if (CorteCaja::arqueoPendiente((int)$corte['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
+        }
         $concepto = mb_substr(trim($concepto), 0, 100);
         if ($monto <= 0 || $concepto === '') {
             return ['ok' => false, 'error' => 'Captura un monto mayor a cero y un concepto.'];
+        }
+        if (preg_match_all('/[\p{L}0-9]/u', $concepto) < 3) {
+            return ['ok' => false, 'error' => 'El concepto debe tener al menos 3 letras o números.'];
         }
         try {
             CorteCaja::registrarMovimiento($db, (int)$corte['id'], $empleadoSesion, 'ingreso manual', $concepto, $monto, null, 'Abono a caja');

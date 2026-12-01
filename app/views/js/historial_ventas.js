@@ -128,6 +128,12 @@
     async function cargar(pagina) {
         paginaActual = pagina;
         const miPeticion = ++peticion;
+        // Rango de fechas al reves
+        if (inputDesde.value && inputHasta.value && inputDesde.value > inputHasta.value) {
+            filaMensaje('La fecha "Desde" no puede ser posterior a la fecha "Hasta".');
+            dibujarPie(0, 1, POR_PAGINA);
+            return;
+        }
         filaMensaje('Cargando ventas...');
 
         try {
@@ -401,8 +407,11 @@
         if (datos.razon_social.length < 3 || datos.razon_social.length > 100) {
             return { campo: inputRazon, msg: 'La razón social debe tener de 3 a 100 caracteres.' };
         }
-        if (!/^[0-9]{5}$/.test(datos.codigo_postal)) {
-            return { campo: inputCp, msg: 'El código postal debe tener 5 dígitos.' };
+        if (!/^[\p{L}0-9 .,&'\-]+$/u.test(datos.razon_social) || (datos.razon_social.match(/\p{L}/gu) || []).length < 3) {
+            return { campo: inputRazon, msg: 'La razón social solo puede llevar letras, números, espacios y . , & - (mínimo 3 letras).' };
+        }
+        if (!/^[0-9]{5}$/.test(datos.codigo_postal) || Number(datos.codigo_postal) < 1000) {
+            return { campo: inputCp, msg: 'El código postal debe tener 5 dígitos y ser válido (del 01000 al 99999).' };
         }
         if (datos.correo === '' || !inputCorreo.checkValidity()) {
             return { campo: inputCorreo, msg: 'Escribe un correo válido.' };

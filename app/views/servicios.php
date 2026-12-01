@@ -67,7 +67,7 @@ $esAdmin = in_array($rolSesion, ['admin', 'gerente'], true);
         <span class="servicio-estado <?= $activo ? 'activo' : 'inactivo' ?>"><?= $activo ? 'Activo' : 'Inactivo' ?></span>
         <h3>
             <?php if ($activo): ?>
-                <a class="servicio-link" href="agendarCita.php?id_servicio=<?= (int)$s['id_servicio'] ?>"><?= htmlspecialchars($s['nombre']) ?></a>
+                <a class="servicio-link" href="nueva_consulta_cliente_mascota.php?idServicio=<?= (int)$s['id_servicio'] ?>"><?= htmlspecialchars($s['nombre']) ?></a>
             <?php else: ?>
                 <?= htmlspecialchars($s['nombre']) ?>
             <?php endif; ?>

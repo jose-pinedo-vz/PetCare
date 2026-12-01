@@ -128,9 +128,10 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                 <input type="hidden" name="accion" value="abrir">
                                 <div class="corte-campo">
                                     <label class="label-campo" for="turnoCorte">Turno</label>
+                                    <?php $turnoSugerido = (int)(new DateTimeImmutable('now', new DateTimeZone('America/Mexico_City')))->format('G') >= 15 ? 'vespertino' : 'matutino'; ?>
                                     <select class="campo" id="turnoCorte" name="turno" required>
-                                        <option value="matutino">Matutino</option>
-                                        <option value="vespertino">Vespertino</option>
+                                        <option value="matutino" <?= $turnoSugerido === 'matutino' ? 'selected' : '' ?>>Matutino</option>
+                                        <option value="vespertino" <?= $turnoSugerido === 'vespertino' ? 'selected' : '' ?>>Vespertino</option>
                                         <option value="ambos">Ambos</option>
                                     </select>
                                 </div>
@@ -138,7 +139,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                     <label class="label-campo" for="fondoInicial">Fondo inicial</label>
                                     <div class="corte-input-monto">
                                         <span aria-hidden="true">$</span>
-                                        <input class="campo" id="fondoInicial" name="fondo_inicial" type="number" min="0" step="0.01" value="<?= number_format(CorteCaja::FONDO_INICIAL, 2, '.', '') ?>" required>
+                                        <input class="campo" id="fondoInicial" name="fondo_inicial" type="number" min="0" step="0.01" value="<?= number_format(CorteCaja::fondoSugerido($db, (int)$idEmpleado), 2, '.', '') ?>" required>
                                     </div>
                                 </div>
                                 <button class="btn btn-chico" type="submit">Abrir caja</button>
@@ -158,6 +159,9 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         </div>
                         <div class="corte-apertura-estado">
                             <span class="corte-estado abierto">Abierto</span>
+                            <?php if (substr((string)$corteAbierto['apertura'], 0, 10) < date('Y-m-d')): ?>
+                                <span class="corte-estado" role="alert">Esta caja es de otro día: haz el arqueo y ciérrala</span>
+                            <?php endif; ?>
                             <span class="corte-apertura-detalle"><strong><?= htmlspecialchars($corteAbierto['cajero_apertura']) ?></strong><small><?= htmlspecialchars(date('d/m/Y H:i', strtotime($corteAbierto['apertura']))) ?></small></span>
                             <?php if (!$arqueoPendiente): ?>
                                 <button class="btn btn-chico" id="abrirSalida" type="button">+ Movimiento</button>
@@ -412,17 +416,17 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                 </div>
                             </div>
                             <div class="corte-grafica-barras corte-grafica-barras--vertical" data-grafica-panel="barras" role="img" aria-label="Pagos por efectivo, tarjeta y transferencia">
-                                <div class="corte-barras-eje-y">
+                                <div class="corte-barras-eje-y" style="margin-top: 22px; height: 180px;">
                                     <?php foreach ($escalaPagoMensual['pasos'] as $valorEje): ?>
                                         <span><?= '$' . number_format($valorEje, 0) ?></span>
                                     <?php endforeach; ?>
                                 </div>
-                                <div class="corte-barras-plancha">
+                                <div class="corte-barras-plancha" style="background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), #e8dfd3 calc(25% - 1px), #e8dfd3 25%) 0 28px / 100% 168px no-repeat, linear-gradient(#cbbba6, #cbbba6) 0 195px / 100% 1px no-repeat; border-bottom: 0;">
                                     <?php foreach ($pagosMensualesGrafica as [$etiquetaPago, $importePago, $colorPago]): ?>
                                         <div class="corte-barra-grupo">
                                             <div class="corte-barra-valor"><?= $moneda($importePago) ?></div>
                                             <div class="corte-barra-altura">
-                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoMensual['limite']) ?>%; background: <?= $colorPago ?>;"></i>
+                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoMensual['limite']) ?>%; background: <?= $colorPago ?>;<?= (float)$importePago <= 0 ? ' display: none;' : '' ?>"></i>
                                             </div>
                                             <strong><?= htmlspecialchars($etiquetaPago) ?></strong>
                                         </div>
@@ -545,17 +549,17 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                 </div>
                             </div>
                             <div class="corte-grafica-barras corte-grafica-barras--vertical" data-grafica-panel="barras" role="img" aria-label="Pagos por efectivo, tarjeta y transferencia">
-                                <div class="corte-barras-eje-y">
+                                <div class="corte-barras-eje-y" style="margin-top: 22px; height: 180px;">
                                     <?php foreach ($escalaPagoEstadisticas['pasos'] as $valorEje): ?>
                                         <span><?= '$' . number_format($valorEje, 0) ?></span>
                                     <?php endforeach; ?>
                                 </div>
-                                <div class="corte-barras-plancha">
+                                <div class="corte-barras-plancha" style="background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), #e8dfd3 calc(25% - 1px), #e8dfd3 25%) 0 28px / 100% 168px no-repeat, linear-gradient(#cbbba6, #cbbba6) 0 195px / 100% 1px no-repeat; border-bottom: 0;">
                                     <?php foreach ($pagosEstadisticasGrafica as [$etiquetaPago, $importePago, $colorPago]): ?>
                                         <div class="corte-barra-grupo">
                                             <div class="corte-barra-valor"><?= $moneda($importePago) ?></div>
                                             <div class="corte-barra-altura">
-                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoEstadisticas['limite']) ?>%; background: <?= $colorPago ?>;"></i>
+                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoEstadisticas['limite']) ?>%; background: <?= $colorPago ?>;<?= (float)$importePago <= 0 ? ' display: none;' : '' ?>"></i>
                                             </div>
                                             <strong><?= htmlspecialchars($etiquetaPago) ?></strong>
                                         </div>

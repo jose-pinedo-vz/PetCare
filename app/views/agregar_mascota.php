@@ -215,7 +215,7 @@ foreach ($especies as $registroEspecie) {
 
               <div>
                 <label class="label-campo" for="peso" >Peso (kg) *:</label>
-                <input type="number" step="0.01" class="campo" id="peso" name="peso" value="<?= htmlspecialchars($old['peso'] ?? '') ?>">
+                <input type="number" step="0.01" min="0.01" max="100" class="campo" id="peso" name="peso" value="<?= htmlspecialchars($old['peso'] ?? '') ?>">
               </div>
 
               <div>

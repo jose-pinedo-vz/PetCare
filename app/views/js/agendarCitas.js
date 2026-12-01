@@ -255,13 +255,20 @@ document.addEventListener("DOMContentLoaded", async function()
 
                 datos = await respuesta.json();
 
+                // servicio que ya viene elegido desde Servicios
+                const elegido = servicio.value;
+
                 for (const item of datos)
                 {
+                    if (elegido !== '' && String(item.id_servicio) === elegido) continue;
                     const option = document.createElement("option");
                     option.value = item.id_servicio;
                     option.textContent = item.nombre;
                     servicio.appendChild(option);
                 }
+
+                // carga duracion y responsables del servicio elegido
+                if (elegido !== '') servicio.dispatchEvent(new Event('change'));
             }
             catch (error)
             {

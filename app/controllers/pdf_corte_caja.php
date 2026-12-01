@@ -84,9 +84,13 @@ $renderGraficaBarras = static function (array $items, string $descripcion, bool 
     }
 
     $maximo = 0.0;
+    $hayNegativos = false;
     foreach ($items as $item) {
         $maximo = max($maximo, abs((float) $item[1]));
+        $hayNegativos = $hayNegativos || (float) $item[1] < 0;
     }
+    // Sin montos negativos las barras empiezan desde la izquierda
+    $centrarCero = $centrarCero && $hayNegativos;
     if ($maximo <= 0) {
         $maximo = 1.0;
     }

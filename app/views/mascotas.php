@@ -36,6 +36,12 @@ $usuario=$_SESSION['usuario'];
 
       <div class="tarjeta">
 
+        <?php // Aviso despues de guardar, editar o eliminar ?>
+        <?php if (!empty($_SESSION['exito_mascota'])): ?>
+          <div class="alerta-exito" role="status"><?= htmlspecialchars($_SESSION['exito_mascota']) ?></div>
+          <?php unset($_SESSION['exito_mascota']); ?>
+        <?php endif; ?>
+
         <div class="barra-acciones-busqueda">
           <form class="busqueda-barra" method="get" action="mascotas.php" role="search">
             <label class="visualmente-oculto" for="buscarMascota">Buscar mascota</label>
@@ -175,6 +181,23 @@ $usuario=$_SESSION['usuario'];
       });
       document.getElementById('modalDetalle').showModal();
     });
+
+    // Aviso cuando la busqueda no encuentra nada
+    (() => {
+      const buscador = document.getElementById('buscarMascota');
+      const cuerpo = document.querySelector('.tabla-envoltura tbody');
+      if (!buscador || !cuerpo) return;
+      const sinResultados = document.createElement('tr');
+      sinResultados.innerHTML = '<td colspan="7">No se encontraron mascotas con esa búsqueda.</td>';
+      sinResultados.style.display = 'none';
+      cuerpo.appendChild(sinResultados);
+      const revisar = () => {
+        const visibles = [...cuerpo.querySelectorAll('tr[data-registro]')].filter((f) => f.style.display !== 'none');
+        sinResultados.style.display = (buscador.value.trim() !== '' && visibles.length === 0) ? '' : 'none';
+      };
+      buscador.addEventListener('input', () => setTimeout(revisar, 0));
+      revisar();
+    })();
   </script>
 
 </body>

@@ -34,5 +34,6 @@ if (!Mascota::eliminar($id)) {
     errorSession('No se pudo eliminar la mascota. Intenta de nuevo.', $id);
 }
 
+$_SESSION['exito_mascota'] = 'Mascota eliminada.';
 header('Location: ../views/mascotas.php');
 exit; 
