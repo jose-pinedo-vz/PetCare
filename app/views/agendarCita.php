@@ -64,6 +64,11 @@ $usuario=$_SESSION['usuario'];
       </div>
     <?php endif; ?>
 
+    <!-- // mensaje de exito -->
+    <?php if (($_GET['exito'] ?? '') === '1'): ?>
+      <div class="alerta-exito">La cita se agendó correctamente.</div>
+    <?php endif; ?>
+
 
     <!-- <form id="formCita" action="../controllers/citas.php" method="POST"> -->
     <!-- <form action="../controllers/citas.php?accion=agendar_cita" method="POST"> -->
@@ -131,7 +136,7 @@ $usuario=$_SESSION['usuario'];
 
           <div>
             <label class="label-campo" for="fecha">Fecha *:</label>
-            <input type="date" class="campo" id="fecha" name="fecha" data-fecha="fecha" required
+            <input type="date" class="campo" id="fecha" name="fecha" data-fecha="fecha" required min="<?= date('Y-m-d', strtotime('+1 day')) ?>"
               min="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d', strtotime('+1 year')); ?>"
               value="<?php echo htmlspecialchars((string)($_SESSION['oldFecha'] ?? '')); unset($_SESSION['oldFecha']); ?>">
           </div>
