@@ -5,7 +5,8 @@ if (empty($_SESSION['id_cliente'])) {
     exit;
 }
 $errores = $_SESSION['errores'] ?? [];
-unset($_SESSION['errores']);
+$exito = $_SESSION['mascota_exito'] ?? '';
+unset($_SESSION['errores'], $_SESSION['mascota_exito']);
 
 $paginaActiva = 'mascotas';
 
@@ -30,7 +31,10 @@ $mascotas = Mascota::obtenerPorCliente((int) $_SESSION['id_cliente']);
 
         <div>
             <h1 class="titulo-pagina">Mis mascotas</h1>
-            <p class="subtitulo-pagina">Aquí están las mascotas que has registrado.</p>
+            <p class="subtitulo-pagina"><?= $mascotas ? 'Aquí están las mascotas que has registrado.' : 'Aún no has registrado ninguna mascota.' ?></p>
+            <?php if ($exito !== ''): ?>
+                <div class="aviso aviso--exito"><p><?= htmlspecialchars($exito) ?></p></div>
+            <?php endif; ?>
             <?php if ($errores): ?>
                 <div class="aviso aviso--error">
                     <?php foreach ($errores as $error): ?>
@@ -63,7 +67,7 @@ $mascotas = Mascota::obtenerPorCliente((int) $_SESSION['id_cliente']);
 
             <a class="tarjeta-agregar" href="registrar_mascota.php">
                 <span class="tarjeta-agregar__icono">+</span>
-                <h3 class="tarjeta-agregar__titulo">Registrar otra mascota</h3>
+                <h3 class="tarjeta-agregar__titulo"><?= $mascotas ? 'Registrar otra mascota' : 'Registrar mi mascota' ?></h3>
                 <p class="tarjeta-agregar__texto">Solo necesitamos sus datos básicos.</p>
             </a>
 

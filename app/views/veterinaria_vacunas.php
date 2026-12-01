@@ -1,14 +1,13 @@
 <?php
 require_once __DIR__ . '/../controllers/veterinaria_vacunas.php';
+require_once __DIR__ . '/../controllers/fecha.php';
 
 $lista_vacunas=listado_Vacunas()['listaVacunas'];
-
-/* $vacunas = $vacunas ?? []; */
 $vacunas = listado_HistorialVacunas();
-$lista_vacunas = $lista_vacunas ?? [];
 $especies = listado_Especies();
+$desparasitaciones = listado_HistorialDesparasitaciones();
 
-$desparasitaciones = $desparasitaciones ?? [];
+/* $desparasitaciones = historialDesparasitaciones(); */
 $catalogoVacunas = $catalogoVacunas ?? [];
 
 
@@ -48,76 +47,84 @@ if ($modalError === 'eliminar') {
   <link rel="stylesheet" href="css/estilos_base_v2.css">
 
   <style>
-    #modalAgregar input.campo,
-    #modalEditar input.campo {
-      margin-bottom: 14px;
-    }
+        #modalAgregar input.campo,
+        #modalEditar input.campo {
+            margin-bottom: 14px;
+        }
 
-    .columna-lateral .tarjeta > .btn {
-      margin-top: 12px;
-      align-self: flex-start;
-      flex-shrink: 0;
-    }
-    /* Espacio entre las dos tarjetas de historial */
-  .columna-principal {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
+        .columna-lateral .tarjeta > .btn {
+            margin-top: 12px;
+            align-self: flex-start;
+            flex-shrink: 0;
+        }
 
-  /* Cada tabla tiene su propio scroll y el encabezado se queda fijo */
-  .tarjeta .tabla-envoltura {
-    overflow-y: auto;
-  }
+        .columna-principal {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
 
-  .tarjeta .tabla-envoltura thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
+        .tarjeta .tabla-envoltura {
+            overflow-y: auto;
+        }
 
-  /* Escritorio: la pantalla ocupa exactamente el alto de la ventana */
-  @media (min-width: 769px) {
-    main {
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      box-sizing: border-box;
-      overflow-y: auto;
-    }
+        .tarjeta .tabla-envoltura thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
 
-    main .panel-inicio {
-      flex: 1;
-      min-height: 0;
-      align-items: stretch;
-    }
+        @media (min-width: 769px) {
+            main {
+                display: flex;
+                flex-direction: column;
+                height: 100vh;
+                box-sizing: border-box;
+                overflow-y: auto;
+            }
 
-    .columna-lateral,
-    .columna-principal {
-      min-height: 0;
-    }
+            main .panel-inicio {
+                flex: 1;
+                min-height: 0;
+                align-items: stretch;
+            }
 
-    /* Todas las tarjetas se reparten el alto disponible */
-    .columna-lateral .tarjeta,
-    .columna-principal .tarjeta {
-      flex: 1 1 0;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-    }
+            .columna-lateral,
+            .columna-principal {
+                min-height: 0;
+            }
 
-    .tarjeta .tabla-envoltura {
-      flex: 1;
-      min-height: 0;
-    }
-  }
+            .columna-lateral .tarjeta,
+            .columna-principal .tarjeta {
+                flex: 0 1 auto;
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+            }
 
-  /* Celular: sin alto fijo, pero con tope para que las tablas no se alarguen */
-  @media (max-width: 768px) {
-    .tarjeta .tabla-envoltura {
-      max-height: 360px;
-    }
-  }
+            .columna-lateral .tarjeta {
+                max-height: 100%;
+            }
+            .columna-principal .tarjeta {
+                max-height: calc(50% - 8px);
+                /* flex: 1 1 0; */
+                /* min-height: 0; */
+                /* display: flex; */
+                /* flex-direction: column; */
+            }
+
+            .tarjeta .tabla-envoltura {
+                /* flex: 1; */
+                flex: 0 1 auto;
+                min-height: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .tarjeta .tabla-envoltura {
+                max-height: 360px;
+            }
+        }
   </style>
 </head>
 
@@ -177,14 +184,22 @@ if ($modalError === 'eliminar') {
                     </tr>
                   </thead>
                   <tbody id="tablaMascotas">
-                    <?php foreach ($vacunas as $v): ?>
-                      <tr>
-                        <td><?= htmlspecialchars($v['mascota']) ?></td>
-                        <td><?= !empty($v['fecha_aplicacion']) ? htmlspecialchars((string)$v['fecha_aplicacion']) : 'Sin fecha' ?></td>
-                        <td><?= htmlspecialchars($v['tipo_vacunas']) ?></td>
-                        <td><?= !empty($v['fecha_proxima']) ? htmlspecialchars((string)$v['fecha_proxima']) : 'Sin fecha' ?></td>
-                      </tr>
-                    <?php endforeach; ?>
+                    <?php if (count($vacunas) > 0) : ?>
+                        <?php foreach ($vacunas as $v): ?>
+                            <tr>
+                                <td><?= htmlspecialchars($v['mascota']) ?></td>
+                                <td><?= !empty($v['fecha_aplicacion']) ? formatearFechaEsp(htmlspecialchars((string)$v['fecha_aplicacion'])) : 'Sin fecha' ?></td>
+                                <td><?= htmlspecialchars($v['tipo_vacunas']) ?></td>
+                                <td><?= !empty($v['fecha_proxima']) ? formatearFechaEsp(htmlspecialchars((string)$v['fecha_proxima'])) : 'Sin fecha' ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <tr>
+                            <td colspan="7" style="text-align: center;">
+                                No hay vacunas registradas
+                            </td>
+                        </tr>
+                    <?php endif; ?>
                   </tbody>
                 </table>
               </div>
@@ -201,18 +216,28 @@ if ($modalError === 'eliminar') {
                         <th>Tipo</th>
                         <th>Producto</th>
                         <th>Dosis</th>
+                        <th>Proxima aplicacion</th>
                       </tr>
                     </thead>
                     <tbody id="tablaDespara">
-                      <?php foreach ($desparasitaciones as $d): ?>
+                      <?php if (count($desparasitaciones) > 0): ?>
+                        <?php foreach ($desparasitaciones as $d): ?>
+                            <tr>
+                              <td><?= htmlspecialchars($d['mascota']) ?></td>                        
+                              <td><?= date('d/m/Y', strtotime($d['fecha'])) ?></td>                        
+                              <td><?= htmlspecialchars($d['tipo']) ?></td>                        
+                              <td><?= htmlspecialchars($d['producto_utilizado']) ?></td>                        
+                              <td><?= htmlspecialchars((string)$d['dosis']) ?></td>                        
+                              <td><?= date('d/m/Y', strtotime($d['proxima_aplicacion'])) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                      <?php else: ?>
                         <tr>
-                          <td><?= htmlspecialchars($d['fecha']) ?></td> <!--La fecha de aqui saldra de la tabla citas-->
-                          <td><?= htmlspecialchars($d['tipo']) ?></td>
-                          <td><?= htmlspecialchars($d['producto_utilizado']) ?></td>
-                          <td><?= htmlspecialchars($d['dosis']) ?></td>
-                          <td> <a class="btn" href="datosMascota.php?id_mascota=<?= urlencode((string)$m['id_mascota']) ?>"> Ver datos</a></td>
+                          <td colspan="7" style="text-align: center;">
+                            No hay desparasitaciones registradas
+                          </td>
                         </tr>
-                      <?php endforeach; ?>
+                      <?php endif; ?>
                     </tbody>
                   </table>
                 </div>

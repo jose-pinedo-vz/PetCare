@@ -1,5 +1,5 @@
 <?php
-// Validaciones de nombre, especie, raza y color para registrar y editar mascota (lado cliente).
+// Validaciones de nombre, especie, raza, color y fecha de nacimiento para registrar y editar mascota (lado cliente).
 // Las usan cliente_guardar_mascota.php y cliente_editar_mascota.php
 require_once __DIR__ . '/../models/Mascota.php';
 
@@ -19,6 +19,8 @@ function validarCamposMascotaCliente(array &$errores, string $nombre, string $es
     // Especie y raza: deben existir en la BD y la raza debe ser de esa especie
     if ($especie === '') {
         $errores[] = 'La especie es obligatoria.';
+    } elseif (!Mascota::especieExiste($especie)) {
+        $errores[] = 'La especie no es válida.';
     } elseif ($raza === '') {
         $errores[] = 'La raza es obligatoria.';
     } elseif (!Mascota::especieRazaExiste($especie, $raza)) {
@@ -44,6 +46,34 @@ function validarCamposMascotaCliente(array &$errores, string $nombre, string $es
         $errores[] = 'El color elegido no es válido.';
     }
     return $color;
+}
+
+// Fecha de nacimiento: obligatoria, no futura y sin pasar la edad máxima de la especie
+function validarFechaNacimientoMascotaCliente(array &$errores, string $fechaNacimiento, string $especie): void
+{
+    $fecha = DateTime::createFromFormat('!Y-m-d', $fechaNacimiento);
+    if ($fechaNacimiento === '') {
+        $errores[] = 'La fecha de nacimiento es obligatoria.';
+    } elseif (!$fecha || $fecha->format('Y-m-d') !== $fechaNacimiento) {
+        $errores[] = 'La fecha de nacimiento no es válida.';
+    } elseif ($fecha > new DateTime('today')) {
+        $errores[] = 'La fecha de nacimiento no puede ser posterior a hoy.';
+    } elseif (Mascota::especieExiste($especie) && $fechaNacimiento < Mascota::fechaNacimientoMinima($especie)) {
+        $errores[] = 'La edad máxima para ' . $especie . ' es de ' . Mascota::edadMaxima($especie) . ' años.';
+    }
+}
+
+// Temperamento: opcional; solo letras, espacios y comas (y que no sean puras comas)
+function validarTemperamentoMascotaCliente(array &$errores, string $temperamento): void
+{
+    if ($temperamento === '') {
+        return;
+    }
+    if (!preg_match('/^[\p{L}\s,]+$/u', $temperamento) || !preg_match('/\p{L}/u', $temperamento)) {
+        $errores[] = 'El temperamento solo puede tener letras, espacios y comas.';
+    } elseif (mb_strlen($temperamento) > 100) {
+        $errores[] = 'El temperamento no puede tener más de 100 caracteres.';
+    }
 }
 
 // Campos de salud y manejo (los mismos del formulario del empleado).

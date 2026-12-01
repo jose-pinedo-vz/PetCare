@@ -69,36 +69,45 @@
             <div><span>Nómina</span><strong><?= $moneda($nominasDetalle) ?></strong></div>
             <div><span>Retiro manual a resguardo</span><strong><?= $moneda($resguardosManualesDetalle) ?></strong></div>
         <?php else: ?>
-            <div><span>Arqueo</span><strong>Pendiente de declaración</strong></div>
+            <?php // Si el arqueo ya se declaro en esta sesion, falta solo confirmar el cierre ?>
+            <div><span>Arqueo</span><strong><?= CorteCaja::arqueoPendiente((int)$detalleCorte['id']) ? 'Declarado, falta confirmar el cierre' : 'Pendiente de declaración' ?></strong></div>
         <?php endif; ?>
     </div>
     <?php if ($detalleCorte['estado'] === 'cerrado'): ?>
         <p class="corte-dialog-nota">El resguardo separa únicamente el excedente tras el arqueo y reduce el efectivo físico que queda en caja; no es un gasto ni una pérdida del negocio, y el fondo inicial no cuenta como ganancia del corte.</p>
     <?php endif; ?>
-    <?php if ($detalleCorte['observaciones']): ?>
+    <?php if (($detalleCorte['tipo'] === 'mensual' || $detalleCorte['estado'] === 'cerrado') && $detalleCorte['observaciones']): ?>
         <p class="corte-dialog-nota"><strong>Observaciones:</strong> <?= nl2br(htmlspecialchars($detalleCorte['observaciones'])) ?></p>
     <?php endif; ?>
-    <h3>Movimientos registrados</h3>
-    <div class="corte-tabla-envoltura">
-        <table class="corte-tabla">
-            <thead><tr><th>Tipo</th><th>Concepto</th><th>Fecha</th><th>Responsable</th><th class="corte-monto">Importe</th></tr></thead>
-            <tbody>
-                <?php foreach ($movimientosDetalle as $movimiento): ?>
-                    <?php $esIngreso = $movimiento['tipo'] === 'ingreso manual'; ?>
-                    <tr>
-                        <td><?= htmlspecialchars($movimientosTipos[$movimiento['tipo']] ?? $movimiento['tipo']) ?></td>
-                        <td><?= htmlspecialchars((string)$movimiento['concepto']) ?></td>
-                        <td><?= htmlspecialchars(date('d/m/Y H:i', strtotime($movimiento['fecha']))) ?></td>
-                        <td><?= htmlspecialchars($movimiento['responsable']) ?></td>
-                        <td class="corte-monto"><?= $esIngreso ? '' : '−' ?><?= $moneda($movimiento['importe']) ?></td>
-                    </tr>
-                <?php endforeach; ?>
-                <?php if (!$movimientosDetalle): ?><tr><td colspan="5">Sin movimientos manuales.</td></tr><?php endif; ?>
-            </tbody>
-        </table>
-    </div>
+    <?php if ($detalleCorte['tipo'] === 'mensual' || $detalleCorte['estado'] === 'cerrado'): ?>
+        <h3>Movimientos registrados</h3>
+        <div class="corte-tabla-envoltura">
+            <table class="corte-tabla">
+                <thead><tr><th>Tipo</th><th>Concepto</th><th>Fecha</th><th>Responsable</th><th class="corte-monto">Importe</th></tr></thead>
+                <tbody>
+                    <?php foreach ($movimientosDetalle as $movimiento): ?>
+                        <?php $esIngreso = $movimiento['tipo'] === 'ingreso manual'; ?>
+                        <tr>
+                            <td><?= htmlspecialchars($movimientosTipos[$movimiento['tipo']] ?? $movimiento['tipo']) ?></td>
+                            <td><?= htmlspecialchars((string)$movimiento['concepto']) ?></td>
+                            <td><?= htmlspecialchars(date('d/m/Y H:i', strtotime($movimiento['fecha']))) ?></td>
+                            <td><?= htmlspecialchars($movimiento['responsable']) ?></td>
+                            <td class="corte-monto"><?= $esIngreso ? '' : '−' ?><?= $moneda($movimiento['importe']) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php if (!$movimientosDetalle): ?><tr><td colspan="5">Sin movimientos manuales.</td></tr><?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php else: ?>
+        <p class="corte-dialog-nota">El detalle de movimientos estará disponible después de cerrar el corte.</p>
+    <?php endif; ?>
     <div class="corte-dialog-acciones">
-        <a class="btn-secundario" href="corte_caja.php?panel=historial&periodo=<?= rawurlencode($periodo) ?>">Cerrar</a>
-        <button class="btn" type="button" data-imprimir>Imprimir</button>
+        <a class="btn-secundario" href="corte_caja.php?<?= htmlspecialchars(http_build_query(array_merge(array_intersect_key($_GET, array_flip(['estado', 'empleado', 'empleado_mensual'])), ['panel' => $_GET['panel'] ?? 'historial', 'periodo' => $periodo]))) ?>">Cerrar</a>
+        <?php if ($detalleCorte['tipo'] === 'diario' && $detalleCorte['estado'] === 'cerrado'): ?>
+            <a class="btn" href="../controllers/pdf_corte_caja.php?id=<?= (int)$detalleCorte['id'] ?>" target="_blank" rel="noopener">Ver / imprimir PDF</a>
+        <?php elseif ($detalleCorte['tipo'] === 'mensual'): ?>
+            <button class="btn" type="button" data-imprimir>Imprimir</button>
+        <?php endif; ?>
     </div>
 </dialog>

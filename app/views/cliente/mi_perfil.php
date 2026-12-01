@@ -29,7 +29,7 @@ unset($_SESSION['perfil_errores'], $_SESSION['perfil_exito'], $_SESSION['perfil_
 
 $editando = isset($_GET['editar']);
 
-// Contador para la portada
+
 $totalMascotas = count(Mascota::obtenerPorCliente($idCliente));
 
 // Valor de un campo del formulario: lo escrito (si hubo error) o lo de la base de datos
@@ -171,7 +171,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="usuario">Usuario <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="usuario" name="usuario" maxlength="30" pattern="[^ ]+" title="Sin espacios" placeholder="Ej. maria.lopez" value="<?= valorPerfil($old, $cliente, 'usuario') ?>" required>
+                            <input class="campo__entrada" type="text" id="usuario" name="usuario" maxlength="30" pattern="[a-zA-Z0-9_]+" title="Solo letras sin acentos, números y guion bajo (_)" placeholder="Ej. maria_lopez" value="<?= valorPerfil($old, $cliente, 'usuario') ?>" required>
                         </div>
 
                         <div class="campo">
@@ -220,17 +220,17 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
                     <div class="formulario-rejilla">
                         <div class="campo campo--ancho-completo">
                             <label class="campo__etiqueta" for="calle">Calle</label>
-                            <input class="campo__entrada" type="text" id="calle" name="calle" maxlength="100" placeholder="Ej. Av. Juárez" value="<?= valorPerfil($old, $cliente, 'calle') ?>">
+                            <input class="campo__entrada" type="text" id="calle" name="calle" maxlength="100" pattern="[\p{L}0-9 .,#°º'&quot;´\-\/\(\)\[\]]+" title="Letras, números y signos como . , # - / ( )" placeholder="Ej. Av. Juárez" value="<?= valorPerfil($old, $cliente, 'calle') ?>">
                         </div>
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="numero_exterior">Número exterior</label>
-                            <input class="campo__entrada" type="text" id="numero_exterior" name="numero_exterior" maxlength="15" pattern="[A-Za-z0-9.\-\/ ]+" title="Números, letras, guiones y diagonal" placeholder="Ej. 123" value="<?= valorPerfil($old, $cliente, 'numero_exterior') ?>">
+                            <input class="campo__entrada" type="text" id="numero_exterior" name="numero_exterior" maxlength="15" pattern="[A-Za-z0-9.\-\/ ]*[0-9][A-Za-z0-9.\-\/ ]*|[Ss][\/.]?[Nn][.]?" title="Debe llevar números (ej. 123 o 12-A) o S/N si no tiene" placeholder="Ej. 123" value="<?= valorPerfil($old, $cliente, 'numero_exterior') ?>">
                         </div>
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="numero_interior">Número interior</label>
-                            <input class="campo__entrada" type="text" id="numero_interior" name="numero_interior" maxlength="15" pattern="[A-Za-z0-9.\-\/ ]+" title="Números, letras, guiones y diagonal" placeholder="Ej. 4-B" value="<?= valorPerfil($old, $cliente, 'numero_interior') ?>">
+                            <input class="campo__entrada" type="text" id="numero_interior" name="numero_interior" maxlength="15" pattern="[A-Za-z0-9.\-\/ ]*[A-Za-z0-9][A-Za-z0-9.\-\/ ]*" title="Debe llevar números o letras (ej. 4 o 4-B)" placeholder="Ej. 4-B" value="<?= valorPerfil($old, $cliente, 'numero_interior') ?>">
                         </div>
 
                         <div class="campo">
@@ -241,7 +241,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="colonia">Colonia</label>
-                            <input class="campo__entrada" type="text" id="colonia" name="colonia" maxlength="60" list="lista_colonias" placeholder="Ej. San Francisco" value="<?= valorPerfil($old, $cliente, 'colonia') ?>">
+                            <input class="campo__entrada" type="text" id="colonia" name="colonia" maxlength="60" pattern="[\p{L}0-9 .,#°º'&quot;´\-\/\(\)\[\]]+" title="Letras, números y signos como . , # - / ( )" list="lista_colonias" placeholder="Ej. San Francisco" value="<?= valorPerfil($old, $cliente, 'colonia') ?>">
                             <datalist id="lista_colonias"></datalist>
                         </div>
 
@@ -252,7 +252,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="estado">Estado</label>
-                            <input class="campo__entrada" type="text" id="estado" name="estado" maxlength="60" placeholder="Ej. Zacatecas" value="<?= valorPerfil($old, $cliente, 'estado') ?>">
+                            <input class="campo__entrada" type="text" id="estado" name="estado" maxlength="60" pattern="[\p{L} ]+" title="Solo letras y espacios" placeholder="Ej. Zacatecas" value="<?= valorPerfil($old, $cliente, 'estado') ?>">
                         </div>
                     </div>
 
@@ -294,7 +294,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
                         const lugares = await respuesta.json();
 
                         if (lugares.length === 0) {
-                            cpMensaje.textContent = 'No encontramos ese código postal. Escribe los datos a mano.';
+                            cpMensaje.textContent = 'Ese código postal no existe. Revísalo.';
                             return;
                         }
 

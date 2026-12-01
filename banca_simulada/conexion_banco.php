@@ -1,15 +1,21 @@
 <?php
-$host = 'localhost';
-$db   = 'petcare';
-$user = 'root';
-$pass = '';
+require_once __DIR__ . '/../app/models/conexion_db.php';
 
 try {
-    $pdoBanco = new PDO("mysql:host=$host;dbname=$db;charset=utf8mb4", $user, $pass, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
-    ]);
-} catch (PDOException $e) {
-    die(json_encode(['status' => 'error', 'codigo' => '96', 'mensaje' => 'Error de conexión con el Banco Emisor']));
+    $pdoBanco = ConexionDB::obtenerConexion();
+
+    $pdoBanco->setAttribute(
+        PDO::ATTR_DEFAULT_FETCH_MODE,
+        PDO::FETCH_ASSOC
+    );
+
+} catch (Exception $e) {
+
+    error_log("Error banco: " . $e->getMessage());
+
+    die(json_encode([
+        'status' => 'error',
+        'codigo' => '96',
+        'mensaje' => 'Error de conexión con el Banco Emisor'
+    ]));
 }
-?>

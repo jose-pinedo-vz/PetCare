@@ -37,13 +37,46 @@ document.addEventListener('DOMContentLoaded', () => {
     const estadoVacunas = document.getElementById('estado_validacion_vacunas');
     let solicitudVacunas = 0;
 
+    function configurarHorarioPersonalizado(idSelector, idContenedor, idCampo) {
+        const selector = document.getElementById(idSelector);
+        const contenedor = document.getElementById(idContenedor);
+        const campo = document.getElementById(idCampo);
+        if (!selector || !contenedor || !campo) {
+            return;
+        }
+
+        function actualizarVisibilidad() {
+            const esOtro = selector.value === 'Otro';
+            contenedor.hidden = !esOtro;
+            campo.required = esOtro;
+            campo.disabled = !esOtro;
+            if (!esOtro) {
+                campo.value = '';
+            }
+        }
+
+        selector.addEventListener('change', actualizarVisibilidad);
+        actualizarVisibilidad();
+    }
+
+    configurarHorarioPersonalizado(
+        'horario_alimentacion',
+        'contenedor-horario-alimentacion-otro',
+        'horario_alimentacion_otro'
+    );
+    configurarHorarioPersonalizado(
+        'horario_medicamentos',
+        'contenedor-horario-medicamentos-otro',
+        'horario_medicamentos_otro'
+    );
+
     // Convierte una fecha de calendario a UTC para no afectar el cálculo por cambios de horario.
     function obtenerFechaUTC(valorFecha) {
         if (!valorFecha) {
             return null;
         }
 
-        const [anio, mes, dia] = valorFecha.split('-').map(Number);
+        const [anio, mes, dia] = valorFecha.slice(0, 10).split('-').map(Number);
         const fecha = new Date(Date.UTC(anio, mes - 1, dia));
 
         if (
@@ -191,7 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const idMascota = idMascotaOculto ? idMascotaOculto.value : '';
         const hoy = new Date();
         const salida = fechaSalida && fechaSalida.value
-            ? fechaSalida.value
+            ? fechaSalida.value.slice(0, 10)
             : `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
 
         if (!idMascota) {

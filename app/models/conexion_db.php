@@ -79,6 +79,14 @@ class ConexionDB
             throw new Exception("Error de conexión a la Base de Datos: " . $e->getMessage());
         }
     }
+
+
+
+
+
+
+
+    
     public static function buscarUsuarioPorNombre(PDO $conexion, string $usuario)
     {
         $sql = "SELECT u.id_usuario, u.contrasena, u.rol, u.estado, u.empleado_asociado AS id_empleado,e.nombre AS nombre_empleado, e.apellido AS apellido_empleado, e.horario AS horario_empleado, e.puesto AS puesto_empleado

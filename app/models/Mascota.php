@@ -135,11 +135,19 @@ function eliminar(int $id): bool {
 function obtenerDatosMascotas(): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
-        $sql = "SELECT id_mascota, nombre, especie, raza, sexo, edad, color, peso, tamanio, fotografia,
-                       id_cliente, id_veterinario, observaciones, esta_activo
-                FROM mascotas
-                WHERE esta_activo = 1
-                ORDER BY id_mascota DESC";
+        // Incluye los datos clinicos que muestra el detalle (vacunas de la tabla vacunas)
+        $sql = "SELECT m.id_mascota, m.nombre, m.especie, m.raza, m.sexo, m.edad, m.color, m.peso, m.tamanio, m.fotografia,
+                       m.id_cliente, m.id_veterinario, m.observaciones, m.esta_activo,
+                       m.alergias, m.enfermedades, m.ultima_desparasitacion,
+                       COALESCE(
+                           (SELECT GROUP_CONCAT(DISTINCT lv.nombre ORDER BY lv.nombre SEPARATOR ', ')
+                            FROM vacunas v JOIN lista_vacunas lv ON lv.id = v.vacuna_puesta
+                            WHERE v.id_mascota = m.id_mascota),
+                           NULLIF(m.vacunas, '')
+                       ) AS vacunas
+                FROM mascotas m
+                WHERE m.esta_activo = 1
+                ORDER BY m.id_mascota DESC";
 
         $resultado = $conexion->query($sql);
         if (!$resultado) {
@@ -383,6 +391,34 @@ class Mascota {
             'Blanco y negro', 'Café y blanco', 'Café y amarillo', 'Blanco y gris',
             'Verde y amarillo', 'Blanco, amarillo y negro',
         ];
+    }
+
+    // Edad máxima (en años) que se acepta por especie; una especie que no esté aquí usa 40
+    public static function edadMaxima(string $especie): int {
+        $maximos = [
+            'perro' => 30, 'gato' => 30, 'conejo' => 20, 'hamster' => 5,
+            'cobaya' => 15, 'pez' => 50, 'ave' => 80,
+        ];
+        // sin acentos ni mayúsculas: "Hámster" y "hamster" son la misma especie
+        $clave = strtr(mb_strtolower($especie, 'UTF-8'), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u']);
+        return $maximos[$clave] ?? 40;
+    }
+
+    // Fecha de nacimiento más antigua que se acepta para esa especie (Y-m-d)
+    public static function fechaNacimientoMinima(string $especie): string {
+        return date('Y-m-d', strtotime('-' . self::edadMaxima($especie) . ' years'));
+    }
+
+    public static function especieExiste(string $especie): bool {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $stmt = $conexion->prepare("SELECT 1 FROM especies WHERE especie = ? LIMIT 1");
+            $stmt->execute([$especie]);
+            return $stmt->fetchColumn() !== false;
+        } catch (Exception $e) {
+            error_log("Error al validar especie de mascota: " . $e->getMessage());
+            return false;
+        }
     }
 
     public static function especieRazaExiste(string $especie, string $raza): bool {

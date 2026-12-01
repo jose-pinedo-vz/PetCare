@@ -128,9 +128,10 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                 <input type="hidden" name="accion" value="abrir">
                                 <div class="corte-campo">
                                     <label class="label-campo" for="turnoCorte">Turno</label>
+                                    <?php $turnoSugerido = (int)(new DateTimeImmutable('now', new DateTimeZone('America/Mexico_City')))->format('G') >= 15 ? 'vespertino' : 'matutino'; ?>
                                     <select class="campo" id="turnoCorte" name="turno" required>
-                                        <option value="matutino">Matutino</option>
-                                        <option value="vespertino">Vespertino</option>
+                                        <option value="matutino" <?= $turnoSugerido === 'matutino' ? 'selected' : '' ?>>Matutino</option>
+                                        <option value="vespertino" <?= $turnoSugerido === 'vespertino' ? 'selected' : '' ?>>Vespertino</option>
                                         <option value="ambos">Ambos</option>
                                     </select>
                                 </div>
@@ -138,7 +139,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                     <label class="label-campo" for="fondoInicial">Fondo inicial</label>
                                     <div class="corte-input-monto">
                                         <span aria-hidden="true">$</span>
-                                        <input class="campo" id="fondoInicial" name="fondo_inicial" type="number" min="0" step="0.01" value="<?= number_format(CorteCaja::FONDO_INICIAL, 2, '.', '') ?>" required>
+                                        <input class="campo" id="fondoInicial" name="fondo_inicial" type="number" min="0" step="0.01" value="<?= number_format(CorteCaja::fondoSugerido($db, (int)$idEmpleado), 2, '.', '') ?>" required>
                                     </div>
                                 </div>
                                 <button class="btn btn-chico" type="submit">Abrir caja</button>
@@ -154,10 +155,13 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         <div class="corte-apertura-campos">
                             <div class="corte-campo"><span class="label-campo">Folio</span><strong><?= htmlspecialchars($corteAbierto['folio']) ?></strong></div>
                             <div class="corte-campo"><span class="label-campo">Turno</span><strong><?= htmlspecialchars(ucfirst($corteAbierto['turno'])) ?></strong></div>
-                            <div class="corte-campo"><span class="label-campo">Fondo inicial</span><strong><?= $moneda($corteAbierto['fondo_inicial']) ?></strong></div>
+                            <div class="corte-campo"><span class="label-campo">Fondo inicial</span><strong><?= $arqueoPendiente ? $moneda($corteAbierto['fondo_inicial']) : 'Se revela después del arqueo' ?></strong></div>
                         </div>
                         <div class="corte-apertura-estado">
                             <span class="corte-estado abierto">Abierto</span>
+                            <?php if (substr((string)$corteAbierto['apertura'], 0, 10) < date('Y-m-d')): ?>
+                                <span class="corte-estado" role="alert">Esta caja es de otro día: haz el arqueo y ciérrala</span>
+                            <?php endif; ?>
                             <span class="corte-apertura-detalle"><strong><?= htmlspecialchars($corteAbierto['cajero_apertura']) ?></strong><small><?= htmlspecialchars(date('d/m/Y H:i', strtotime($corteAbierto['apertura']))) ?></small></span>
                             <?php if (!$arqueoPendiente): ?>
                                 <button class="btn btn-chico" id="abrirSalida" type="button">+ Movimiento</button>
@@ -168,6 +172,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         </div>
                     </section>
 
+                <?php if ($arqueoPendiente): ?>
                     <p class="corte-dialog-nota" role="note">Este resumen cuenta las ventas cobradas durante este corte. Los cobros en efectivo de citas y hotel entran a la caja como movimientos de efectivo.</p>
 
                     <section class="corte-kpis corte-kpis--periodo" aria-label="Pagos asociados a este corte">
@@ -197,6 +202,30 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                         </tr>
                                     <?php endforeach; ?>
                                     <?php if (!$pagosCorte): ?><tr><td colspan="8">Todavía no hay pagos registrados en este corte.</td></tr><?php endif; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="tarjeta corte-movimientos" aria-labelledby="tituloCobrosEnLinea">
+                        <div class="corte-seccion-titulo"><div><h2 id="tituloCobrosEnLinea">Cobros en línea (portal)</h2><p>Anticipos que los clientes pagaron con tarjeta desde el portal desde que abriste caja. No entran al efectivo de ninguna caja ni al arqueo; es solo informativo.</p></div></div>
+                        <div class="corte-tabla-envoltura">
+                            <table class="corte-tabla">
+                                <thead><tr><th>Fecha</th><th>Cita</th><th>Cliente</th><th>Servicio</th><th>Autorización</th><th class="corte-monto">Importe</th></tr></thead>
+                                <tbody>
+                                    <?php foreach ($cobrosEnLinea as $cobro): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars(date('d/m/Y H:i', strtotime($cobro['fecha']))) ?></td>
+                                            <td>CT-<?= (int)$cobro['id_cita'] ?></td>
+                                            <td><?= htmlspecialchars((string)$cobro['cliente']) ?></td>
+                                            <td><?= htmlspecialchars((string)$cobro['servicio']) ?></td>
+                                            <td><?= htmlspecialchars((string)($cobro['referencia'] ?? '—')) ?></td>
+                                            <td class="corte-monto"><?= $moneda($cobro['monto']) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                    <?php if (!$cobrosEnLinea): ?><tr><td colspan="6">No hay cobros en línea desde que abriste caja.</td></tr><?php else: ?>
+                                        <tr><td colspan="5"><strong>Total cobrado en línea</strong></td><td class="corte-monto"><strong><?= $moneda(array_sum(array_column($cobrosEnLinea, 'monto'))) ?></strong></td></tr>
+                                    <?php endif; ?>
                                 </tbody>
                             </table>
                         </div>
@@ -238,6 +267,13 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                             </table>
                         </div>
                     </section>
+                <?php else: ?>
+                    <p class="corte-dialog-nota" role="note">Arqueo ciego activo: antes de declarar, solo se muestran los pagos con tarjeta y transferencia. El efectivo, el total cobrado y los movimientos se revelarán después de enviar la declaración.</p>
+                    <section class="corte-kpis corte-kpis--periodo" aria-label="Pagos no en efectivo asociados a este corte">
+                        <article class="corte-kpi"><span class="corte-kpi-label">Tarjeta</span><strong><?= $moneda($resumenPagosCorte['tarjeta']) ?></strong></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Transferencia</span><strong><?= $moneda($resumenPagosCorte['transferencia']) ?></strong></article>
+                    </section>
+                <?php endif; ?>
                 <?php endif; ?>
 
                 <?php if ($corteAbierto && $arqueoPendiente && $puedeOperarCaja): ?>
@@ -307,7 +343,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                 <section class="corte-panel" id="panel-mensual" role="tabpanel" aria-labelledby="tab-mensual" data-panel="mensual" <?= $activePanel === 'mensual' ? '' : 'hidden' ?>>
                     <div class="corte-panel-encabezado">
                         <div><h2>Corte mensual de caja</h2><p>Selecciona un mes para consultar e imprimir resultados de sus cortes diarios cerrados. No se guarda otro registro de caja.</p></div>
-                        <button class="btn-secundario btn-chico" type="button" data-imprimir>Imprimir</button>
+                        <a class="btn-secundario btn-chico" href="../controllers/pdf_corte_caja.php?tipo=mensual&amp;periodo=<?= rawurlencode($periodo) ?>&amp;empleado=<?= $filtroEmpleadoMensual === null ? '' : (int)$filtroEmpleadoMensual ?>" target="_blank" rel="noopener">Ver / imprimir PDF</a>
                     </div>
                     <form method="get" action="corte_caja.php" class="tarjeta corte-estadisticas-filtro">
                         <input type="hidden" name="panel" value="mensual">
@@ -361,12 +397,14 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         <article class="corte-kpi"><span class="corte-kpi-label">Efectivo</span><strong><?= $moneda($resumenMensualPeriodo['efectivo']) ?></strong></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Tarjeta</span><strong><?= $moneda($resumenMensualPeriodo['tarjeta']) ?></strong></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Transferencia</span><strong><?= $moneda($resumenMensualPeriodo['transferencia']) ?></strong></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['faltantes_acumulados']) ?></strong><small>Suma de faltantes en cortes cerrados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['sobrantes_acumulados']) ?></strong><small>Suma de sobrantes en cortes cerrados</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Otros ingresos de caja</span><strong><?= $moneda($resumenMensualPeriodo['movimientos']['ingreso manual']) ?></strong><small>No son pagos de ventas</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Gastos operativos</span><strong><?= $moneda($resumenMensualPeriodo['gastos_operativos']) ?></strong><small>Nómina + gastos</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Efectivo a resguardo</span><strong><?= $moneda($resumenMensualPeriodo['retiros_resguardo']) ?></strong><small>Traspaso; no es gasto operativo</small></article>
                     </div>
 
-                    <p class="corte-dialog-nota">Resumen de cortes diarios cerrados del periodo seleccionado.</p>
+                    <p class="corte-dialog-nota">Resumen de cortes diarios cerrados del periodo seleccionado. Faltantes y sobrantes son diferencias de arqueo, no gastos ni ingresos.</p>
 
                     <div class="corte-graficas">
                         <section class="tarjeta corte-grafica" aria-labelledby="tituloFormasPagoMensual" data-grafica-grupo="mensual">
@@ -378,17 +416,17 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                 </div>
                             </div>
                             <div class="corte-grafica-barras corte-grafica-barras--vertical" data-grafica-panel="barras" role="img" aria-label="Pagos por efectivo, tarjeta y transferencia">
-                                <div class="corte-barras-eje-y">
+                                <div class="corte-barras-eje-y" style="margin-top: 22px; height: 180px;">
                                     <?php foreach ($escalaPagoMensual['pasos'] as $valorEje): ?>
                                         <span><?= '$' . number_format($valorEje, 0) ?></span>
                                     <?php endforeach; ?>
                                 </div>
-                                <div class="corte-barras-plancha">
+                                <div class="corte-barras-plancha" style="background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), #e8dfd3 calc(25% - 1px), #e8dfd3 25%) 0 28px / 100% 168px no-repeat, linear-gradient(#cbbba6, #cbbba6) 0 195px / 100% 1px no-repeat; border-bottom: 0;">
                                     <?php foreach ($pagosMensualesGrafica as [$etiquetaPago, $importePago, $colorPago]): ?>
                                         <div class="corte-barra-grupo">
                                             <div class="corte-barra-valor"><?= $moneda($importePago) ?></div>
                                             <div class="corte-barra-altura">
-                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoMensual['limite']) ?>%; background: <?= $colorPago ?>;"></i>
+                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoMensual['limite']) ?>%; background: <?= $colorPago ?>;<?= (float)$importePago <= 0 ? ' display: none;' : '' ?>"></i>
                                             </div>
                                             <strong><?= htmlspecialchars($etiquetaPago) ?></strong>
                                         </div>
@@ -437,7 +475,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                 <section class="corte-panel" id="panel-estadisticas" role="tabpanel" aria-labelledby="tab-estadisticas" data-panel="estadisticas" <?= $activePanel === 'estadisticas' ? '' : 'hidden' ?>>
                     <div class="corte-panel-encabezado">
                         <div><h2>Estadísticas de caja</h2><p><?= htmlspecialchars($fechaInicioEstadisticas->format('d/m/Y')) ?> – <?= htmlspecialchars($fechaFinEstadisticas->format('d/m/Y')) ?>. Solo considera cortes diarios cerrados; no suma cierres mensuales.</p></div>
-                        <button class="btn-secundario btn-chico" type="button" data-imprimir>Imprimir</button>
+                        <a class="btn-secundario btn-chico" href="../controllers/pdf_corte_caja.php?tipo=estadisticas&amp;fecha_inicio=<?= rawurlencode($fechaInicioEstadisticas->format('Y-m-d')) ?>&amp;fecha_fin=<?= rawurlencode($fechaFinEstadisticas->format('Y-m-d')) ?>&amp;empleado=<?= $filtroEmpleadoEstadisticas === null ? '' : (int)$filtroEmpleadoEstadisticas ?>" target="_blank" rel="noopener">Ver / imprimir PDF</a>
                     </div>
                     <form method="get" action="corte_caja.php" class="tarjeta corte-estadisticas-filtro">
                         <input type="hidden" name="panel" value="estadisticas">
@@ -494,10 +532,12 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         <article class="corte-kpi"><span class="corte-kpi-label">Ingresos en efectivo</span><strong><?= $moneda($resumenMensual['efectivo']) ?></strong></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Ingresos con tarjeta</span><strong><?= $moneda($resumenMensual['tarjeta']) ?></strong></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Ingresos por transferencia</span><strong><?= $moneda($resumenMensual['transferencia']) ?></strong></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensual['faltantes_acumulados']) ?></strong><small>Suma de faltantes en cortes cerrados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensual['sobrantes_acumulados']) ?></strong><small>Suma de sobrantes en cortes cerrados</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Gastos operativos</span><strong><?= $moneda($resumenMensual['gastos_operativos']) ?></strong><small>Nómina: <?= $moneda($resumenMensual['movimientos']['nomina']) ?> · Gastos: <?= $moneda($resumenMensual['movimientos']['gasto']) ?></small></article>
                     </div>
 
-                    <p class="corte-dialog-nota">Resumen de ventas y movimientos registrados en los cortes diarios cerrados.</p>
+                    <p class="corte-dialog-nota">Resumen de ventas y movimientos registrados en los cortes diarios cerrados. Faltantes y sobrantes son diferencias de arqueo, no gastos ni ingresos.</p>
 
                     <div class="corte-graficas">
                         <section class="tarjeta corte-grafica" aria-labelledby="tituloFormasPagoEstadisticas" data-grafica-grupo="estadisticas">
@@ -509,17 +549,17 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                 </div>
                             </div>
                             <div class="corte-grafica-barras corte-grafica-barras--vertical" data-grafica-panel="barras" role="img" aria-label="Pagos por efectivo, tarjeta y transferencia">
-                                <div class="corte-barras-eje-y">
+                                <div class="corte-barras-eje-y" style="margin-top: 22px; height: 180px;">
                                     <?php foreach ($escalaPagoEstadisticas['pasos'] as $valorEje): ?>
                                         <span><?= '$' . number_format($valorEje, 0) ?></span>
                                     <?php endforeach; ?>
                                 </div>
-                                <div class="corte-barras-plancha">
+                                <div class="corte-barras-plancha" style="background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), #e8dfd3 calc(25% - 1px), #e8dfd3 25%) 0 28px / 100% 168px no-repeat, linear-gradient(#cbbba6, #cbbba6) 0 195px / 100% 1px no-repeat; border-bottom: 0;">
                                     <?php foreach ($pagosEstadisticasGrafica as [$etiquetaPago, $importePago, $colorPago]): ?>
                                         <div class="corte-barra-grupo">
                                             <div class="corte-barra-valor"><?= $moneda($importePago) ?></div>
                                             <div class="corte-barra-altura">
-                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoEstadisticas['limite']) ?>%; background: <?= $colorPago ?>;"></i>
+                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoEstadisticas['limite']) ?>%; background: <?= $colorPago ?>;<?= (float)$importePago <= 0 ? ' display: none;' : '' ?>"></i>
                                             </div>
                                             <strong><?= htmlspecialchars($etiquetaPago) ?></strong>
                                         </div>
@@ -576,6 +616,6 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
     <?php if ($detalleCorte): ?>
         <?php include __DIR__ . '/modal_detalle_corte.php'; ?>
     <?php endif; ?>
-    <script src="js/corte_caja.js"></script>
+    <script src="js/corte_caja.js?v=<?= filemtime(__DIR__ . '/js/corte_caja.js') ?>"></script>
 </body>
 </html>

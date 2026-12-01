@@ -71,7 +71,8 @@ class PagosAdmin
     }
 
     // ---------- Pagos de servicios (citas y hotel) ----------
-    public static function servicios(PDO $db): array
+    // $tipo/$id: para buscar un solo servicio sin el limite de 200 de la lista
+    public static function servicios(PDO $db, string $tipo = '', int $id = 0): array
     {
         self::preparar($db);
         $filas = [];
@@ -84,8 +85,9 @@ class PagosAdmin
                 LEFT JOIN clientes cl ON cl.id_cliente = c.cliente
                 LEFT JOIN mascotas m ON m.id_mascota = c.mascota
                 LEFT JOIN servicios s ON s.id_servicio = c.servicio
-                ORDER BY fecha DESC LIMIT 200";
-        foreach ($db->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $f) {
+                " . ($id > 0 ? "WHERE c.id_cita = " . (int)$id : "ORDER BY fecha DESC LIMIT 200");
+        $citas = ($tipo === '' || $tipo === 'cita') ? $db->query($sql)->fetchAll(PDO::FETCH_ASSOC) : [];
+        foreach ($citas as $f) {
             $f['tipo'] = 'cita';
             $f['folio'] = 'CT-' . $f['id'];
             $f['cancelada'] = in_array(strtolower((string)$f['estado_cita']), ['cancelada', 'cancelado'], true);
@@ -100,8 +102,9 @@ class PagosAdmin
                 FROM hotel h
                 LEFT JOIN clientes cl ON cl.id_cliente = h.cliente
                 LEFT JOIN mascotas m ON m.id_mascota = h.mascota
-                ORDER BY h.fecha_entrada DESC LIMIT 200";
-        foreach ($db->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $f) {
+                " . ($id > 0 ? "WHERE h.id_reservacion = " . (int)$id : "ORDER BY h.fecha_entrada DESC LIMIT 200");
+        $reservas = ($tipo === '' || $tipo === 'hotel') ? $db->query($sql)->fetchAll(PDO::FETCH_ASSOC) : [];
+        foreach ($reservas as $f) {
             $f['tipo'] = 'hotel';
             $f['folio'] = 'HT-' . $f['id'];
             $f['cancelada'] = in_array(strtolower((string)$f['estado_cita']), ['cancelada', 'cancelado', 'no asistio', 'vencida', 'abandonada'], true);
@@ -125,6 +128,8 @@ class PagosAdmin
                 $f['estado'] = 'devolver';
             } else {
                 $f['saldo'] = max(0, round($f['total'] - $f['abonado'], 2));
+                // Se abono de mas (el precio del servicio cambio despues de cobrar)
+                $f['a_favor'] = max(0, round($f['abonado'] - $f['total'], 2));
                 $f['estado'] = $f['saldo'] <= 0 ? 'pagado' : ($f['abonado'] > 0 ? 'parcial' : 'pendiente');
             }
             $salida[] = $f;
@@ -135,7 +140,7 @@ class PagosAdmin
 
     private static function buscarServicio(PDO $db, string $tipo, int $id): ?array
     {
-        foreach (self::servicios($db) as $f) {
+        foreach (self::servicios($db, $tipo, $id) as $f) {
             if ($f['tipo'] === $tipo && (int)$f['id'] === $id) {
                 return $f;
             }
@@ -176,6 +181,31 @@ class PagosAdmin
         return ['ok' => true, 'numero' => $numero, 'vencimiento' => $vencimiento, 'cvv' => $cvv];
     }
 
+    // Referencia de transferencia: formato valido y que no se haya usado antes
+    public static function validarReferencia(PDO $db, string $ref): ?string
+    {
+        if ($ref === '') {
+            return 'Captura la referencia de la transferencia.';
+        }
+        if (!preg_match('/^(?=.*[A-Za-z0-9])[A-Za-z0-9-]{6,30}$/', $ref)) {
+            return 'La referencia debe tener de 6 a 30 caracteres, con letras o números (puede llevar guiones).';
+        }
+        self::preparar($db);
+        $usos = [
+            "SELECT COUNT(*) FROM pago WHERE forma_pago = 'transferencia' AND referencia_pago = ?",
+            "SELECT COUNT(*) FROM pagos_cita WHERE metodo = 'transferencia' AND referencia = ?",
+            "SELECT COUNT(*) FROM pagos_hotel WHERE metodo = 'transferencia' AND referencia = ?",
+        ];
+        foreach ($usos as $sql) {
+            $s = $db->prepare($sql);
+            $s->execute([$ref]);
+            if ((int)$s->fetchColumn() > 0) {
+                return 'Esa referencia de transferencia ya se usó en otro pago.';
+            }
+        }
+        return null;
+    }
+
     public static function registrarPagoServicio(PDO $db, string $tipo, int $id, float $monto, string $metodo, array $tarjeta, string $referencia, int $empleado): array
     {
         self::preparar($db);
@@ -201,6 +231,9 @@ class PagosAdmin
         if (!$corte) {
             return ['ok' => false, 'error' => 'Debes abrir caja para registrar pagos.'];
         }
+        if (CorteCaja::arqueoPendiente((int)$corte['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
+        }
         $fila = self::buscarServicio($db, $tipo, $id);
         if (!$fila || $fila['cancelada']) {
             return ['ok' => false, 'error' => 'El servicio no existe o está cancelado.'];
@@ -216,8 +249,9 @@ class PagosAdmin
         if ($metodo === 'efectivo') {
             $referencia = '';
         } elseif ($metodo === 'transferencia') {
-            if ($referencia !== '' && !preg_match('/^[A-Za-z0-9-]{1,30}$/', $referencia)) {
-                return ['ok' => false, 'error' => 'La referencia de transferencia debe tener máximo 30 caracteres (solo letras, números y guiones).'];
+            $errRef = self::validarReferencia($db, $referencia);
+            if ($errRef !== null) {
+                return ['ok' => false, 'error' => $errRef];
             }
         } else {
             $datosTarjeta = self::validarTarjetaPago($tarjeta);
@@ -379,6 +413,12 @@ class PagosAdmin
         if (!$corte) {
             return ['ok' => false, 'error' => 'Debes abrir caja para pagar nómina.'];
         }
+        if (CorteCaja::arqueoPendiente((int)$corte['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
+        }
+        if ($idEmpleado === $empleadoSesion) {
+            return ['ok' => false, 'error' => 'No puedes pagarte a ti mismo; otro administrador debe hacerlo.'];
+        }
         $fila = null;
         foreach (self::nomina($db, $periodo) as $f) {
             if ((int)$f['id_empleado'] === $idEmpleado) {
@@ -397,7 +437,7 @@ class PagosAdmin
         $disponible = CorteCaja::efectivoDisponible($db, (int)$corte['id']);
         if ($fila['sueldo'] > $disponible) {
             return ['ok' => false, 'faltante' => round($fila['sueldo'] - $disponible, 2),
-                    'error' => 'No hay efectivo suficiente. Faltan $' . number_format($fila['sueldo'] - $disponible, 2) . '; abona a caja.'];
+                    'error' => 'No hay efectivo suficiente en caja para este pago; abona a caja.'];
         }
         try {
             CorteCaja::registrarMovimiento($db, (int)$corte['id'], $empleadoSesion, 'nomina', 'Pago de nómina: ' . $fila['nombre'], $fila['sueldo'], $idEmpleado, 'Periodo ' . $periodo);
@@ -407,15 +447,196 @@ class PagosAdmin
         return ['ok' => true];
     }
 
+    // Pedidos a proveedor sin pagar: entregados (se pueden pagar) y pendientes (falta recibirlos)
+    public static function pedidosPorPagar(PDO $db): array
+    {
+        $filas = $db->query(
+            "SELECT o.clave_compra AS id, o.fecha_solicitud AS fecha, LOWER(TRIM(o.estado)) AS estado,
+                    COALESCE(NULLIF(TRIM(p.nombre_comercial), ''), p.razon_social, 'Proveedor no disponible') AS proveedor,
+                    COALESCE(SUM(d.cantidad * COALESCE(d.precio_unitario, 0)), 0) AS total,
+                    COALESCE(SUM(d.cantidad), 0) AS piezas,
+                    GROUP_CONCAT(CONCAT(pr.nombre, ' x', d.cantidad) ORDER BY d.id_detalle SEPARATOR ', ') AS productos
+             FROM orden_compra o
+             LEFT JOIN proveedores p ON p.id_proveedor = o.id_proveedor
+             LEFT JOIN detalle_orden_compra d ON d.clave_compra = o.clave_compra
+             LEFT JOIN productos pr ON pr.id_producto = d.id_producto
+             WHERE LOWER(TRIM(o.estado)) IN ('entregado', 'pendiente')
+             GROUP BY o.clave_compra, o.fecha_solicitud, estado, proveedor
+             ORDER BY (LOWER(TRIM(o.estado)) = 'entregado') DESC, o.fecha_solicitud DESC, o.clave_compra DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($filas as &$f) {
+            $f['id'] = (int)$f['id'];
+            // Si ya se cobro al recibir (version anterior), solo falta la diferencia
+            $cobrado = self::cobradoAlRecibir($db, $f['id']);
+            $f['total'] = round(max(0, (float)$f['total'] - $cobrado), 2);
+            $f['ya_cobrado'] = $cobrado > 0 && $f['total'] <= 0;
+            $f['piezas'] = (int)$f['piezas'];
+        }
+        unset($f);
+        return $filas;
+    }
+
+    // Gasto que se registro en caja al recibir el pedido (antes se cobraba al recibir)
+    private static function cobradoAlRecibir(PDO $db, int $idPedido): float
+    {
+        $s = $db->prepare(
+            "SELECT COALESCE(SUM(importe), 0) FROM movimientos_de_caja
+             WHERE tipo = 'gasto' AND concepto = ?"
+        );
+        $s->execute(['Compra a proveedor, pedido #' . $idPedido]);
+        return round((float)$s->fetchColumn(), 2);
+    }
+
+    // Paga un pedido entregado con efectivo de la caja: valida fondos, registra el gasto,
+    // anota la entrada en el kardex y pasa el pedido a 'pagado'. Todo en una sola transaccion.
+    // El stock ya subio al recibir el pedido (lotes), por eso aqui no se crean lotes nuevos.
+    public static function pagarPedido(PDO $db, int $idPedido, int $empleado): array
+    {
+        if ($idPedido <= 0) {
+            return ['ok' => false, 'error' => 'Pedido no válido.'];
+        }
+        self::preparar($db);
+        $corte = CorteCaja::obtenerCorteAbierto($db, $empleado);
+        if (!$corte) {
+            return ['ok' => false, 'error' => 'Debes abrir caja para pagar pedidos.'];
+        }
+        if (CorteCaja::arqueoPendiente((int)$corte['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
+        }
+        $idCorte = (int)$corte['id'];
+
+        $db->beginTransaction();
+        try {
+            $st = $db->prepare(
+                "SELECT id FROM corte_de_caja
+                 WHERE id = :id AND empleado_apertura = :e AND tipo = 'diario' AND estado = 'abierto'
+                 FOR UPDATE"
+            );
+            $st->execute([':id' => $idCorte, ':e' => $empleado]);
+            if (!$st->fetchColumn()) {
+                throw new DomainException('El corte no está abierto o no te pertenece.');
+            }
+
+            $st = $db->prepare(
+                "SELECT o.estado, COALESCE(NULLIF(TRIM(p.nombre_comercial), ''), p.razon_social, 'Proveedor no disponible') AS proveedor
+                 FROM orden_compra o
+                 LEFT JOIN proveedores p ON p.id_proveedor = o.id_proveedor
+                 WHERE o.clave_compra = :id FOR UPDATE"
+            );
+            $st->execute([':id' => $idPedido]);
+            $pedido = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$pedido) {
+                throw new DomainException('El pedido no existe.');
+            }
+            $estado = strtolower((string)$pedido['estado']);
+            if ($estado === 'pagado') {
+                throw new DomainException('Este pedido ya fue pagado.');
+            }
+            if ($estado !== 'entregado') {
+                throw new DomainException('Primero recibe el pedido en Inventario → Pedidos pendientes; luego se paga aquí.');
+            }
+
+            $st = $db->prepare(
+                "SELECT d.id_producto, d.cantidad, d.precio_unitario, pr.nombre
+                 FROM detalle_orden_compra d
+                 INNER JOIN productos pr ON pr.id_producto = d.id_producto
+                 WHERE d.clave_compra = :id ORDER BY d.id_detalle"
+            );
+            $st->execute([':id' => $idPedido]);
+            $detalles = $st->fetchAll(PDO::FETCH_ASSOC);
+            if (!$detalles) {
+                throw new DomainException('El pedido no tiene productos.');
+            }
+            $total = 0.0;
+            foreach ($detalles as $d) {
+                if ((int)$d['cantidad'] <= 0 || (float)$d['precio_unitario'] <= 0) {
+                    throw new DomainException('El producto ' . $d['nombre'] . ' no tiene cantidad o precio de compra válido.');
+                }
+                $total += (int)$d['cantidad'] * (float)$d['precio_unitario'];
+            }
+            $total = round($total, 2);
+            if ($total <= 0 || $total > 99999999.99) {
+                throw new DomainException('El total del pedido no es válido.');
+            }
+            $totalPedido = $total;
+            // Si ya se cobro al recibir, solo se paga lo que falta
+            $total = round(max(0, $total - self::cobradoAlRecibir($db, $idPedido)), 2);
+            if ($total <= 0) {
+                $up = $db->prepare("UPDATE orden_compra SET estado = 'pagado', total_estimado = :t WHERE clave_compra = :id AND estado = 'entregado'");
+                $up->execute([':t' => $totalPedido, ':id' => $idPedido]);
+                $db->commit();
+                return ['ok' => true, 'total' => 0.0, 'proveedor' => (string)$pedido['proveedor'], 'ya_cobrado' => true];
+            }
+
+            $disponible = CorteCaja::efectivoDisponible($db, $idCorte);
+            if ($total > $disponible) {
+                $faltante = round($total - max($disponible, 0), 2);
+                throw new DomainException('No hay efectivo suficiente en caja para pagar este pedido ($' . number_format($total, 2) . ').');
+            }
+
+            $db->prepare(
+                "INSERT INTO movimientos_de_caja (corte, fecha, tipo, concepto, importe, empleado, empleado_beneficiario, observaciones)
+                 VALUES (:corte, NOW(), 'gasto', :concepto, :importe, :empleado, NULL, :obs)"
+            )->execute([
+                ':corte' => $idCorte,
+                ':concepto' => 'Pago de pedido ORD-' . $idPedido . ': ' . $pedido['proveedor'],
+                ':importe' => $total,
+                ':empleado' => $empleado,
+                ':obs' => 'Orden de compra ' . $idPedido,
+            ]);
+
+            $stStock = $db->prepare("SELECT COALESCE(SUM(cantidad), 0) FROM lote_productos WHERE id_producto = ?");
+            $stMov = $db->prepare(
+                "INSERT INTO movimientos_inventario
+                    (producto, fecha, tipo_movimiento, cantidad, existencia_anterior, existencia_posterior, motivo, empleado_responsable, numero_factura, observaciones)
+                 VALUES (?, CURDATE(), 'entrada', ?, ?, ?, 'Pedido pagado', ?, ?, ?)"
+            );
+            foreach ($detalles as $d) {
+                $stStock->execute([(int)$d['id_producto']]);
+                $stock = (int)$stStock->fetchColumn();
+                $stMov->execute([
+                    (int)$d['id_producto'], (int)$d['cantidad'], $stock, $stock, $empleado,
+                    'ORD-' . $idPedido, 'Entrada ya sumada al inventario al recibir el pedido',
+                ]);
+            }
+
+            $up = $db->prepare("UPDATE orden_compra SET estado = 'pagado', total_estimado = :t WHERE clave_compra = :id AND estado = 'entregado'");
+            $up->execute([':t' => $total, ':id' => $idPedido]);
+            if ($up->rowCount() !== 1) {
+                throw new DomainException('El pedido cambió mientras se pagaba. Recarga e inténtalo de nuevo.');
+            }
+
+            $db->commit();
+            return ['ok' => true, 'total' => $total, 'proveedor' => (string)$pedido['proveedor']];
+        } catch (DomainException $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            return ['ok' => false, 'error' => $e->getMessage()];
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('Pagar pedido: ' . $e->getMessage());
+            return ['ok' => false, 'error' => 'No se pudo registrar el pago del pedido.'];
+        }
+    }
+
     public static function abonarCaja(PDO $db, int $empleadoSesion, float $monto, string $concepto): array
     {
         $corte = CorteCaja::obtenerCorteAbierto($db, $empleadoSesion);
         if (!$corte) {
             return ['ok' => false, 'error' => 'Debes abrir caja para abonar efectivo.'];
         }
+        if (CorteCaja::arqueoPendiente((int)$corte['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
+        }
         $concepto = mb_substr(trim($concepto), 0, 100);
         if ($monto <= 0 || $concepto === '') {
             return ['ok' => false, 'error' => 'Captura un monto mayor a cero y un concepto.'];
+        }
+        if (preg_match_all('/[\p{L}0-9]/u', $concepto) < 3) {
+            return ['ok' => false, 'error' => 'El concepto debe tener al menos 3 letras o números.'];
         }
         try {
             CorteCaja::registrarMovimiento($db, (int)$corte['id'], $empleadoSesion, 'ingreso manual', $concepto, $monto, null, 'Abono a caja');

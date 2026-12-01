@@ -13,8 +13,18 @@ $detProp = $datos['detProp'];
 $edad = $datos['edad'];
 $vacunas_mascota = $datos['vacunas'] ?? [];
 $imagenes_mascota = $datos['imagenes'] ?? [];
+$desparasitacion = $datos['desparasitacion'] ?? ['fecha' => '', 'producto' => '', 'proxima' => ''];
 
-$urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#';
+$txtProducto = '';
+$txtProxima = '';
+
+if ($idMascota > 0) {
+    $txtProducto = $desparasitacion['producto'] !== '' ? htmlspecialchars($desparasitacion['producto']) : 'No registrado';
+    $txtProxima = $desparasitacion['proxima'] !== '' ? htmlspecialchars(formatearFechaEsp($desparasitacion['proxima'])) : 'No registrada';
+}
+
+/* $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#'; */
+$urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota : '#';
 $urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) : '#';
 
 /* $idConsulta    = 0; */
@@ -48,10 +58,83 @@ unset($_SESSION['error']);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Datos Mascota</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
-  <style>
+  <style> 
     .columna-lateral .barra-acciones {
-    margin-top: 16px;
+        margin-top: 16px;
+        flex-shrink: 0;
     }
+
+    .columna-principal {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .tarjeta .tabla-envoltura {
+        overflow-y: auto;
+    }
+
+    .tarjeta .tabla-envoltura thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+
+    @media (min-width: 769px) {
+        main {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        main .panel-inicio {
+            flex: 1;
+            min-height: 0;
+            align-items: stretch;
+        }
+
+        .columna-principal,
+        .columna-lateral {
+            min-height: 0;
+        }
+
+        .columna-principal .tarjeta {
+            flex: 0 0 auto;
+        }
+
+        .columna-lateral {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: 100%;
+        }
+
+        .columna-lateral .tarjeta {
+            flex: 0 0 auto;
+        }
+
+        .columna-lateral .tarjeta:last-child {
+            flex: 0 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .columna-lateral .tarjeta:last-child .tabla-envoltura {
+            flex: 0 1 auto;
+            min-height: 0;
+            max-height: none;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .tarjeta .tabla-envoltura {
+            max-height: 360px;
+        }
+    }
+
   </style>
 </head>
 
@@ -82,7 +165,7 @@ unset($_SESSION['error']);
                 <select class="campo" name="id_mascota" id="mascota" onchange="this.form.submit()">
                     <option value="" selected disabled>Selecciona una mascota</option>
                     <?php foreach ($listaMascotas as $listM): ?>
-                        <option value="<?php echo (int)$listM['id_mascota']?>" <?php echo ((int)$listM['id_mascota'] === $idMascota) ? 'selected' : '' ?> > <?php echo htmlspecialchars($listM['nombre']) ?> </option>
+                    <option value="<?php echo (int)$listM['id_mascota']?>" <?php echo ((int)$listM['id_mascota'] === $idMascota) ? 'selected' : '' ?> > <?php echo htmlspecialchars($listM['nombre']) ?> - <?php echo htmlspecialchars($listM['nombreCliente']) ?> </option>
                     <?php endforeach; ?>
                 </select>
             </form>
@@ -163,9 +246,9 @@ unset($_SESSION['error']);
 
           <div class="tarjeta">
             <h2>Última desparasitación</h2>
-            <p><strong>Fecha: <?php echo htmlspecialchars(formatearFechaEsp((string)($detMascotas['ultima_desparasitacion'] ?? ''))) ?></strong></p>
-            <p><strong>Producto:</strong></p>
-            <p><strong>Próxima:</strong></p>
+            <p><strong>Fecha: <?php echo htmlspecialchars(formatearFechaEsp((string)($desparasitacion['fecha'] ?? ''))) ?></strong></p>
+            <p><strong>Producto: <?php echo $txtProducto ?> </strong></p>
+            <p><strong>Próxima: <?php echo $txtProxima ?> </strong></p>
           </div>
 
           <div class="tarjeta">

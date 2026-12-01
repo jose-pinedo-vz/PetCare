@@ -85,8 +85,15 @@ document.addEventListener("DOMContentLoaded", async function()
 
     if (cliente)
     {
+        // ===============================================================================================================
 
-        const elegir_mascota = async (mostrarMascotas) =>
+        // cambio anterior 
+        // const elegir_mascota = async (mostrarMascotas) =>
+
+        // cambio nuevo
+        const elegir_mascota = async (mostrarMascotas, mascotaPreseleccionada = '') =>
+
+        // ===============================================================================================================
         {
             //console.log("se ejecuta");
             const mascota = document.getElementById("mascota");
@@ -133,6 +140,19 @@ document.addEventListener("DOMContentLoaded", async function()
                     option.textContent = item.nombre;
                     mascota.appendChild(option);
                 }
+
+                // ===============================================================================================================
+                
+                // cambio anterior
+                // no habia nada
+
+                // cambio nuevo 
+                if (mascotaPreseleccionada) {
+                    mascota.value = String(mascotaPreseleccionada);
+
+                }
+
+                // ===============================================================================================================
             }
         }
         cliente.addEventListener('change', (event) =>
@@ -143,7 +163,16 @@ document.addEventListener("DOMContentLoaded", async function()
 
         if (cliente.value && cliente.value.trim() !== '')
         {
-            elegir_mascota(cliente.value.trim());
+            // ================================================================================================================
+
+            // cambio anterior
+            // elegir_mascota(cliente.value.trim());
+
+            // cambio nuevo 
+            const mascotaInicial = document.getElementById('mascota').value;
+            elegir_mascota(cliente.value.trim(), mascotaInicial);
+
+            // ===============================================================================================================
         }
     }
 });
@@ -171,6 +200,17 @@ document.addEventListener("DOMContentLoaded", async function()
 
                 for (const item of datos)
                 {
+
+                    // ===============================================================================================================
+
+                    // cambio anterior
+                    // no habia nada
+                    
+                    // cambio nuevo
+                    if (cliente.querySelector(`option[value="${item.id_cliente}"]`)) continue;
+
+                    // ===============================================================================================================
+
                     const option = document.createElement("option");
                     option.value = item.id_cliente;
                     option.textContent = item.id_cliente + " - " + item.nombre + " " + item.apellido ;
@@ -215,13 +255,20 @@ document.addEventListener("DOMContentLoaded", async function()
 
                 datos = await respuesta.json();
 
+                // servicio que ya viene elegido desde Servicios
+                const elegido = servicio.value;
+
                 for (const item of datos)
                 {
+                    if (elegido !== '' && String(item.id_servicio) === elegido) continue;
                     const option = document.createElement("option");
                     option.value = item.id_servicio;
                     option.textContent = item.nombre;
                     servicio.appendChild(option);
                 }
+
+                // carga duracion y responsables del servicio elegido
+                if (elegido !== '') servicio.dispatchEvent(new Event('change'));
             }
             catch (error)
             {
@@ -529,8 +576,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (total === 0) {alert("Ingrese un total valido por favor."); return;}
             if (MontoResivido === 0) {alert("Ingrese un monto valido por favor."); return;}
+            if (metodoSeleccionado === "Efectivo" && MontoResivido > 10000) { alert("El monto recibido no puede ser mayor a 10000."); return; }
             // if (iva === 0) {alert("Ingrese un monto valido por favor."); return;}
             if (MontoResivido < total) { alert("El monto recibido es menor al total."); return; }
+            if (MontoResivido > 10000) { alert("El monto recibido es Demaciado grande."); return; }
             if (idCliente <= 0) { alert("Seleccione a un cliente por favor."); return; }
 
 
@@ -555,37 +604,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // mandar datos 
 
-            const datosPago = new FormData();
-            datosPago.append('id_cliente', idCliente);
-            datosPago.append('id_empleado', idEmpleado);
-            datosPago.append('metodo_pago', metodoSeleccionado ?? '');
-            datosPago.append('total', total);
-            datosPago.append('monto_recibido', MontoResivido);
-            datosPago.append('iva', iva);
-            datosPago.append('referencia', referencia);
+            const form = document.getElementById('formCita');
 
-
-            try
-            {
-                const respuesta = await fetch('../controllers/abonoCitas.php', {
-                    method: 'POST',
-                    body: datosPago
-                });
-
-                const data = await respuesta.json();
-                console.log("respuerst:", data);
-
-                if (data.ok) {
-                    modalPagarVenta.close();
-                } else {
-                    alert(data.mensaje || "No se pudo registrar el anticipo.");
-                }
+            if (!form.checkValidity()) {
+                modalPagarVenta.close();
+                form.reportValidity();
+                return;
             }
-            catch (error)
-            {
-                console.log("hubo un error" + error);
-                alert("Hubo un error.")
-            }
+
+            document.getElementById('hMetodoPago').value = metodoSeleccionado ?? '';
+            document.getElementById('hMontoRecibido').value = MontoResivido;
+            document.getElementById('hReferencia').value = referencia;
+            document.getElementById('hNumeroTarjeta').value = numTarjeta;
+            document.getElementById('hVencimiento').value = document.getElementById('vencimientoTarjeta')?.value || '';
+            document.getElementById('hCvv').value = document.getElementById('cvvTarjeta')?.value || '';
+            document.getElementById('hTitular').value = titular;
+
+            btnConfirmar.disabled = true;
+            modalPagarVenta.close();
+            form.submit();
+            
+
+
+            // try
+            // {
+            //     const respuesta = await fetch('../controllers/abonoCitas.php', {
+            //         method: 'POST',
+            //         body: datosPago
+            //     });
+
+            //     const data = await respuesta.json();
+            //     console.log("respuerst:", data);
+
+            //     if (data.ok) {
+            //         modalPagarVenta.close();
+            //     } else {
+            //         alert(data.mensaje || "No se pudo registrar el anticipo.");
+            //     }
+            // }
+            // catch (error)
+            // {
+            //     console.log("hubo un error" + error);
+            //     alert("Hubo un error.")
+            // }
         })
 
     // mostrar el cambio devuelro de el pago
@@ -601,6 +662,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     botonAnticipo?.addEventListener('click', async () => {
         const idServicio = document.getElementById('servicio').value;
+        const motivo = document.getElementById('motivoConsulta').value.trim();
+        if (motivo.length < 5 || motivo.length > 250) 
+        {
+            alert('La observación debe tener entre 5 y 250 caracteres.');
+            return;
+        }
+
 
         if (idServicio === '') {
             alert('Selecciona un servicio primero.');
@@ -608,14 +676,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const respuestaServicio = await datosServicio(idServicio);
-        const precio = Number(respuestaServicio?.precio ?? respuestaServicio);
+        const precio = Number(respuestaServicio?.precio ?? respuestaServicio) * 0.10;
 
         // precio ottal iva izqu
-        totalIva = precio * 1.16; 
-        var iva = precio * 0.16;
+        //totalIva = precio * 1.16; 
+
+        const subtotal = precio / 1.16;
+        var iva = precio - subtotal;
+        totalIva = precio;          
+
         const totalesPago = modalPagarVenta.querySelectorAll('.pago-totales strong');
         if (totalesPago.length >= 3) {
-            totalesPago[0].textContent = '$' + precio.toFixed(2); // subotoal 1
+            //totalesPago[0].textContent = '$' + precio.toFixed(2); // subotoal 1
+            totalesPago[0].textContent = '$' + (precio / 1.16).toFixed(2); 
             totalesPago[1].textContent = '$' + iva.toFixed(2);
             totalesPago[2].textContent = '$' + totalIva.toFixed(2);
         }
@@ -636,6 +709,12 @@ document.addEventListener("DOMContentLoaded", () => {
         // ocultar el "Cód. 12345"
         const codigo = document.querySelector('#tablaResumenPago .pago-producto-detalle small');
         if (codigo) codigo.style.display = 'none';
+
+
+
+        // cambier el titulo de la ventana 
+        document.getElementById('tituloPagarVenta').textContent = 'Pagar anticipo (10%)';
+        document.getElementById('etiquetaResumenPago').textContent = 'Resumen del anticipo';
 
         // datos
         const selectServicio = document.getElementById('servicio');

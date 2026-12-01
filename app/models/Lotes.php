@@ -77,29 +77,76 @@ Class Lotes
         return $stmt->rowCount() === 1;
     }
 
-    public static function registrarLote(array $datos): bool {
+    public static function registrarLote(array $datos, int $idEmpleado): bool {
         $conexion = ConexionDB::obtenerConexion();
-        $sql = "INSERT INTO lote_productos (
+        if ($idEmpleado < 1) {
+            throw new InvalidArgumentException('Se requiere un empleado responsable para registrar el movimiento.');
+        }
+
+        try {
+            $conexion->beginTransaction();
+
+            $producto = $conexion->prepare(
+                "SELECT id_producto FROM productos
+                 WHERE id_producto = ? AND estado = 1
+                 FOR UPDATE"
+            );
+            $producto->execute([(int) $datos['id_producto']]);
+            if ($producto->fetchColumn() === false) {
+                $conexion->rollBack();
+                return false;
+            }
+
+            $existencia = $conexion->prepare(
+                "SELECT COALESCE(SUM(cantidad), 0)
+                 FROM lote_productos
+                 WHERE id_producto = ?"
+            );
+            $existencia->execute([(int) $datos['id_producto']]);
+            $existenciaAnterior = (int) $existencia->fetchColumn();
+
+            $stmt = $conexion->prepare(
+                "INSERT INTO lote_productos (
                     id_producto, lote, fecha_caducidad, precio_compra, ubicacion, cantidad
-                )
-                SELECT p.id_producto, :lote, :fecha_caducidad, :precio_compra, :ubicacion, :cantidad
-                FROM productos AS p
-                WHERE p.id_producto = :id_producto AND p.estado = 1";
+                 ) VALUES (?, ?, ?, ?, ?, ?)"
+            );
+            $stmt->execute([
+                (int) $datos['id_producto'],
+                $datos['lote'],
+                $datos['fecha_caducidad'],
+                (string) $datos['precio_compra'],
+                $datos['ubicacion'],
+                (int) $datos['cantidad'],
+            ]);
 
-        $stmt = $conexion->prepare($sql);
-        $stmt->bindValue(':id_producto', (int) $datos['id_producto'], PDO::PARAM_INT);
-        $stmt->bindValue(':lote', $datos['lote'], PDO::PARAM_STR);
-        $stmt->bindValue(
-            ':fecha_caducidad',
-            $datos['fecha_caducidad'],
-            $datos['fecha_caducidad'] === null ? PDO::PARAM_NULL : PDO::PARAM_STR
-        );
-        $stmt->bindValue(':precio_compra',  (string)$datos['precio_compra'], PDO::PARAM_STR);
-        $stmt->bindValue(':ubicacion',              $datos['ubicacion'],     PDO::PARAM_STR);
-        $stmt->bindValue(':cantidad',          (int)$datos['cantidad'],      PDO::PARAM_INT);
-        $stmt->execute();
+            $existencia->execute([(int) $datos['id_producto']]);
+            $existenciaPosterior = (int) $existencia->fetchColumn();
 
-        return $stmt->rowCount() === 1;
+            $movimiento = $conexion->prepare(
+                "INSERT INTO movimientos_inventario (
+                    producto, fecha, tipo_movimiento, cantidad,
+                    existencia_anterior, existencia_posterior, motivo,
+                    empleado_responsable, numero_factura, observaciones
+                 ) VALUES (?, CURDATE(), 'entrada', ?, ?, ?, 'Registro de lote', ?, ?, ?)"
+            );
+            $movimiento->execute([
+                (int) $datos['id_producto'],
+                (int) $datos['cantidad'],
+                $existenciaAnterior,
+                $existenciaPosterior,
+                $idEmpleado,
+                'LOTE-' . $datos['lote'],
+                'Entrada por registro directo del lote ' . $datos['lote'],
+            ]);
+
+            $conexion->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public static function generarSiguienteLote(?PDO $conexion = null): string 
