@@ -654,6 +654,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     botonAnticipo?.addEventListener('click', async () => {
         const idServicio = document.getElementById('servicio').value;
+        const motivo = document.getElementById('motivoConsulta').value.trim();
+        if (motivo.length < 5 || motivo.length > 250) 
+        {
+            alert('La observación debe tener entre 5 y 250 caracteres.');
+            return;
+        }
+
 
         if (idServicio === '') {
             alert('Selecciona un servicio primero.');
@@ -694,6 +701,12 @@ document.addEventListener("DOMContentLoaded", () => {
         // ocultar el "Cód. 12345"
         const codigo = document.querySelector('#tablaResumenPago .pago-producto-detalle small');
         if (codigo) codigo.style.display = 'none';
+
+
+
+        // cambier el titulo de la ventana 
+        document.getElementById('tituloPagarVenta').textContent = 'Pagar anticipo (10%)';
+        document.getElementById('etiquetaResumenPago').textContent = 'Resumen del anticipo';
 
         // datos
         const selectServicio = document.getElementById('servicio');

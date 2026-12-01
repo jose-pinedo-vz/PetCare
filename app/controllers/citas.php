@@ -145,6 +145,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
         errorSession("La clave del cliente debe ser un número válido mayor a 0.");
     }
 
+    $manana = date('Y-m-d', strtotime('+1 day'));
+    if ($fecha < $manana)
+    {
+        errorSession("La cita se tiene que agendar con mínimo un día de anticipación.");
+    }
+
     // validar formato correcto de la fecha (YYYY-MM-DD)
     $d = DateTime::createFromFormat('Y-m-d', $fecha);
     if (!$d || $d->format('Y-m-d') !== $fecha)
@@ -177,7 +183,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
     $longitud = mb_strlen($motivoConsulta);
     if ($longitud < 5 || $longitud > 250)
     {
-        errorSession("El motivo de la consulta debe tener entre 5 y 250 caracteres.");
+        errorSession("La observación debe tener entre 5 y 250 caracteres.");
     }
 
 
@@ -495,6 +501,12 @@ function actualizarConsulta($idConsulta, $nuevaFecha, $responsable, $nuevoHorari
     if ($idConsulta === '' || $nuevaFecha === '' || $nuevoHorario === '')
     {
         erroresDeReprogramarCitas("Todos los campos son obligatorios.", $nuevaFecha, $responsable, $nuevoHorario, $idConsulta);
+    }
+
+    $manana = date('Y-m-d', strtotime('+1 day'));
+    if ($nuevaFecha < $manana)
+    {
+        erroresDeReprogramarCitas("La cita se tiene que agendar con mínimo un día de anticipación.");
     }
 
     $objetoHora = DateTime::createFromFormat('g:i A', $nuevoHorario);
