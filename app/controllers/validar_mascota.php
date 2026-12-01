@@ -103,6 +103,9 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
         $datos['peso'] = (float)$pesoLimpio;
         if ($datos['peso'] <= 0) {
             $errores[] = "El peso debe ser un número mayor a 0 (ejemplo: 5.5).";
+        } elseif (round($datos['peso'], 2) < 0.01) {
+            // Se guarda con 2 decimales: menos de 0.01 quedaria en 0.00
+            $errores[] = "El peso mínimo es 0.01 kg.";
         }
         if ($datos['peso'] > 100) {
           $errores[] = "El peso no puede ser mayor a 100 kg.";
@@ -393,6 +396,7 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
                 }
             }
             
+            $_SESSION['exito_mascota'] = 'Cambios guardados.';
             header('Location: ../views/mascotas.php');
             exit;
 
@@ -411,6 +415,7 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
                 exit;
             } else {
                 // Éxito: redirige a la lista de mascotas
+                $_SESSION['exito_mascota'] = 'Mascota registrada.';
                 header('Location: ../views/mascotas.php');
                 exit;
             }

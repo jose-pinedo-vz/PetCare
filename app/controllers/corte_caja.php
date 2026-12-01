@@ -110,6 +110,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$corteId || !is_scalar($importe) || !is_numeric($importe)) {
                     throw new DomainException('Revisa el corte y el importe del movimiento.');
                 }
+                if (CorteCaja::arqueoPendiente((int)$corteId)) {
+                    throw new DomainException(CorteCaja::AVISO_ARQUEO);
+                }
                 $beneficiario = $leerEntero($_POST, 'empleado_beneficiario');
                 CorteCaja::registrarMovimiento(
                     $db,
@@ -150,14 +153,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($idEmpleado < 1 || !is_array($pendiente) || (int)$pendiente['corte'] !== (int)($leerEntero($_POST, 'corte') ?: 0)) {
                     throw new DomainException('No hay una declaración pendiente para este corte.');
                 }
-                $resultado = CorteCaja::cerrarCorte(
-                    $db,
-                    (int)$pendiente['corte'],
-                    $idEmpleado,
-                    (float)$pendiente['datos']['efectivo_contado'],
-                    (float)$pendiente['datos']['efectivo_esperado'],
-                    $pendiente['observaciones'] !== '' ? $pendiente['observaciones'] : null
-                );
+                try {
+                    $resultado = CorteCaja::cerrarCorte(
+                        $db,
+                        (int)$pendiente['corte'],
+                        $idEmpleado,
+                        (float)$pendiente['datos']['efectivo_contado'],
+                        (float)$pendiente['datos']['efectivo_esperado'],
+                        $pendiente['observaciones'] !== '' ? $pendiente['observaciones'] : null
+                    );
+                } catch (DomainException $e) {
+                    // Si hubo cobros despues de contar, se borra la declaracion para volver a contar
+                    if (str_contains($e->getMessage(), 'cambiaron')) {
+                        unset($_SESSION['corte_arqueo']);
+                        throw new DomainException('Hubo cobros o movimientos después de contar el dinero. Vuelve a contar el efectivo y declara el arqueo de nuevo.');
+                    }
+                    throw $e;
+                }
                 unset($_SESSION['corte_arqueo']);
                 $mensaje = 'Corte cerrado correctamente.';
                 if ($resultado['excedente'] > 0) {
@@ -283,7 +295,7 @@ $cortesResumenMensual = $esAdministrador
         $idEmpleado,
         true,
         $filtroEmpleadoMensual,
-        'todos'
+        'cerrado'
     )
     : [];
 $movimientosMensuales = $esAdministrador
