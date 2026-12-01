@@ -129,7 +129,7 @@ if ($datos['cantidad'] === '') {
     $errores[] = 'La cantidad es obligatoria.';
 }
 $cantidad = filter_var($datos['cantidad'], FILTER_VALIDATE_INT);
-if ($datos['cantidad'] !== '' && ($cantidad === false || $cantidad < 0)) {
+if ($datos['cantidad'] !== '' && ($cantidad === false || $cantidad <= 0)) {
     $errores[] = 'La cantidad debe ser un número entero igual o mayor que cero.';
 }
 

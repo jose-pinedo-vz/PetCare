@@ -168,10 +168,10 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
                                 <img
                                   class="producto-imagen foto-miniatura"
                                   src="<?= $escaparInventario($imagenProducto) ?>"
-                                  alt="<?= $escaparInventario($nombreProducto) ?>"
+                                  alt="<?= urlencode($escaparInventario($nombreProducto)) ?>"
                                   title="Click para ampliar imagen"
-                                  data-full="<?= $escaparInventario($imagenProducto) ?>"
-                                  data-title="<?= $escaparInventario($nombreProducto) ?>"
+                                  data-full="<?= urlencode($escaparInventario($imagenProducto)) ?>"
+                                  data-title="<?= urlencode($escaparInventario($nombreProducto)) ?>"
                                   role="button"
                                   tabindex="0"
                                   aria-label="Ampliar imagen de <?= $escaparInventario($nombreProducto) ?>"
@@ -182,8 +182,8 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
                             </div>
                             </div>
                           </td>
-                          <td><?= $producto['codigo'] ?></td>
-                          <td><?= $producto['nombre'] ?></td>
+                          <td><?= $escaparInventario($producto['codigo']) ?></td>
+                          <td><?= $escaparInventario($producto['nombre']) ?></td>
                           <td><span class="estado-chip estado-atendida"><?= $producto['existencia'] ?> (normal)</span></td>
                           <td>$<?= $producto['precio_venta'] ?></td>
                           <td class="acciones">
