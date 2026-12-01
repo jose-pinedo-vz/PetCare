@@ -6,7 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/../models/Mascota.php';
-require_once __DIR__ . 'procesar_eliminar_mascotas.php';
+//require_once __DIR__ . 'procesar_eliminar_mascotas.php';
 
 
 function errorSession(string $error, int $id): void

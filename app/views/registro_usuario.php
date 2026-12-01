@@ -63,6 +63,7 @@ $usuario = $_SESSION['usuario'];
                             name="nuevo_usuario"
                             class="campo"
                             value="<?= htmlspecialchars($oldUsuario) ?>"
+                            maxlength="50"
                             required
                         >
                     </div>
@@ -131,23 +132,27 @@ $usuario = $_SESSION['usuario'];
       if (!rol || !empleado) return;
 
       const rolPorPuesto = {
-        'administrador': 'admin',
-        'gerente': 'admin',
-        'veterinario': 'veterinario',
-        'veterinario/a': 'veterinario',
-        'vendedor': 'vendedor',
-        'estilista': 'estilista',
-        'recepcionista': 'recepcionista',
-        'hotelero': 'hotelero',
-        'cajero': 'cajero'
+        'administrador': ['admin'],
+        'gerente': ['admin'],
+        'veterinario': ['veterinario'],
+        'veterinario/a': ['veterinario'],
+        'vendedor': ['vendedor'],
+        'estilista': ['estilista'],
+        'recepcionista': ['recepcionista'],
+        'hotelero': ['hotelero'],
+        'cajero': ['cajero']
       };
 
       function sincronizarRolConEmpleado() {
         const opcionSeleccionada = empleado.options[empleado.selectedIndex];
         const puesto = (opcionSeleccionada?.dataset?.puesto || '').trim().toLowerCase();
-        const rolDetectado = rolPorPuesto[puesto];
+        const rolesPermitidos = rolPorPuesto[puesto];
 
-        if (rolDetectado && rol.querySelector(`option[value="${rolDetectado}"]`)) {
+        // Si el rol actual ya es válido para el puesto, se respeta
+        if (!rolesPermitidos || rolesPermitidos.includes(rol.value)) return;
+
+        const rolDetectado = rolesPermitidos[0];
+        if (rol.querySelector(`option[value="${rolDetectado}"]`)) {
           rol.value = rolDetectado;
         }
       }

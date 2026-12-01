@@ -58,7 +58,7 @@ $usuario=$_SESSION['usuario'];
                     <input type="hidden" name="id" value="<?= htmlspecialchars($user_edi['id_usuario']) ?>">
                     <div style="margin-bottom: 12px;">
                         <label class="label-campo">Usuario (Obligatorio):</label>
-                        <input type="text" name="nuevo_usuario" class="campo" value="<?= htmlspecialchars($user_edi['usuario']) ?>" required>
+                        <input type="text" name="nuevo_usuario" class="campo" value="<?= htmlspecialchars($user_edi['usuario']) ?>" maxlength="50" required>
                     </div>
 
                     <div style="margin-bottom: 12px;">
@@ -89,7 +89,6 @@ $usuario=$_SESSION['usuario'];
                             <option value="veterinario"     <?= ($user_edi['rol'] === 'veterinario') ? 'selected' : '' ?>>Veterinario</option>
                             <option value="cajero"          <?= ($user_edi['rol'] === 'cajero') ? 'selected' : '' ?>>Cajero</option>
                             <option value="vendedor"        <?= ($user_edi['rol'] === 'vendedor') ? 'selected' : '' ?>>Vendedor</option>
-                            <option value="cliente"         <?= ($user_edi['rol'] === 'cliente') ? 'selected' : '' ?>>Cliente</option>
                             <option value="estilista"       <?= ($user_edi['rol'] === 'estilista') ? 'selected' : '' ?>>Estilista</option>
                             <option value="recepcionista"   <?= ($user_edi['rol'] === 'recepcionista') ? 'selected' : '' ?>>Recepcionista</option>
                             <option value="hotelero"        <?= ($user_edi['rol'] === 'hotelero') ? 'selected' : '' ?>>Hotelero</option>
@@ -120,23 +119,27 @@ $usuario=$_SESSION['usuario'];
       if (!rol || !empleado) return;
 
       const rolPorPuesto = {
-        'administrador': 'admin',
-        'gerente': 'admin',
-        'veterinario': 'veterinario',
-        'veterinario/a': 'veterinario',
-        'vendedor': 'vendedor',
-        'estilista': 'estilista',
-        'recepcionista': 'recepcionista',
-        'hotelero': 'hotelero',
-        'cajero': 'cajero'
+        'administrador': ['admin'],
+        'gerente': ['admin'],
+        'veterinario': ['veterinario'],
+        'veterinario/a': ['veterinario'],
+        'vendedor': ['vendedor'],
+        'estilista': ['estilista'],
+        'recepcionista': ['recepcionista'],
+        'hotelero': ['hotelero'],
+        'cajero': ['cajero']
       };
 
       function sincronizarRolConEmpleado() {
         const opcionSeleccionada = empleado.options[empleado.selectedIndex];
         const puesto = (opcionSeleccionada?.dataset?.puesto || '').trim().toLowerCase();
-        const rolDetectado = rolPorPuesto[puesto];
+        const rolesPermitidos = rolPorPuesto[puesto];
 
-        if (rolDetectado && rol.querySelector(`option[value="${rolDetectado}"]`)) {
+        // Si el rol actual ya es válido para el puesto, se respeta
+        if (!rolesPermitidos || rolesPermitidos.includes(rol.value)) return;
+
+        const rolDetectado = rolesPermitidos[0];
+        if (rol.querySelector(`option[value="${rolDetectado}"]`)) {
           rol.value = rolDetectado;
         }
       }
