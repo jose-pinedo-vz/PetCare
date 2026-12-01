@@ -13,6 +13,15 @@ $detProp = $datos['detProp'];
 $edad = $datos['edad'];
 $vacunas_mascota = $datos['vacunas'] ?? [];
 $imagenes_mascota = $datos['imagenes'] ?? [];
+$desparasitacion = $datos['desparasitacion'] ?? ['fecha' => '', 'producto' => '', 'proxima' => ''];
+
+$txtProducto = '';
+$txtProxima = '';
+
+if ($idMascota > 0) {
+    $txtProducto = $desparasitacion['producto'] !== '' ? htmlspecialchars($desparasitacion['producto']) : 'No registrado';
+    $txtProxima = $desparasitacion['proxima'] !== '' ? htmlspecialchars(formatearFechaEsp($desparasitacion['proxima'])) : 'No registrada';
+}
 
 /* $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#'; */
 $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota : '#';
@@ -237,9 +246,9 @@ unset($_SESSION['error']);
 
           <div class="tarjeta">
             <h2>Última desparasitación</h2>
-            <p><strong>Fecha: <?php echo htmlspecialchars(formatearFechaEsp((string)($detMascotas['ultima_desparasitacion'] ?? ''))) ?></strong></p>
-            <p><strong>Producto:</strong></p>
-            <p><strong>Próxima:</strong></p>
+            <p><strong>Fecha: <?php echo htmlspecialchars(formatearFechaEsp((string)($desparasitacion['fecha'] ?? ''))) ?></strong></p>
+            <p><strong>Producto: <?php echo $txtProducto ?> </strong></p>
+            <p><strong>Próxima: <?php echo $txtProxima ?> </strong></p>
           </div>
 
           <div class="tarjeta">

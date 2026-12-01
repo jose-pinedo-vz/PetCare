@@ -129,6 +129,33 @@ function obtenerVacunas(): array{
     }
 }
 
+function ultimaDesparasitacionMascota(int $id_mascota): array {
+    try {
+        $conexion = ConexionDB::obtenerConexion();
+        $sql = "
+            SELECT DATE(c.fecha) AS fecha, p.nombre AS producto_utilizado, sd.proxima_aplicacion
+            FROM servicio_desparasitacion sd, citas c, productos p
+            WHERE sd.id_cita = c.id_cita AND sd.producto_utilizado = p.id_producto AND c.mascota = ?
+            ORDER BY c.fecha DESC
+            LIMIT 1          
+        ";
+        $consulta = $conexion -> prepare($sql);
+        $consulta -> execute([$id_mascota]);
+
+        $resultado = $consulta -> fetch(PDO::FETCH_ASSOC);
+
+        if (!$resultado) {
+            return [];
+        }
+
+        return $resultado;
+
+    } catch (Exception $error) {
+        error_log("Error al obtener la desparasitacion de la mascota " . $error -> getMessage());
+        return [];
+    }
+}
+
 function historialVacunasMascota(int $id_mascota): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
@@ -504,6 +531,10 @@ class Veterinaria {
 
     public static function obtenerVacunas(): array {
         return obtenerVacunas();
+    }
+
+    public static function ultimaDesparasitacionMascota(int $id_mascota): array {
+        return ultimaDesparasitacionMascota($id_mascota);
     }
 
     public static function historialVacunasMascota(int $id_mascota): array {
