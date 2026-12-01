@@ -69,7 +69,7 @@ function validar_datos($datos){
 
     else if (!preg_match('/^[\p{L}0-9 .,&\-]+$/u', $datos['nombre_comercial']))
     {
-        $errores[] = "El nombre solo puede contener letras, números y los caracteres especiales . , & -";
+        $errores[] = "El nombre comercial solo puede contener letras, números y los caracteres especiales . , & -";
     }
 
     
