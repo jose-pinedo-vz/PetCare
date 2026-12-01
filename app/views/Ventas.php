@@ -271,6 +271,10 @@ $rutaFotoAnimal = function (string $foto): string {
                                 <?php foreach ($serviciosCitas as $ps):
                                     $clsEstado = $ps['estado'] === 'pagado' ? 'pagada' : ($ps['estado'] === 'parcial' ? 'parcial' : ($ps['estado'] === 'devolver' ? 'cancelada' : 'pendiente'));
                                     $txtEstado = ['pagado' => 'Pagado', 'parcial' => 'Abono parcial', 'devolver' => 'Por devolver', 'pendiente' => 'Por pagar'][$ps['estado']];
+                    // Abonado de mas (por ejemplo si cambio el precio del servicio)
+                    if (!empty($ps['a_favor'])) {
+                        $txtEstado .= ' · saldo a favor $' . number_format($ps['a_favor'], 2);
+                    }
                                 ?>
                                 <tr data-kind="<?= $ps['tipo'] ?>" data-id="<?= (int)$ps['id'] ?>" data-tipo="<?= htmlspecialchars(strtolower((string)$ps['categoria'])) ?>" data-estado="<?= $ps['estado'] ?>" data-fecha="<?= htmlspecialchars(substr((string)$ps['fecha'], 0, 10)) ?>" data-total="<?= $ps['total'] ?>" data-pagado="<?= $ps['abonado'] ?>" data-saldo="<?= $ps['saldo'] ?>">
                                     <td><?= $ps['fecha'] ? date('d/m/Y', strtotime($ps['fecha'])) : '' ?></td>
@@ -360,6 +364,9 @@ $rutaFotoAnimal = function (string $foto): string {
                                 <?php foreach ($serviciosHotel as $ph):
                                     $clsEstadoH = $ph['estado'] === 'pagado' ? 'pagada' : ($ph['estado'] === 'parcial' ? 'parcial' : ($ph['estado'] === 'devolver' ? 'cancelada' : 'pendiente'));
                                     $txtEstadoH = ['pagado' => 'Pagado', 'parcial' => 'Abono parcial', 'devolver' => 'Por devolver', 'pendiente' => 'Por pagar'][$ph['estado']];
+                    if (!empty($ph['a_favor'])) {
+                        $txtEstadoH .= ' · saldo a favor $' . number_format($ph['a_favor'], 2);
+                    }
                                 ?>
                                 <tr data-kind="hotel" data-id="<?= (int)$ph['id'] ?>" data-estado="<?= $ph['estado'] ?>" data-total="<?= $ph['total'] ?>" data-pagado="<?= $ph['abonado'] ?>" data-saldo="<?= $ph['saldo'] ?>">
                                     <td><?= $ph['fecha'] ? date('d/m/Y', strtotime($ph['fecha'])) : '' ?></td>
@@ -482,7 +489,7 @@ $rutaFotoAnimal = function (string $foto): string {
                                     <tr><td colspan="8">No hay mascotas disponibles para venta o adopción.</td></tr>
                                 <?php endif; ?>
                                 <?php foreach ($mascotasVenta as $mv): $fotoMv = $rutaFotoAnimal((string)($mv['fotografia'] ?? '')); ?>
-                                <tr data-id="<?= (int)$mv['id_animal'] ?>" data-precio="<?= $mv['precio'] ?>" data-adopcion="<?= $mv['adopcion'] ? '1' : '0' ?>" data-descripcion="<?= htmlspecialchars(trim($mv['especie'] . ' ' . $mv['raza'])) ?>">
+                                <tr data-id="<?= (int)$mv['id_animal'] ?>" data-precio="<?= $mv['precio'] ?>" data-adopcion="<?= $mv['adopcion'] ? '1' : '0' ?>" data-tamanio="<?= htmlspecialchars(VentaMascotas::tamanioPorPeso((float)$mv['peso'])) ?>" data-descripcion="<?= htmlspecialchars(trim($mv['especie'] . ' ' . $mv['raza'])) ?>">
                                     <td><?php if ($fotoMv !== ''): ?><img src="<?= htmlspecialchars($fotoMv) ?>" alt="Sin foto" onerror="this.replaceWith('Sin foto')" style="width:56px;height:56px;object-fit:cover;border-radius:8px"><?php else: ?>Sin foto<?php endif; ?></td>
                                     <td><strong><?= htmlspecialchars((string)$mv['especie']) ?></strong><small><?= htmlspecialchars((string)$mv['raza']) ?></small></td>
                                     <td><?= htmlspecialchars((string)$mv['sexo']) ?></td>
@@ -703,7 +710,7 @@ $rutaFotoAnimal = function (string $foto): string {
             <input class="campo" id="montoAbonoCaja" name="monto" type="number" min="0.01" step="0.01" inputmode="decimal" required>
             <label class="label-campo" for="conceptoAbonoCaja">Concepto</label>
             <input class="campo" id="conceptoAbonoCaja" name="concepto" type="text" maxlength="100" value="Abono administrativo" required>
-            <p class="pago-nota">Este ingreso se registra en tu caja abierta. En producción, solo el administrador debe tener este permiso.</p>
+            <p class="pago-nota">Este ingreso se registra en tu caja abierta.<!-- En producción, solo el administrador debe tener este permiso. --></p>
             <div class="pago-acciones">
                 <button class="btn btn-secundario btn-chico" id="cancelarAbonoCaja" type="button">Cancelar</button>
                 <button class="btn btn-chico" type="submit">Registrar abono en efectivo</button>
@@ -809,7 +816,8 @@ $rutaFotoAnimal = function (string $foto): string {
             document.getElementById('montoTotalPago').innerHTML = `${moneda.format(total)} <small>MXN</small>`;
             document.getElementById('filaIvaPago').hidden = esServicio;
             document.getElementById('filaSubtotalPago').hidden = esServicio;
-            document.getElementById('tablaResumenPago').hidden = esServicio;
+            // En servicios tambien se ve de quien es el pago
+            document.getElementById('tablaResumenPago').hidden = false;
             document.getElementById('campoAbonoServicio').hidden = !esServicio;
             document.getElementById('campoEfectivo').hidden = esServicio;
             document.getElementById('etiquetaMontoTotal').textContent = esServicio ? 'Saldo pendiente' : 'Total a pagar';
@@ -821,7 +829,10 @@ $rutaFotoAnimal = function (string $foto): string {
 
             if (esServicio) {
                 const nombreServicio = fila.cells[2].textContent.trim();
-                const clienteMascota = fila.cells[1].textContent.trim();
+                const celdaCliente = fila.cells[1];
+                const textoMascota = celdaCliente.querySelector('small') ? celdaCliente.querySelector('small').textContent.trim() : '';
+                const textoCliente = celdaCliente.textContent.replace(textoMascota, '').trim();
+                const clienteMascota = `Cliente: ${textoCliente}` + (textoMascota ? ` · Mascota: ${textoMascota}` : '');
                 filasResumenPago.replaceChildren();
                 const renglon = document.createElement('tr');
                 const detalle = document.createElement('td');
@@ -1105,7 +1116,13 @@ $rutaFotoAnimal = function (string $foto): string {
                 sessionStorage.removeItem('mensajePagos');
                 const { mensaje, hash } = JSON.parse(guardado);
                 const destino = document.getElementById(hash === '#pagos-pedidos' ? 'mensajePagoPedido' : (hash === '#pagos-empleados' ? 'mensajePagoEmpleado' : (hash === '#pagos-hotel' ? 'mensajePagoHotel' : 'mensajePagoServicio')));
-                if (destino) destino.textContent = mensaje;
+                if (destino) {
+                    // El aviso se pone arriba de la tabla para verlo sin bajar
+                    destino.textContent = mensaje;
+                    const tabla = destino.parentElement ? destino.parentElement.querySelector('table') : null;
+                    const bloque = tabla ? (tabla.closest('.tabla-contenedor, .tabla-scroll, div') || tabla) : null;
+                    if (bloque && bloque.parentElement === destino.parentElement) bloque.before(destino);
+                }
             }
         } catch (e) {}
 
@@ -1114,7 +1131,8 @@ $rutaFotoAnimal = function (string $foto): string {
         const modalAbonoCaja = document.getElementById('modalAbonoCaja');
         const inputAbonoCaja = document.getElementById('montoAbonoCaja');
         const monedaCaja = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
-        let saldoCajaEmpleados = <?= json_encode((float)$cajaPagos['efectivo']) ?>;
+        // Arqueo ciego: el efectivo de la caja no se manda a la pagina; el servidor valida si alcanza
+        // let saldoCajaEmpleados = <?php /* json_encode((float)$cajaPagos['efectivo']) */ ?>;
         const periodoNomina = <?= json_encode($periodoNomina) ?>;
         let empleadoPagoSeleccionado = null;
 
@@ -1138,7 +1156,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 document.getElementById('mensajePagoEmpleado').textContent = 'Captura primero el sueldo del empleado.';
                 return;
             }
-            if (monto > saldoCajaEmpleados) {
+            if (false) {
                 document.getElementById('mensajePagoEmpleado').textContent =
                     `No hay efectivo suficiente en caja para pagar a ${fila.dataset.empleado}; se requiere un abono a caja del administrador.`;
                 inputAbonoCaja.value = '';
@@ -1176,9 +1194,13 @@ $rutaFotoAnimal = function (string $foto): string {
                 return;
             }
 
-            const concepto = document.getElementById('conceptoAbonoCaja').value.trim();
-            if (!concepto) {
-                document.getElementById('conceptoAbonoCaja').reportValidity();
+            const campoConcepto = document.getElementById('conceptoAbonoCaja');
+            const concepto = campoConcepto.value.trim();
+            // El concepto necesita al menos 3 letras o numeros (no solo espacios o guiones)
+            if ((concepto.match(/[\p{L}0-9]/gu) || []).length < 3) {
+                campoConcepto.setCustomValidity('Escribe un concepto con al menos 3 letras o números.');
+                campoConcepto.reportValidity();
+                campoConcepto.setCustomValidity('');
                 return;
             }
 
@@ -1201,6 +1223,13 @@ $rutaFotoAnimal = function (string $foto): string {
                 modalConfirmarPagoEmpleado.close();
                 if (!r.ok) {
                     document.getElementById('mensajePagoEmpleado').textContent = r.error || 'No se pudo registrar el pago.';
+                    // Sin efectivo suficiente: se ofrece el abono a caja
+                    if (/efectivo suficiente/i.test(r.error || '')) {
+                        inputAbonoCaja.value = '';
+                        document.getElementById('notaAbonoCaja').textContent =
+                            `El pago de ${nombre} requiere ${monedaCaja.format(importe)} y no alcanza el efectivo de la caja. Registra un abono para continuar.`;
+                        modalAbonoCaja.showModal();
+                    }
                     return;
                 }
                 recargarCon(`Pago en efectivo de ${monedaCaja.format(importe)} a ${nombre} registrado en caja.`, '#pagos-empleados');
@@ -1233,7 +1262,8 @@ $rutaFotoAnimal = function (string $foto): string {
         const filasPagoPedido = [...document.querySelectorAll('#tablaPagosPedidos tr[data-id]')];
         const modalConfirmarPagoPedido = document.getElementById('modalConfirmarPagoPedido');
         const mensajePagoPedido = document.getElementById('mensajePagoPedido');
-        const efectivoCajaPedidos = <?= json_encode((float)$cajaPagos['efectivo']) ?>;
+        // Arqueo ciego: el servidor valida si alcanza el efectivo
+        // const efectivoCajaPedidos = <?php /* json_encode((float)$cajaPagos['efectivo']) */ ?>;
         let pedidoPagoSeleccionado = null;
 
         document.getElementById('buscarPagoPedido').addEventListener('input', (evento) => {
@@ -1254,7 +1284,7 @@ $rutaFotoAnimal = function (string $foto): string {
                     mensajePagoPedido.textContent = 'El pedido no tiene un total válido.';
                     return;
                 }
-                if (!yaCobrado && total > efectivoCajaPedidos) {
+                if (false) {
                     mensajePagoPedido.textContent =
                         `No hay efectivo suficiente en caja para pagar el pedido ${codigo} (${monedaCaja.format(total)}).`;
                     return;
@@ -1296,6 +1326,7 @@ $rutaFotoAnimal = function (string $foto): string {
         document.getElementById('cerrarAbonoCaja').addEventListener('click', () => modalAbonoCaja.close());
         document.getElementById('cancelarAbonoCaja').addEventListener('click', () => modalAbonoCaja.close());
     </script>
+    <script>window.descuentoMaximo = <?= in_array($rolSesion, ['admin', 'gerente'], true) ? 99 : 20 ?>;</script>
     <script src="js/ventas.js?v=<?= filemtime(__DIR__ . '/js/ventas.js') ?>"></script>
     <script src="js/venta_mascotas.js?v=<?= filemtime(__DIR__ . '/js/venta_mascotas.js') ?>"></script>
 </body>

@@ -74,6 +74,9 @@
             resumen.textContent = (adopcion ? 'Adopción (sin costo): ' : 'Venta por ' + dinero.format(precio) + ': ') + fila.dataset.descripcion;
             bloqueCobro.hidden = adopcion;
             btnConfirmar.textContent = adopcion ? 'Confirmar adopción' : 'Cobrar y entregar';
+            // El tamaño sale del peso registrado
+            selTamanio.value = fila.dataset.tamanio || '';
+            selTamanio.disabled = true;
             modal.showModal();
             inputTel.focus();
         });
@@ -85,6 +88,11 @@
             e.target.value = e.target.value.replace(/\D/g, '');
         });
     });
+    // El aviso se quita en cuanto se corrige algun dato
+    form.addEventListener('input', function () {
+        mostrarError('');
+    });
+
     // Si cambia el telefono hay que volver a buscar
     inputTel.addEventListener('input', function () {
         idCliente = 0;

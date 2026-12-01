@@ -38,6 +38,38 @@
     const metodos = modalPago.querySelectorAll('.pago-metodo');
 
     let temporizador = null;
+
+    // Cliente de la venta: solo numeros y se muestra su nombre antes de cobrar
+    let clienteVenta = null;
+    const avisoCliente = document.createElement('small');
+    avisoCliente.style.display = 'block';
+    if (inputCliente) {
+        inputCliente.maxLength = 10;
+        inputCliente.insertAdjacentElement('afterend', avisoCliente);
+        inputCliente.addEventListener('input', async function () {
+            inputCliente.value = inputCliente.value.replace(/\D/g, '');
+            clienteVenta = null;
+            avisoCliente.textContent = '';
+            avisoCliente.style.color = '';
+            if (inputCliente.value.length !== 10) return;
+            const tel = inputCliente.value;
+            try {
+                const resp = await fetch(URL_VENTAS + '?accion=cliente_por_telefono&telefono=' + encodeURIComponent(tel));
+                const r = await resp.json();
+                if (inputCliente.value !== tel) return;
+                if (r.ok) {
+                    clienteVenta = r.nombre;
+                    avisoCliente.textContent = 'Cliente: ' + r.nombre;
+                } else {
+                    avisoCliente.textContent = r.error;
+                    avisoCliente.style.color = '#b00020';
+                }
+            } catch (e) {
+                avisoCliente.textContent = 'No se pudo buscar el cliente.';
+                avisoCliente.style.color = '#b00020';
+            }
+        });
+    }
     let temporizadorServ = null;
     let carrito = [];
     let formaPago = 'efectivo';
@@ -275,10 +307,11 @@
         lblTotal.textContent = dinero(t.total) + ' MXN';
     }
 
-    // El descuento va de 0 a 100
+    // El descuento va de 0 al maximo del rol (20 % cajero, 99 % admin o gerente)
+    const descuentoMaximo = Number(window.descuentoMaximo) || 20;
     function ajustarDescuento(item) {
         if (isNaN(item.descuento) || item.descuento < 0) item.descuento = 0;
-        if (item.descuento > 99) item.descuento = 99;
+        if (item.descuento > descuentoMaximo) item.descuento = descuentoMaximo;
     }
 
     // Dibuja la tabla del carrito
@@ -342,7 +375,7 @@
             // Descuento en porcentaje
             const caja = document.createElement('div');
             const desc = filaControl();
-            const inputDesc = inputMini('0', '99', item.descuento);
+            const inputDesc = inputMini('0', String(descuentoMaximo), item.descuento);
             inputDesc.title = 'Porcentaje de descuento';
             if (item.id_cita) {
                 inputDesc.disabled = true;
@@ -521,6 +554,8 @@
         mensajeVenta.textContent = '';
         inputCodigo.value = '';
         inputCliente.value = '';
+        clienteVenta = null;
+        avisoCliente.textContent = '';
         dibujarCarrito();
         inputCodigo.focus();
     }
@@ -671,6 +706,15 @@
         if (carrito.length === 0) {
             modalPago.close();
             mensajeVenta.textContent = 'Agrega productos o servicios antes de cobrar.';
+            return;
+        }
+        // El telefono del cliente va vacio o con 10 digitos de un cliente registrado
+        if (inputCliente && inputCliente.value !== '' && !clienteVenta) {
+            if (modalPago && modalPago.open) modalPago.close();
+            mensajeVenta.textContent = inputCliente.value.length !== 10
+                ? 'El teléfono del cliente debe tener 10 dígitos (o déjalo vacío para público en general).'
+                : 'No existe un cliente con ese teléfono. Déjalo vacío para público en general.';
+            inputCliente.focus();
             return;
         }
         mensajeVenta.textContent = '';
@@ -839,12 +883,24 @@
                 mensajeFactura.hidden = false;
             }
 
-            // Error: avisa y regresa al formulario para corregir
+            // Error: se muestra dentro del formulario de factura para corregir
             function errorFactura(texto) {
-                avisarFactura(texto);
+                let aviso = document.getElementById('errorFacturaForm');
+                if (!aviso) {
+                    aviso = document.createElement('p');
+                    aviso.id = 'errorFacturaForm';
+                    aviso.setAttribute('role', 'alert');
+                    aviso.style.cssText = 'color:#b00020;font-weight:600;margin:8px 0';
+                    formFactura.prepend(aviso);
+                }
+                aviso.textContent = texto;
+                aviso.hidden = false;
+                if (mensajeFactura) mensajeFactura.hidden = true;
                 const modalFactura = document.getElementById('modalDatosFactura');
                 if (modalFactura && !modalFactura.open) modalFactura.showModal();
             }
+            const avisoPrevio = document.getElementById('errorFacturaForm');
+            if (avisoPrevio) avisoPrevio.hidden = true;
 
             if (!ultimaVentaId) {
                 avisarFactura('No hay una venta guardada para facturar.');
