@@ -58,7 +58,7 @@ $usuario=$_SESSION['usuario'];
                     <input type="hidden" name="id" value="<?= htmlspecialchars($user_edi['id_usuario']) ?>">
                     <div style="margin-bottom: 12px;">
                         <label class="label-campo">Usuario (Obligatorio):</label>
-                        <input type="text" name="nuevo_usuario" class="campo" value="<?= htmlspecialchars($user_edi['usuario']) ?>" required>
+                        <input type="text" name="nuevo_usuario" class="campo" value="<?= htmlspecialchars($user_edi['usuario']) ?>" maxlength="50" required>
                     </div>
 
                     <div style="margin-bottom: 12px;">

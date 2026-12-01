@@ -63,6 +63,7 @@ $usuario = $_SESSION['usuario'];
                             name="nuevo_usuario"
                             class="campo"
                             value="<?= htmlspecialchars($oldUsuario) ?>"
+                            maxlength="50"
                             required
                         >
                     </div>

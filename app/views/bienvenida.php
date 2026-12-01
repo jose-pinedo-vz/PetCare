@@ -82,7 +82,7 @@ function vistaRegistro(string $mensaje="", string $error="")
         <input type="hidden" name="action" value="registro">
 
         <label>Usuario (Obligatorio):</label><br>
-        <input type="text" name="nuevo_usuario" required><br><br>
+        <input type="text" name="nuevo_usuario" maxlength="50" required><br><br>
 
         <label>Contraseña (Obligatorio):</label><br>
         <input type="password" name="nueva_password" required><br><br>

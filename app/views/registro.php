@@ -19,7 +19,7 @@ include 'layout/encabezado.php';
     <form action="Registro.php" method="POST">
         <div style="margin-bottom: 12px;">
             <label class="label-campo">Usuario (Obligatorio):</label>
-            <input type="text" name="nuevo_usuario" class="campo" required>
+            <input type="text" name="nuevo_usuario" class="campo" maxlength="50" required>
         </div>
 
         <div style="margin-bottom: 12px;">
