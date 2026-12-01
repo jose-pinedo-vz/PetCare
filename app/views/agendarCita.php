@@ -137,7 +137,7 @@ $usuario=$_SESSION['usuario'];
           <div>
             <label class="label-campo" for="fecha">Fecha *:</label>
             <input type="date" class="campo" id="fecha" name="fecha" data-fecha="fecha" required min="<?= date('Y-m-d', strtotime('+1 day')) ?>"
-              min="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d', strtotime('+1 year')); ?>"
+              max="<?php echo date('Y-m-d', strtotime('+1 year')); ?>"
               value="<?php echo htmlspecialchars((string)($_SESSION['oldFecha'] ?? '')); unset($_SESSION['oldFecha']); ?>">
           </div>
 
