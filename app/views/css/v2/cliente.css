@@ -490,13 +490,6 @@ img.foto-marcador--mascota,
 img.foto-marcador--ficha,
 img.foto-marcador--subir  { width: 240px; padding: 0; } /* la foto llena todo el cuadrado */
 
-.foto-marcador--avatar {
-    width: 120px;
-    height: 120px;
-    margin-bottom: 8px;
-    border-radius: 50%;
-}
-
 
 .foto-marcador--oscura {
     background: var(--color-texto-suave);
@@ -551,6 +544,15 @@ img.foto-marcador--subir  { width: 240px; padding: 0; } /* la foto llena todo el
     gap: 12px;
 }
 
+/* Foto de la portada: mismo tamaño que el recuadro que reemplaza */
+.portada__foto {
+    flex: 1 1 400px;
+    min-width: 0;
+    height: 380px;
+    object-fit: cover;
+    border-radius: var(--radio-foto);
+}
+
 .tarjeta-acceso {
     flex: 1 1 230px;
     display: flex;
@@ -567,6 +569,30 @@ img.foto-marcador--subir  { width: 240px; padding: 0; } /* la foto llena todo el
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+.tarjeta-acceso__icono svg {
+    width: 26px;
+    height: 26px;
+}
+
+/* Avatar del equipo: icono segun el puesto */
+.avatar-puesto {
+    width: 110px;
+    height: 110px;
+    margin-bottom: 8px;
+    border-radius: 50%;
+    background: var(--color-beige);
+    color: var(--color-cafe-oscuro);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+}
+
+.avatar-puesto svg {
+    width: 48px;
+    height: 48px;
 }
 
 .tarjeta-acceso__titulo {
@@ -612,11 +638,6 @@ img.foto-marcador--subir  { width: 240px; padding: 0; } /* la foto llena todo el
     align-items: center;
     gap: 6px;
     text-align: center;
-}
-
-.tarjeta-persona-mini .foto-marcador--avatar {
-    width: 110px;
-    height: 110px;
 }
 
 .bloque-informacion {

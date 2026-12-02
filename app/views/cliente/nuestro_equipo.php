@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . '/../../models/Publico.php';
+require_once __DIR__ . '/../layout/iconos.php';
 $paginaActiva = 'equipo';
 $tipo = $_GET['tipo'] ?? '';
 if (!in_array($tipo, ['veterinarios', 'estilistas', 'hotel'], true)) {
@@ -35,7 +36,7 @@ $equipo = Publico::equipo($tipo);
         <section class="rejilla-tarjetas">
             <?php foreach ($equipo as $em): ?>
             <article class="tarjeta tarjeta-empleado">
-                <div class="foto-marcador foto-marcador--avatar"><?= htmlspecialchars(mb_substr($em['nombre'], 0, 1)) ?></div>
+                <div class="avatar-puesto"><?= iconoPuesto((string)$em['puesto']) ?></div>
                 <h2 class="tarjeta-empleado__nombre"><?= htmlspecialchars($em['nombre'] . ' ' . $em['apellido']) ?></h2>
                 <span class="tarjeta-empleado__puesto"><?= htmlspecialchars($em['puesto']) ?></span>
                 <?php if (!empty($em['especialidad'])): ?>
