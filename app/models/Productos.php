@@ -419,13 +419,53 @@ function ActualizarProducto(array $datos, $id){
 
 function eliminar_producto(int $id): bool
 {
+    $db = null;
     try {
         $db = ConexionDB::obtenerConexion();
-        $stmt = $db->prepare("UPDATE productos 
-                              SET estado = 0
-                              WHERE id_producto = ?");
-        return $stmt->execute([$id]);
-    } catch (Exception $e) {
+        $db->beginTransaction();
+
+        $producto = $db->prepare(
+            "SELECT id_producto
+             FROM productos
+             WHERE id_producto = ?
+             FOR UPDATE"
+        );
+        $producto->execute([$id]);
+        if ($producto->fetchColumn() === false) {
+            $db->rollBack();
+            return false;
+        }
+
+        $consultaExistencia = $db->prepare(
+            "SELECT COALESCE(SUM(cantidad), 0)
+             FROM lote_productos
+             WHERE id_producto = ?"
+        );
+        $consultaExistencia->execute([$id]);
+        if ((int) $consultaExistencia->fetchColumn() !== 0) {
+            throw new DomainException(
+                'No puedes eliminar este producto porque todavía tiene existencias. Primero deja sus lotes en 0.'
+            );
+        }
+
+        $stmt = $db->prepare(
+            "UPDATE productos
+             SET estado = 0
+             WHERE id_producto = ?"
+        );
+        $stmt->execute([$id]);
+        $db->commit();
+        return true;
+    } catch (DomainException $e) {
+        if ($db instanceof PDO && $db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
+    } catch (Throwable $e) {
+        if ($db instanceof PDO && $db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('Error al eliminar producto: ' . $e->getMessage());
         return false;
     }
 }

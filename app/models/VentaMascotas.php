@@ -60,7 +60,7 @@ class VentaMascotas
             $idEsp = (int)$db->lastInsertId();
         }
         if ($raza === '') {
-            return [$especie, 'Sin dato'];
+            $raza = 'No especificada';
         }
         $s = $db->prepare("SELECT raza FROM razas WHERE especie = ?");
         $s->execute([$idEsp]);
@@ -87,7 +87,7 @@ class VentaMascotas
             )->fetchAll(PDO::FETCH_ASSOC) ?: [];
             foreach ($filas as &$f) {
                 $f['adopcion'] = self::esAdopcion($f);
-                $f['precio'] = $f['adopcion'] ? 0.0 : round((float)$f['precio_de_venta'], 2);
+                $f['precio'] = $f['adopcion'] ? 0.0 : round((float)$f['precio_de_venta'] * 1.16, 2);
             }
             unset($f);
             return $filas;
@@ -201,7 +201,7 @@ class VentaMascotas
             // El tamaño sale del peso, no lo elige el cajero
             $tamanio = self::tamanioPorPeso((float)$a['peso']);
             $adopcion = self::esAdopcion($a);
-            $total = $adopcion ? 0.0 : round((float)$a['precio_de_venta'], 2);
+            $total = $adopcion ? 0.0 : round((float)$a['precio_de_venta'] * 1.16, 2);
             $folio = null;
 
             if (!$adopcion) {
@@ -273,7 +273,7 @@ class VentaMascotas
                 $idCliente,
                 (string)($a['vacunas'] ?? ''),
                 $desp !== '' ? substr($desp, 0, 10) : null,
-                ($adopcion ? 'Adoptada' : 'Comprada') . ' en PetCare (animal ' . $idAnimal . ($folio ? ', venta ' . $folio : '') . ')',
+                ($adopcion ? 'Adoptada' : 'Comprada') . ' en PetCare (animal ' . $idAnimal . ($folio ? ', venta ' . $folio : '') . ', ' . date('Y-m-d H:i') . ')',
             ]);
 
             $db->prepare("UPDATE animal_venta SET estado = ? WHERE id_animal = ?")

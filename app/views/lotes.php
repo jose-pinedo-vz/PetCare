@@ -260,6 +260,7 @@ foreach ($lotes as $lote){
 							<li
 								data-id="<?= (int) $producto['id_producto'] ?>"
 								data-proveedor="<?= $escapar($producto['proveedor']) ?>"
+								data-existencia-maxima="<?= (int) $producto['existencia_maxima'] ?>"
 							>
 								<?= $escapar('Id: ' . $producto['id_producto'] . ' - ' . $producto['codigo'] . ' - ' . $producto['nombre']) ?>
 							</li>
@@ -285,7 +286,8 @@ foreach ($lotes as $lote){
 				</div>
 				<div class="lote-campo">
 					<label for="lote-cantidad">Cantidad</label>
-					<input class="campo" id="lote-cantidad" name="cantidad" type="number" min="0" step="1" value="<?= $escapar($loteAnterior['cantidad'] ?? '') ?>" required>
+					<input class="campo" id="lote-cantidad" name="cantidad" type="number" min="0" step="1" value="<?= $escapar($loteAnterior['cantidad'] ?? '') ?>" aria-describedby="error-limite-cantidad" required>
+					<p class="msg-error" id="error-limite-cantidad" role="alert" hidden></p>
 				</div>
 			</div>
 			<div class="lote-dialog-acciones">

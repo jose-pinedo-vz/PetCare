@@ -9,7 +9,6 @@ function validar_datos($datos) {
 
     $errores = [];
 
-    /* Validar especie
     $especie = preg_replace('/\s+/u', ' ', trim($datos['especie'] ?? ''));
     if ($especie === '') {
         $errores[] = "Debe especificar la especie.";
@@ -25,7 +24,6 @@ function validar_datos($datos) {
         }
     }
 
-    // Validar raza
     $raza = preg_replace('/\s+/u', ' ', trim($datos['raza'] ?? ''));
     if ($raza === '') {
         $datos['raza'] = null;
@@ -34,12 +32,12 @@ function validar_datos($datos) {
             $errores[] = "La raza debe tener entre 2 y 30 caracteres.";
         } else if (preg_match('/\d/', $raza)) {
             $errores[] = "La raza no puede contener números.";
-        } else if (!preg_match('/^[\p{L}]{2,}(?:[\s\-][\p{L}]{2,})*$/u', $raza)) {
+        } else if (!preg_match('/^[\p{L}]{2,}(?:[\s\-][\p{L}]+)*$/u', $raza)) {
             $errores[] = "La raza solo puede contener letras, guiones y espacios válidos (sin símbolos ni espacios repetidos).";
         } else {
             $datos['raza'] = $raza;
         }
-    }*/
+    }
 
     // Validar sexo
     $sexo = trim($datos['sexo'] ?? '');
@@ -76,7 +74,6 @@ function validar_datos($datos) {
         }
     }
 
-    /* Validar color
     $color = preg_replace('/\s+/u', ' ', trim($datos['color'] ?? ''));
     if ($color === '' || $color === 'Otro') {
         $errores[] = ($color === 'Otro') ? "Debe especificar el color si selecciona 'Otro'." : "El color es obligatorio.";
@@ -90,9 +87,20 @@ function validar_datos($datos) {
         } else {
             $datos['color'] = $color;
         }
-    }*/
+    }
 
-    // Validar peso
+    $pesosMaximos = [
+        'Hamster' => 2.0,
+        'Hámster' => 2.0,
+        'Erizo' => 2.0,
+        'Hurón' => 3.0,
+        'Ave' => 10.0,
+        'Conejo' => 10.0,
+        'Gato' => 15.0,
+        'Tortuga' => 50.0,
+        'Perro' => 150.0
+    ];
+    $pesoMax = $pesosMaximos[$datos['especie'] ?? ''] ?? 150.00;
     $pesoLimpio = str_replace(',', '.', trim($datos['peso'] ?? ''));
     if ($pesoLimpio === '' || !is_numeric($pesoLimpio)) {
         $errores[] = "El peso debe ser un valor numérico.";
@@ -100,8 +108,10 @@ function validar_datos($datos) {
         $peso = (float)$pesoLimpio;
         if ($peso < 0.01) {
             $errores[] = "El peso debe ser de al menos 0.01 kg.";
-        } else if ($peso > 150.00) {
-            $errores[] = "El peso no puede exceder los 150 kg para animales domésticos.";
+        } else if ($peso > $pesoMax) {
+            $errores[] = "El peso no puede exceder los {$pesoMax} kg para la especie seleccionada.";
+        } else if ($fechaNacObj && $fechaNacObj->diff(new DateTime('today'))->days < 7 && $peso > 2.0) {
+            $errores[] = "El peso no es coherente para un animal recién nacido.";
         } else {
             $datos['peso'] = $peso;
         }
@@ -144,9 +154,11 @@ function validar_datos($datos) {
         }
     }
 
-    // Validar precio de venta
+    $estado = trim($datos['estado'] ?? '');
     $precioLimpio = str_replace(',', '.', trim($datos['precio_de_venta'] ?? ''));
-    if ($precioLimpio === '' || !is_numeric($precioLimpio)) {
+    if ($estado === 'Adopcion' && $precioLimpio === '') {
+        $datos['precio_de_venta'] = 0;
+    } else if ($precioLimpio === '' || !is_numeric($precioLimpio)) {
         $errores[] = "El precio de venta debe ser un valor numérico.";
     } else {
         $precio = (float)$precioLimpio;
@@ -161,7 +173,6 @@ function validar_datos($datos) {
 
     // Validar estado
     $estadosValidos = ['Disponible', 'Venta legal', 'Adopcion', 'Vendido', 'Adoptado', 'Reservado'];
-    $estado = trim($datos['estado'] ?? '');
     if ($estado === '') {
         $datos['estado'] = 'Disponible';
     } else if (!in_array($estado, $estadosValidos, true)) {
@@ -170,11 +181,18 @@ function validar_datos($datos) {
         $datos['estado'] = $estado;
     }
     if ($datos['estado'] === 'Adopcion') {
+        if ((float)($datos['precio_de_venta'] ?? 0) > 0) {
+            $errores[] = "Si el estado es Adopción, el precio de venta debe ser $0.00.";
+        }
         $datos['precio_de_venta'] = 0;
     }
     if ($datos['estado'] === 'Disponible' && (float)($datos['precio_de_venta'] ?? 0) <= 0) 
     {
         $errores[] = "El precio es $0 y lo estás registrando como venta. Ponle un precio real o cámbialo a Adopción.";
+    }
+
+    if ($datos['estado'] !== 'Adopcion' && $datos['costo_de_adquisicion'] !== null && isset($datos['precio_de_venta']) && $datos['precio_de_venta'] < $datos['costo_de_adquisicion']) {
+        $errores[] = "El precio de venta no puede ser menor que el costo de adquisición.";
     }
 
     $validarTextoLibre = function(string $campo, string $nombreCampo, int $min, int $max) use (&$errores): ?string {
@@ -185,6 +203,10 @@ function validar_datos($datos) {
         }
         if (mb_strlen($limpio) < $min || mb_strlen($limpio) > $max) {
             $errores[] = "El campo {$nombreCampo} debe tener entre {$min} y {$max} caracteres.";
+            return null;
+        }
+        if (strip_tags($limpio) !== $limpio || preg_match('/[<>]/', $limpio)) {
+            $errores[] = "El campo {$nombreCampo} no puede contener etiquetas HTML ni símbolos < o >.";
             return null;
         }
         if (!preg_match('/[\p{L}]{2,}/u', $limpio)) {
@@ -282,6 +304,7 @@ function validar_datos($datos) {
             header("Location: " . $urlRedireccionEditar);
             exit;
         } else {
+            $_SESSION['exito_adopcion_venta'] = "Registro actualizado correctamente.";
             header('Location: ../views/adopcion_venta.php');
             exit;
         }

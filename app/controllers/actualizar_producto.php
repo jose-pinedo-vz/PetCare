@@ -122,8 +122,8 @@ if (session_status() === PHP_SESSION_NONE) {
     }
 
     //El id_categoria es obligatorio
-    if (empty($datos['id_categoria'])) {
-        $errores[] = "El id de la categoria es obligatorio.";
+    if ($datos['id_categoria'] === '') {
+        $errores[] = "La categoria no existe.";
     }else if(!(int)$datos['id_categoria']){
         $errores[] = "El id de la categoria debe ser un valor numerico.";
     }else if ((int)$datos['id_categoria'] < 1) {
@@ -133,8 +133,8 @@ if (session_status() === PHP_SESSION_NONE) {
     }
 
     //EL id_proveedor es obligatorio
-    if (empty($datos['id_proveedor'])) {
-        $errores[] = "El id del proveedor es obligatorio.";
+    if ($datos['id_proveedor'] === '') {
+        $errores[] = "El proveedor no existe.";
     }else if(!(int)$datos['id_proveedor']){
         $errores[] = "El id del proveedor debe ser un valor numerico."; 
     }else if ((int)$datos['id_proveedor'] < 1) {
@@ -183,7 +183,7 @@ if (session_status() === PHP_SESSION_NONE) {
     }
 
     //El precio de venta es obligatorio
-    if (empty($datos['precio_venta'])) {
+    if ($datos['precio_venta'] === '') {
         $errores[] = "El precio de venta es obligatorio.";
     }else if(!(float)$datos['precio_venta']){
         $errores[] = "El precio de venta debe ser un valor numerico.";
@@ -199,7 +199,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
         else if ((float)$datos['precio_venta'] > 50000.00)
         {
-            $errores[] = "El precio de venta tiene que ser realista.";
+            $errores[] = "El precio de venta tiene que ser menor a 50,000.";
         }
     }
 
@@ -236,8 +236,9 @@ if (session_status() === PHP_SESSION_NONE) {
     {
         $errores[] = "La existencia máxima debe ser mayor a la existencia mínima.";
     }
-
-    else{
+    else if ((int)$datos['existencia_maxima'] > 1000) {
+        $errores[] = "La existencia máxima no puede ser mayor a 1,000.";
+    }else{
         $datos['existencia_maxima']=(int)$datos['existencia_maxima'];
     }
 

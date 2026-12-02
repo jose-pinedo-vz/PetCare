@@ -636,14 +636,16 @@ class Ventas
             $obsVenta = (string)($venta['observaciones'] ?? '');
             unset($venta['observaciones']);
             if (empty($productos) && empty($servicios) && str_starts_with($obsVenta, 'Venta de mascota: ')) {
+                $subtotalMascota = round((float)$venta['total'] / 1.16, 2);
+                $ivaMascota = round((float)$venta['total'] - $subtotalMascota, 2);
                 $productos[] = [
                     'codigo' => 'MASCOTA',
-                    'nombre' => 'Mascota: ' . preg_replace('/\s*\(animal \d+\)$/', '', substr($obsVenta, strlen('Venta de mascota: '))),
+                    'nombre' => 'Mascota: ' . substr($obsVenta, strlen('Venta de mascota: ')),
                     'cantidad' => 1,
-                    'precio_unitario' => (float)$venta['total'],
+                    'precio_unitario' => $subtotalMascota,
                     'descuento' => 0,
-                    'iva' => 0,
-                    'subtotal' => (float)$venta['total'],
+                    'iva' => $ivaMascota,
+                    'subtotal' => $subtotalMascota,
                 ];
             }
 

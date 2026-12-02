@@ -2,6 +2,15 @@ const inputBusqueda = document.getElementById('id_proveedor');
 const listaResultados = document.getElementById('lista_proveedores');
 const items = listaResultados.getElementsByTagName('li');
 const valorOcultoServidor = document.getElementById('proveedor_id_oculto');
+const proveedorInicialId = valorOcultoServidor.value.trim() || inputBusqueda.value.trim();
+const proveedorInicial = Array.from(items).find(
+    (item) => item.dataset.id === proveedorInicialId
+);
+
+if (proveedorInicial) {
+    inputBusqueda.value = proveedorInicial.textContent.trim();
+    valorOcultoServidor.value = proveedorInicial.dataset.id;
+}
 
 // Mostrar la lista al hacer clic o enfocar el input
 inputBusqueda.addEventListener('focus', () => {

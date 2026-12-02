@@ -15,6 +15,7 @@ if ($accion === 'eliminar') {
     $token = $_POST['csrf'] ?? '';
     $idProducto = filter_var($_POST['id_producto'] ?? null, FILTER_VALIDATE_INT);
     $lote = $_POST['lote'] ?? '';
+    $idEmpleado = filter_var($_SESSION['id_empleado'] ?? null, FILTER_VALIDATE_INT);
 
     if (
         !is_string($token)
@@ -24,6 +25,11 @@ if ($accion === 'eliminar') {
         $_SESSION['mensaje_lotes'] = [
             'tipo' => 'error',
             'texto' => 'La sesión expiró. Recarga la página e inténtalo nuevamente.',
+        ];
+    } elseif ($idEmpleado === false || $idEmpleado === null || $idEmpleado < 1) {
+        $_SESSION['mensaje_lotes'] = [
+            'tipo' => 'error',
+            'texto' => 'Tu sesión no tiene un empleado asociado para registrar el movimiento de inventario.',
         ];
     } elseif (
         $idProducto === false
@@ -38,7 +44,7 @@ if ($accion === 'eliminar') {
         ];
     } else {
         try {
-            if (Lotes::eliminarLote($idProducto, trim($lote))) {
+            if (Lotes::eliminarLote($idProducto, trim($lote), (int) $idEmpleado)) {
                 $_SESSION['mensaje_lotes'] = [
                     'tipo' => 'success',
                     'texto' => 'El lote se eliminó correctamente.',
@@ -130,7 +136,7 @@ if ($datos['cantidad'] === '') {
 }
 $cantidad = filter_var($datos['cantidad'], FILTER_VALIDATE_INT);
 if ($datos['cantidad'] !== '' && ($cantidad === false || $cantidad <= 0)) {
-    $errores[] = 'La cantidad debe ser un número entero igual o mayor que cero.';
+    $errores[] = 'La cantidad debe ser un número entero, mayor que cero.';
 }
 
 if (
@@ -142,6 +148,12 @@ if (
         if (Lotes::existeLote($datos['lote'])) {
             $errores[] = 'Ya existe un lote con ese código.';
         }
+    } catch (DomainException $e) {
+        $_SESSION['errores'] = [$e->getMessage()];
+        $_SESSION['old'] = $datos;
+        $_SESSION['abrir_formulario_lote'] = true;
+        header('Location: ../views/lotes.php#lotes');
+        exit;
     } catch (Exception $e) {
         error_log('Error al verificar si el código de lote existe: ' . $e->getMessage());
         $_SESSION['errores'] = ['No se pudo validar el código del lote. Inténtalo nuevamente.'];
