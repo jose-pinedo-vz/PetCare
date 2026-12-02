@@ -119,6 +119,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         errorSession("La fecha de nacimiento no es valida.");
     }
 
+    // El sexo solo puede ser una de las opciones de la lista
+    if (!in_array($sexo, ['Femenino', 'Masculino', 'Otro'], true)) {
+        errorSession("Selecciona un sexo valido.");
+    }
+
+    // Las observaciones no pueden pasar de 500 caracteres
+    if (mb_strlen($observaciones) > 500) {
+        errorSession("Las observaciones no pueden tener mas de 500 caracteres.");
+    }
+
     // Validaciones
     if (empty($nombre)) {
         errorSession("El nombre del cliente es obligatorio.");

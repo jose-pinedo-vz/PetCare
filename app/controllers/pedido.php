@@ -158,6 +158,16 @@ try {
             $errores[] = 'Ya existe un lote con ese código.';
         }
 
+        // El total de la recepcion (cantidad x precio) no debe pasar el maximo del campo monetario
+        if (
+            $cantidad !== false && $cantidad >= 1
+            && $datos['precio_compra'] !== ''
+            && preg_match('/^\d+(?:\.\d{1,2})?$/D', $datos['precio_compra'])
+            && round($cantidad * (float) $datos['precio_compra'], 2) > 99999999.99
+        ) {
+            $errores[] = 'El total de la recepcion (cantidad por precio de compra) supera el maximo permitido de $99,999,999.99.';
+        }
+
         if ($errores !== []) {
             $responder(422, [
                 'ok' => false,
