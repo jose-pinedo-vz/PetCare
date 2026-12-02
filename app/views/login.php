@@ -1,50 +1,82 @@
 <?php
-$titulo = "Iniciar sesión";
-include 'layout/encabezado.php';
+// Login unico: lo usan clientes y empleados (lo procesa controllers/Login.php)
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$errores = $_SESSION['errores'] ?? [];
+$exito = $_SESSION['exito'] ?? '';
+$old = $_SESSION['old'] ?? [];
+unset($_SESSION['errores'], $_SESSION['exito'], $_SESSION['old']);
+
+// Aviso que llega por la URL al cambiar la contraseña de un empleado
+if ($exito === '' && ($_GET['exito'] ?? '') === 'password_actualizado') {
+    $exito = 'Tu contraseña se actualizó. Ya puedes iniciar sesión.';
+}
+
+// Valor anterior del formulario, ya escapado
+$usuarioAnterior = htmlspecialchars(is_string($old['usuario'] ?? null) ? $old['usuario'] : '');
 ?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión</title>
+    <link rel="stylesheet" href="css/v2/cliente.css">
+</head>
+<body>
+    <header class="barra-navegacion">
+        <a class="barra-navegacion__marca" href="cliente/inicio.php">
+            <span class="barra-navegacion__logo">
+                <img src="img/logo3.svg" alt="Veterinaria PetCare">
+            </span>
+            PetCare
+        </a>
+    </header>
 
-<main style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100vh - 120px); padding: 20px; position: relative;">
-    
-    <div style="text-align: center; margin-bottom: 25px; opacity: 0.85;">
-        <img src="../views/img/logo3.svg" alt="Veterinaria PetCare" style="max-width: 180px; height: auto; display: block; margin: 0 auto 10px;">
-    </div>
+    <main class="contenedor contenedor--angosto">
+        <div class="tarjeta tarjeta--formulario">
+            <h1 class="tarjeta__titulo">Iniciar sesión</h1>
+            <p class="tarjeta__subtitulo">Entra a tu cuenta de PetCare.</p>
+            <?php if ($errores): ?>
+                <div class="aviso aviso--error">
+                    <?php foreach ($errores as $error): ?>
+                        <p><?= htmlspecialchars($error) ?></p>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($exito !== ''): ?>
+                <div class="aviso aviso--exito">
+                    <p><?= htmlspecialchars($exito) ?></p>
+                </div>
+            <?php endif; ?>
 
-    <div class="tarjeta" style="width: 100%; max-width: 420px; background-color: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,0.08);">
-        <h2 style="margin-bottom: 20px; text-align: center; font-size: 20px;">Iniciar sesión</h2>
+            <form action="../controllers/Login.php" method="post">
+                <div class="formulario-rejilla">
+                    <div class="campo campo--ancho-completo">
+                        <label class="campo__etiqueta" for="usuario">Usuario</label>
+                        <input class="campo__entrada" type="text" id="usuario" name="usuario" value="<?= $usuarioAnterior ?>" required>
+                    </div>
 
-        <?php if (!empty($error)): ?>
-            <p class='msg-error'><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></p>
-        <?php endif; ?>
+                    <div class="campo campo--ancho-completo">
+                        <label class="campo__etiqueta" for="contrasena">Contraseña</label>
+                        <input class="campo__entrada" type="password" id="contrasena" name="password" placeholder="••••••••" required>
+                    </div>
+                </div>
 
-        <form action="../controllers/Login.php" method="POST">
-            <div style="margin-bottom: 15px;">
-                <label for="usuario" class="label-campo">Usuario:</label>
-                <input type="text" id="usuario" name="usuario" class="campo" required>
-            </div>
+                <div class="grupo-botones">
+                    <button class="boton" type="submit">Entrar</button>
+                </div>
+            </form>
 
-            <div style="margin-bottom: 20px;">
-                <label for="password" class="label-campo">Contraseña:</label>
-                <input type="password" id="password" name="password" class="campo" required>
-            </div>
+            <p class="texto-enlace">¿Olvidaste tu contraseña? Recupérala como <a href="cliente/recuperar_contrasena.php">cliente</a> o como <a href="recuperar_contraseña.php">empleado</a>.</p>
+            <p class="texto-enlace">¿Aún no tienes cuenta? <a href="cliente/crear_cuenta.php">Crea tu cuenta</a></p>
+        </div>
+    </main>
 
-            <button type="submit" style="width: 100%; margin-bottom: 15px;">Ingresar</button>
-            
-            <div style="text-align: center; font-size: 13px;">
-                <p style="margin: 5px 0;">
-                    ¿No tienes una cuenta? <a href="../views/cliente/crear_cuenta.php" class="link-tenue">Regístrate aquí</a>
-                </p>
-                <p style="margin: 5px 0;">
-                    <a href="../views/recuperar_contraseña.php" class="link-tenue">¿Olvidaste tu contraseña?</a>
-                </p>
-            </div>
-        </form>
-    </div>
-</main>
-
-<?php include 'layout/pie.php'; ?>
-<!--  
-ALTER TABLE clientes ADD COLUMN token_recuperacion VARCHAR(255) DEFAULT NULL;
-ALTER TABLE clientes ADD COLUMN token_expiracion DATETIME DEFAULT NULL;
-ALTER TABLE empleados ADD COLUMN token_recuperacion VARCHAR(255) DEFAULT NULL;
-ALTER TABLE empleados ADD COLUMN token_expiracion DATETIME DEFAULT NULL;
--->
+    <footer class="pie-pagina">
+        <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
+    </footer>
+</body>
+</html>

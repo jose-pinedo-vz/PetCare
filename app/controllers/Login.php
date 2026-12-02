@@ -101,13 +101,12 @@ if ($_SERVER['REQUEST_METHOD']==='POST')
     }
 }
 
-// si el intento vino del formulario del cliente, el error se muestra ahi y con un mensaje unico
-if ($error !== '' && ($_POST['origen'] ?? '') === 'cliente')
+// el login es uno solo: el error se muestra ahi
+if ($error !== '')
 {
-    $_SESSION['errores']=['Usuario o contraseña incorrectos.'];
+    $_SESSION['errores']=[ucfirst($error)];
     // se recuerda el usuario escrito (nunca la contraseña) para no volver a teclearlo
     $_SESSION['old']=['usuario'=>is_string($_POST['usuario'] ?? null) ? trim($_POST['usuario']) : ''];
-    header("Location: ../views/cliente/iniciar_sesion.php");
-    exit();
 }
-require_once '../views/login.php';
+header("Location: ../views/login.php");
+exit();
