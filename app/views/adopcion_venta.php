@@ -222,7 +222,7 @@ $animales = listar_adopciones_ventas();
                                         <td><?= htmlspecialchars((string)$animal['procedencia']) ?></td>
                                         <td><?= htmlspecialchars((string)$animal['fecha_de_ingreso']) ?></td>
                                         <td><?= ($animal['costo_de_adquisicion'] !== null && $animal['costo_de_adquisicion'] !== '') ? '$' . number_format((float)$animal['costo_de_adquisicion'], 2) : '-' ?></td>
-                                        <td><?= ($animal['estado'] !== 'Adopcion' && $animal['estado'] !== 'Adopción' && $animal['precio_de_venta'] > 0) ? '$' . number_format((float)$animal['precio_de_venta'], 2) : 'No aplica (adopción)' ?></td>
+                                        <td><?= ($animal['estado'] !== 'Adopcion' && $animal['estado'] !== 'Adopción') ? '$' . number_format((float)$animal['precio_de_venta'], 2) : 'No aplica (adopción)' ?></td>
                                         <td><?= htmlspecialchars(($animal['estado'] ?? 'Disponible') === 'Adopcion' ? 'Adopción' : (string)($animal['estado'] ?? 'Disponible')) ?></td>
                                         <td>
                                             <?php if (in_array($animal['estado'] ?? '', ['Vendido', 'Adoptado'], true)):

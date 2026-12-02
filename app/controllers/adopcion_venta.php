@@ -180,6 +180,9 @@ function validar_datos($datos) {
         $datos['estado'] = $estado;
     }
     if ($datos['estado'] === 'Adopcion') {
+        if ((float)($datos['precio_de_venta'] ?? 0) > 0) {
+            $errores[] = "Si el estado es Adopción, el precio de venta debe ser $0.00.";
+        }
         $datos['precio_de_venta'] = 0;
     }
 

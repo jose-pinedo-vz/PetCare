@@ -323,6 +323,21 @@ $especieIdActual = $mapaEspecieId[$especieActual] ?? '';
         fechaNacInput.addEventListener('change', sincronizarFechasDesp);
         sincronizarFechasDesp();
       }
+
+      const selectEstado = document.getElementById('estado');
+      const inputPrecio = document.getElementById('precio_de_venta');
+      if (selectEstado && inputPrecio) {
+        function sincronizarPrecioEstado() {
+          if (selectEstado.value === 'Adopcion') {
+            inputPrecio.value = '0';
+            inputPrecio.readOnly = true;
+          } else {
+            inputPrecio.readOnly = false;
+          }
+        }
+        selectEstado.addEventListener('change', sincronizarPrecioEstado);
+        sincronizarPrecioEstado();
+      }
     })();
   </script>
   <script src="js/mascota.js"></script>
