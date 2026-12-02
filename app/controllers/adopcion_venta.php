@@ -178,6 +178,14 @@ function validar_datos($datos) {
         $errores[] = "El precio es $0 y lo estás registrando como venta. Ponle un precio real o cámbialo a Adopción.";
     }
 
+    // En una venta el precio no puede ser menor al costo de adquisicion
+    if ($datos['estado'] !== 'Adopcion'
+        && isset($datos['costo_de_adquisicion']) && $datos['costo_de_adquisicion'] !== null
+        && is_numeric($datos['precio_de_venta'] ?? null) && (float)$datos['precio_de_venta'] > 0
+        && (float)$datos['precio_de_venta'] < (float)$datos['costo_de_adquisicion']) {
+        $errores[] = "El precio de venta no puede ser menor al costo de adquisición ($" . number_format((float)$datos['costo_de_adquisicion'], 2) . ").";
+    }
+
     $validarTextoLibre = function(string $campo, string $nombreCampo, int $min, int $max) use (&$errores): ?string {
         $limpio = preg_replace('/\s+/u', ' ', trim($campo));
         if ($limpio === '') {
