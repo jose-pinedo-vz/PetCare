@@ -116,12 +116,16 @@ if ($accion === 'datos') {
         }
     }
 
-    // Teléfonos: 10 dígitos (el alternativo es opcional)
+    // Teléfonos de 10 dígitos, sin un solo dígito repetido
     if (!preg_match('/^[0-9]{10}$/', $datos['telefono'])) {
         $errores[] = 'El teléfono debe tener 10 dígitos.';
+    } elseif (preg_match('/^(\d)\1+$/', $datos['telefono'])) {
+        $errores[] = 'El teléfono no es válido.';
     }
     if ($datos['telefono_alternativo'] !== '' && !preg_match('/^[0-9]{10}$/', $datos['telefono_alternativo'])) {
         $errores[] = 'El teléfono alternativo debe tener 10 dígitos.';
+    } elseif ($datos['telefono_alternativo'] !== '' && preg_match('/^(\d)\1+$/', $datos['telefono_alternativo'])) {
+        $errores[] = 'El teléfono alternativo no es válido.';
     } elseif ($datos['telefono_alternativo'] !== '' && $datos['telefono_alternativo'] === $datos['telefono']) {
         $errores[] = 'El teléfono alternativo debe ser diferente a tu teléfono.';
     }
@@ -233,6 +237,8 @@ if ($accion === 'datos') {
     }
     if (!preg_match('/^[0-9]{10}$/', $datos['telefono_emergencia'])) {
         $errores[] = 'El teléfono de emergencia debe tener 10 dígitos.';
+    } elseif (preg_match('/^(\d)\1+$/', $datos['telefono_emergencia'])) {
+        $errores[] = 'El teléfono de emergencia no es válido.';
     } elseif ($datos['telefono_emergencia'] === $datos['telefono'] || $datos['telefono_emergencia'] === $datos['telefono_alternativo']) {
         $errores[] = 'El teléfono de emergencia debe ser diferente a tus otros teléfonos.';
     }

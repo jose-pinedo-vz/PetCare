@@ -72,7 +72,6 @@ $paginaActiva = 'inicio';
             <div class="rejilla-tarjetas">
                 <?php foreach ($serviciosInicio as $srv): ?>
                 <article class="tarjeta tarjeta-servicio-mini">
-                    <div class="foto-marcador foto-marcador--servicio"><?= htmlspecialchars($srv['nombre']) ?></div>
                     <h3 class="tarjeta-servicio-mini__titulo"><?= htmlspecialchars($srv['nombre']) ?></h3>
                     <p class="tarjeta-servicio-mini__texto"><?= htmlspecialchars((string)($srv['descripcion'] ?? '')) ?></p>
                     <p class="tarjeta-servicio-mini__precio"><?= (int)$srv['duracion'] ?> min · $<?= number_format((float)$srv['precio'], 2) ?></p>

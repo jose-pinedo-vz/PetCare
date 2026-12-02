@@ -137,6 +137,29 @@ class CitasCliente
         return $ocupadas;
     }
 
+    // true si la mascota ya tiene otra cita que se encima con ese horario
+    public static function mascotaOcupada(int $idMascota, int $idServicio, string $fecha, string $hora, int $excluirCita = 0): bool
+    {
+        $db = ConexionDB::obtenerConexion();
+        $srv = self::servicio($idServicio);
+        $dur = $srv && (int)$srv['duracion'] > 0 ? (int)$srv['duracion'] : 60;
+        $s = $db->prepare(
+            "SELECT DATE_FORMAT(" . self::momento($db, 'c') . ", '%H:%i') AS inicio, c.duracion_estimada FROM citas c
+             WHERE c.mascota = ? AND DATE(c.fecha) = ? AND c.id_cita <> ?
+               AND LOWER(c.estado_cita) NOT IN ('cancelada', 'cancelado')"
+        );
+        $s->execute([$idMascota, $fecha, $excluirCita]);
+        $ini = self::aMinutos($hora);
+        foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $ci = self::aMinutos($r['inicio']);
+            $cf = $ci + ((int)$r['duracion_estimada'] > 0 ? (int)$r['duracion_estimada'] : 60);
+            if ($ini < $cf && $ci < $ini + $dur) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static function aMinutos(string $hhmm): int
     {
         [$h, $m] = array_map('intval', explode(':', substr($hhmm, 0, 5)));
@@ -186,6 +209,9 @@ class CitasCliente
             $err = self::validarHorario($idServicio, $fecha, $hora, 0, $idEmpleado);
             if ($err !== '') {
                 return ['ok' => false, 'error' => $err];
+            }
+            if (self::mascotaOcupada($idMascota, $idServicio, $fecha, $hora)) {
+                return ['ok' => false, 'error' => 'Tu mascota ya tiene otra cita que se encima con ese horario, elige otra hora.'];
             }
             $motivo = mb_substr(trim($motivo), 0, 250);
             $datos = [
@@ -288,6 +314,11 @@ class CitasCliente
         $err = self::validarHorario((int)$c['id_servicio'], $fecha, $hora, $idCita);
         if ($err !== '') {
             return $err;
+        }
+        $m = ConexionDB::obtenerConexion()->prepare("SELECT mascota FROM citas WHERE id_cita = ?");
+        $m->execute([$idCita]);
+        if (self::mascotaOcupada((int)$m->fetchColumn(), (int)$c['id_servicio'], $fecha, $hora, $idCita)) {
+            return 'Tu mascota ya tiene otra cita que se encima con ese horario, elige otra hora.';
         }
         $db = ConexionDB::obtenerConexion();
         if (self::conHora($db)) {
