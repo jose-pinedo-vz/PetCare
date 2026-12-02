@@ -134,7 +134,7 @@ $usuario=$_SESSION['usuario'];
         <div class="grid-formulario">
 
           <div>
-            <label class="label-campo" for="codigo_postal">Código postal:</label>
+            <label class="label-campo" for="codigo_postal">Código postal*:</label>
             <input type="text" class="campo" id="codigo_postal" name="codigo_postal" maxlength="10" required
 
               value="<?php echo htmlspecialchars((string)($_SESSION['oldCodigoPostal_clientes'] ?? '')); unset($_SESSION['oldCodigoPostal_clientes']); ?>">

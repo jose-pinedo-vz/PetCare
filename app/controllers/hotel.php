@@ -2,12 +2,25 @@
 require_once __DIR__ . '/../models/Hotel.php';
 date_default_timezone_set('America/Mexico_City');
 
+function esHorarioHotelValido(string $horario): bool {
+    $formatoLegado = '/^\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)(?:\s*(?:,|\/|-|\by\b)\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?))*\s*$/iu';
+    $formatoSelector = '/^(?:[01]\d|2[0-3]):[0-5]\d(?:,(?:[01]\d|2[0-3]):[0-5]\d)*$/';
+
+    return preg_match($formatoLegado, $horario) === 1
+        || preg_match($formatoSelector, $horario) === 1;
+}
+
 function validar_datos_hotel(array $datos) {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
 
     $errores = [];
+    $zonaHoraria = new DateTimeZone('America/Mexico_City');
+    $ahora = new DateTime('now', $zonaHoraria);
+    $ahora->setTime((int) $ahora->format('H'), (int) $ahora->format('i'), 0);
+    $fechaEntrada = null;
+    $fechaSalida = null;
 
     //El id_cliente es obligatorio
     if (empty($datos['id_cliente'])) {
@@ -57,24 +70,49 @@ function validar_datos_hotel(array $datos) {
     //La fecha de entrada es obligatoria
     if (empty($datos['fecha_entrada'])) {
         $errores[] = "La fecha de entrada es obligatoria.";
-    }else if(!DateTime::createFromFormat('Y-m-d', $datos['fecha_entrada'])){
-        $errores[] = "La fecha de entrada no tiene un formato válido.";
-    }else if (new DateTime($datos['fecha_entrada']) < new DateTime(date('Y-m-d'))) {
-        $errores[] = "La fecha de entrada no puede ser anterior a la fecha actual.";
+    } else {
+        $fechaEntrada = DateTime::createFromFormat('!Y-m-d\TH:i', $datos['fecha_entrada'], $zonaHoraria);
+        $erroresFormatoEntrada = DateTime::getLastErrors();
+        if (
+            $fechaEntrada === false
+            || ($erroresFormatoEntrada !== false && ($erroresFormatoEntrada['warning_count'] > 0 || $erroresFormatoEntrada['error_count'] > 0))
+            || $fechaEntrada->format('Y-m-d\TH:i') !== $datos['fecha_entrada']
+        ) {
+            $fechaEntrada = null;
+            $errores[] = "La fecha y hora de entrada no tienen un formato válido.";
+        } elseif ($fechaEntrada < $ahora) {
+            $errores[] = "La fecha y hora de entrada no pueden ser anteriores a la fecha y hora actual.";
+        }
     }
 
     //La fecha de salida es obligatoria
     if (empty($datos['fecha_salida'])) {
         $errores[] = "La fecha de salida es obligatoria.";
-    }else if(!DateTime::createFromFormat('Y-m-d', $datos['fecha_salida'])){
-        $errores[] = "La fecha de salida no tiene un formato válido.";
-    }else if (new DateTime($datos['fecha_salida']) < new DateTime(date('Y-m-d'))) {
-        $errores[] = "La fecha de salida no puede ser anterior a la fecha actual.";
-    }else if (!empty($datos['fecha_entrada']) && DateTime::createFromFormat('Y-m-d', $datos['fecha_entrada'])) {
-        $fechaEntrada = new DateTime($datos['fecha_entrada']);
-        $fechaSalida = new DateTime($datos['fecha_salida']);
-        if ($fechaSalida <= $fechaEntrada) {
-            $errores[] = "La fecha de salida debe ser posterior a la fecha de entrada.";
+    } else {
+        $fechaSalida = DateTime::createFromFormat('!Y-m-d\TH:i', $datos['fecha_salida'], $zonaHoraria);
+        $erroresFormatoSalida = DateTime::getLastErrors();
+        if (
+            $fechaSalida === false
+            || ($erroresFormatoSalida !== false && ($erroresFormatoSalida['warning_count'] > 0 || $erroresFormatoSalida['error_count'] > 0))
+            || $fechaSalida->format('Y-m-d\TH:i') !== $datos['fecha_salida']
+        ) {
+            $fechaSalida = null;
+            $errores[] = "La fecha y hora de salida no tienen un formato válido.";
+        } elseif ($fechaSalida < $ahora) {
+            $errores[] = "La fecha y hora de salida no pueden ser anteriores a la fecha y hora actual.";
+        }
+    }
+    if ($fechaEntrada instanceof DateTime && $fechaSalida instanceof DateTime) {
+        if ($fechaSalida->format('Y-m-d') <= $fechaEntrada->format('Y-m-d')) {
+            $errores[] = "La fecha de salida debe ser al menos un día posterior a la fecha de entrada.";
+        }
+    }
+
+    if (!empty($datos['fecha_entrada']) || !empty($datos['fecha_salida'])) {
+        if ($fechaEntrada instanceof DateTime && $fechaSalida instanceof DateTime) {
+            if ($fechaSalida <= $fechaEntrada) {
+                $errores[] = "La fecha y hora de salida deben ser posteriores a la fecha y hora de entrada.";
+            }
         }
     }
 
@@ -100,13 +138,13 @@ function validar_datos_hotel(array $datos) {
 
     //El saldo es obligatorio
     if (empty($datos['saldo'])) {
-        $errores[] = "El saldo es obligatorio.";
+        $errores[] = "El total a pagar es obligatorio.";
     }else if(!(float)$datos['saldo']){
-        $errores[] = "El saldo debe ser un valor numerico.";
+        $errores[] = "El total a pagar debe ser un valor numerico.";
     }else if ((float)$datos['saldo'] < 1) {
-        $errores[] = "El saldo debe ser un valor mayor a 0.";
+        $errores[] = "El total a pagar debe ser un valor mayor a 0.";
     }else if (!preg_match('/^\d+(?:\.\d{1,2})?$/D', $datos['saldo'])) {
-    $errores[] = 'El saldo debe ser numérico y no puede tener más de dos decimales.';
+    $errores[] = 'El total a pagar debe ser numérico y no puede tener más de dos decimales.';
     }
 
     //Los Servicios adicionales no son obligatorios
@@ -145,10 +183,13 @@ function validar_datos_hotel(array $datos) {
     }
 
     //El horario de alimentación no es obligatorio
+    if (($datos['horario_alimentacion_opcion'] ?? '') === 'Otro' && empty(trim($datos['horario_alimentacion'] ?? ''))) {
+        $errores[] = "Especifica el horario de alimentación si seleccionas 'Otro'.";
+    }
     if (!empty($datos['horario_alimentacion'])) {
         if (strlen($datos['horario_alimentacion']) > 50) {
             $errores[] = "El horario de alimentación no puede exceder los 50 caracteres.";
-        }elseif (!preg_match('/^\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)(?:\s*(?:,|\/|-|\by\b)\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?))*\s*$/iu', $datos['horario_alimentacion'])) {
+        }elseif (!esHorarioHotelValido($datos['horario_alimentacion'])) {
             $errores[] = "Ingresa un horario válido, por ejemplo: 8 am, 3 pm y 10 pm.";
         }
     }
@@ -165,10 +206,13 @@ function validar_datos_hotel(array $datos) {
     }
 
     //El horario de medicamentos no es obligatorio
+    if (($datos['horario_medicamentos_opcion'] ?? '') === 'Otro' && empty(trim($datos['horario_medicamentos'] ?? ''))) {
+        $errores[] = "Especifica el horario de medicamentos si seleccionas 'Otro'.";
+    }
     if (!empty($datos['horario_medicamentos'])) {
         if (strlen($datos['horario_medicamentos']) > 100) {
             $errores[] = "El horario de medicamentos no puede exceder los 100 caracteres.";
-        }else if (!preg_match('/^\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)(?:\s*(?:,|\/|-|\by\b)\s*\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?))*\s*$/iu', $datos['horario_medicamentos'])) {
+        }else if (!esHorarioHotelValido($datos['horario_medicamentos'])) {
             $errores[] = "Ingresa un horario válido, por ejemplo: 8 am, 3 pm y 10 pm.";
         }
     }
@@ -226,6 +270,8 @@ function validar_datos_hotel(array $datos) {
         header("Location: reservacion_hotel.php");
         exit();
     } else {
+        $datos['fecha_entrada'] = $fechaEntrada->format('Y-m-d H:i:s');
+        $datos['fecha_salida'] = $fechaSalida->format('Y-m-d H:i:s');
         $advertencias = Hotel::insertarHotel($datos);
         if (is_array($advertencias) && isset($advertencias['error'])) {
             $_SESSION['errores'] = [$advertencias['error']];

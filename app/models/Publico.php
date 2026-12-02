@@ -30,7 +30,7 @@ class Publico
                                      WHERE l.id_producto = p.id_producto
                                        AND (l.fecha_caducidad IS NULL OR l.fecha_caducidad >= CURDATE())), 0) AS disponible
                     FROM productos p
-                    WHERE p.estado IN ('activo', '1')";
+                    WHERE p.estado = 1";
             $params = [];
             if ($buscar !== '') {
                 $sql .= " AND (p.nombre LIKE ? OR p.descripcion LIKE ?)";

@@ -19,8 +19,9 @@ class Cliente
                     "
                         SELECT COUNT(*)
                         FROM clientes
-                        WHERE (correo = ? OR telefono = ?) AND esta_activo = 1
+                        WHERE (correo = ? OR telefono = ?) 
                     "
+                    /* WHERE (correo = ? OR telefono = ?) AND esta_activo = 1 */
                 );
                 $consulta -> execute([$correo, $telefono]);
             }
@@ -30,8 +31,9 @@ class Cliente
                     "
                         SELECT COUNT(*)
                         FROM clientes
-                        WHERE (correo = ? OR telefono = ?) AND id_cliente != ? AND esta_activo = 1
+                        WHERE (correo = ? OR telefono = ?) AND id_cliente != ?
                     "
+                    /* WHERE (correo = ? OR telefono = ?) AND id_cliente != ? AND esta_activo = 1 */
                 );
                 $consulta -> execute([$correo, $telefono, $id_cliente]);
             }

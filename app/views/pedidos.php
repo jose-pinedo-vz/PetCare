@@ -62,6 +62,7 @@ try {
 					<select id="filtro-estado-pedido" class="campo pedidos-filtro-estado">
 						<option value="">Todos los estados</option>
 						<option value="confirmado">Entregado</option>
+						<option value="pagado">Pagado</option>
 						<option value="pendiente">Pendiente</option>
 						<option value="cancelado">Cancelado</option>
 					</select>
@@ -73,13 +74,14 @@ try {
 						$idPedido = (int) $pedido['clave_compra'];
 						$estadoPedido = strtolower((string) $pedido['estado']);
 						$esPendiente = $estadoPedido === 'pendiente';
-						$claseEstado = $estadoPedido === 'entregado'
+						$esPagado = $estadoPedido === 'pagado';
+						$claseEstado = in_array($estadoPedido, ['entregado', 'pagado'], true)
 							? 'pagada'
 							: ($estadoPedido === 'cancelado' ? 'cancelada' : 'pendiente');
 						$textoEstado = $estadoPedido === 'entregado'
 							? 'Entregado'
-							: ($estadoPedido === 'cancelado' ? 'Cancelado' : 'Pendiente');
-						$mostrarTotal = $estadoPedido === 'entregado';
+							: ($esPagado ? 'Pagado' : ($estadoPedido === 'cancelado' ? 'Cancelado' : 'Pendiente'));
+						$mostrarTotal = in_array($estadoPedido, ['entregado', 'pagado'], true);
 						?>
 					<article class="pedido-tarjeta" data-pedido data-pedido-id="<?= $idPedido ?>" data-estado="<?= $escaparPedido($estadoPedido) ?>">
 						<header class="pedido-encabezado">
@@ -139,14 +141,16 @@ try {
 			</div>
 		</main>
 	</div>
-
+	<?php require_once __DIR__ . '/../models/Lotes.php';
+		$codigo ='';
+		$codigo = Lotes::generarSiguienteLote(); ?>
 	<dialog class="lote-dialog" id="dialogo-registro-pedido" aria-labelledby="titulo-registro-pedido" data-csrf="<?= $escaparPedido($_SESSION['csrf_pedidos']) ?>">
 		<h2 id="titulo-registro-pedido">Registrar pedido</h2>
 		<form id="formulario-registro-pedido">
 			<div class="lote-formulario">
 				<div class="lote-campo">
 					<label for="pedido-id">Código de lote</label>
-					<input class="campo" id="pedido-id" name="lote" type="text" maxlength="20" pattern="(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-Z0-9ñÑ_-]+" required>
+					<input class="campo" id="pedido-id" name="lote" type="text" maxlength="20" value="<?= $escaparPedido($codigo ?? '') ?>" readonly required>
 				</div>
 				<div class="lote-campo">
 					<label for="pedido-producto">Producto</label>
@@ -269,7 +273,7 @@ try {
 				document.getElementById('modal-pedido-esperada').dateTime = fechas[1].dateTime;
 				document.getElementById('modal-pedido-total').textContent = tarjeta.querySelector('.pedido-total strong').textContent;
 				const resumenTotalPedido = document.getElementById('resumen-total-pedido');
-				const totalDisponible = tarjeta.dataset.estado === 'entregado';
+				const totalDisponible = ['entregado', 'pagado'].includes(tarjeta.dataset.estado);
 				resumenTotalPedido.hidden = !totalDisponible;
 				resumenTotalPedido.style.display = totalDisponible ? '' : 'none';
 

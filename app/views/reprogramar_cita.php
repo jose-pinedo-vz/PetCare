@@ -35,7 +35,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Citas</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
-  <script src="js/agendarCitas.js"></script>
+  <script src="js/agendarCitas.js?v=<?= filemtime(__DIR__ . '/js/agendarCitas.js') ?>"></script>
 </head>
 
 <body>
@@ -67,18 +67,39 @@
           </div>
         <?php endif; ?>
 
+        <?php
+          $idCita = $_GET['id_consulta'] ?? '';
+          $datosCita = obtenerdatoscita((int)$idCita);
+
+          if (!$datosCita)
+          {
+              echo '<div class="msg-error">Cita no encontrada.</div>';
+              exit();
+          }
+
+          $cliente = MostrarnombreCliente((int)$datosCita['cliente']);
+          $nombreCliente = $cliente ? $cliente[0]['nombre'] . ' ' . $cliente[0]['apellido'] : 'Sin cliente';
+
+          $mascota = consultarMascota((int)$datosCita['mascota']);
+          $nombreMascota = $mascota ? $mascota['nombre'] : 'Sin mascota';
+        ?>
+
+        <p>ID: <?= (int)$idCita ?> · Cliente: <?= htmlspecialchars($nombreCliente) ?> · Mascota: <?= htmlspecialchars($nombreMascota) ?></p>
+        
+
       <form action="reprogramar_cita.php?id_consulta=<?php echo htmlspecialchars($_GET['id_consulta'] ?? ''); ?>&accion=guardar_reprogramacion" method="POST">
           <input type="hidden" name="id_consulta" value="<?php echo htmlspecialchars($_GET['id_consulta'] ?? ''); ?>">
         <div>
             <label class="label-campo" for="fecha">Fecha *:</label>
             <input type="date" class="campo" id="reprogramar_fecha" name="reprogramar_fecha" data-fecha="reprogramar_fecha" required
-              min="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d', strtotime('+1 year')); ?>"
+              min="<?= date('Y-m-d', strtotime('+1 day')) ?>" max="<?php echo date('Y-m-d', strtotime('+1 year')); ?>"
               value="<?php echo htmlspecialchars((string)($_SESSION['oldFecha'] ?? '')); unset($_SESSION['oldFecha']); ?>">
         </div>
 
         <div>
             <!-- <label class="label-campo" for="responsable">Responsable *:</label> -->
-            <select class="campo oculto" name="responsable_reprogramar" id="responsable_reprogramar" required>
+            <!-- <select class="campo oculto" name="responsable_reprogramar" id="responsable_reprogramar"> -->
+            <select class="campo oculto" name="responsable_reprogramar" id="responsable_reprogramar">
               
 
               <?php 
@@ -120,7 +141,8 @@
           </div>
 
         <div class="acciones-formulario">
-            <button type="button" class="btn-secundario">Regresar</button>
+            <!-- <button type="button" class="btn-secundario" href="citas.php">Regresar</button> -->
+            <button type="button" class="btn-secundario" onclick="window.location.href='citas.php'">Regresar</button>
             <button type="submit" class="btn">Continuar</button>
         </div>
 

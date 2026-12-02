@@ -69,11 +69,11 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
         }
 
         if (!empty($datos['edad'])) {
-            $fechaNacimiento = DateTime::createFromFormat('Y-m-d', $datos['edad']);
+            $fechaNacimiento = DateTime::createFromFormat('!Y-m-d', $datos['edad']);
             if ($fechaNacimiento) {
                 $fechaActual = new DateTime();
                 $intervalo = $fechaActual->diff($fechaNacimiento);
-                if ($intervalo->y > 30) {
+                if ($fechaNacimiento <= $fechaActual && $intervalo->y > 30) {
                     $errores[] = "Edad: La mascota no puede tener más de 30 años.";
                 }
             }
@@ -103,6 +103,9 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
         $datos['peso'] = (float)$pesoLimpio;
         if ($datos['peso'] <= 0) {
             $errores[] = "El peso debe ser un número mayor a 0 (ejemplo: 5.5).";
+        } elseif (round($datos['peso'], 2) < 0.01) {
+            // Se guarda con 2 decimales: menos de 0.01 quedaria en 0.00
+            $errores[] = "El peso mínimo es 0.01 kg.";
         }
         if ($datos['peso'] > 100) {
           $errores[] = "El peso no puede ser mayor a 100 kg.";
@@ -184,13 +187,71 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     }
 
     // Vacunas Opcional
-    if (empty(trim($datos['vacunas']))) {
-        $datos['vacunas'] = null;
-    }//else{
+    /* if (empty(trim($datos['vacunas']))) { */
+    /*     $datos['vacunas'] = null; */
+    /* }//else{ */
      //   if (!preg_match('/[a-zA-ZáéíóúÁÉÍÓÚñÑ]/u', $datos['vacunas'])) {
      //       $errores[] = "Las vacunas deben incluir el nombre o texto, no solo números.";
      //   }
      //}
+
+    // Vacunas Opcional
+    if (is_array($datos['vacunas'])) {
+
+        $idEspecieMascota = null;
+        foreach (Mascota::obtenerEspecies() as $registroEspecie) {
+            if ($registroEspecie['especie'] === $datos['especie']) {
+                $idEspecieMascota = (int)$registroEspecie['id'];
+                break;
+            }
+        }
+
+        $catalogoPermitido = [];
+        foreach (Mascota::catalogoVacunasMascota() as $registroVacuna) {
+            if ((int)$registroVacuna['especie'] === $idEspecieMascota) {
+                $catalogoPermitido[] = (int)$registroVacuna['id'];
+            }
+        }
+
+        $idsVacunas = [];
+        $fechasVacunas = [];
+
+        foreach (array_unique(array_map('intval', $datos['vacunas'])) as $idVacuna) {
+
+            if (!in_array($idVacuna, $catalogoPermitido, true)) {
+                $errores[] = "Una de las vacunas seleccionadas no corresponde a la especie de la mascota.";
+                continue;
+            }
+
+            $idsVacunas[] = $idVacuna;
+
+            // La fecha es opcional: puede haberse puesto en otra veterinaria y no saberse
+            $fechaVacuna = $datos['fechas_vacunas'][$idVacuna] ?? '';
+            $fechaVacuna = trim(is_string($fechaVacuna) ? $fechaVacuna : '');
+
+            if ($fechaVacuna === '') {
+                $fechasVacunas[$idVacuna] = null;
+                continue;
+            }
+
+            $fechasVacunas[$idVacuna] = $fechaVacuna;
+            $objetoFecha = DateTime::createFromFormat('!Y-m-d', $fechaVacuna);
+
+            if (!$objetoFecha || $objetoFecha->format('Y-m-d') !== $fechaVacuna) {
+                $errores[] = "La fecha de una vacuna no es válida.";
+            } elseif ($objetoFecha > new DateTime('today')) {
+                $errores[] = "La fecha de una vacuna no puede ser posterior a hoy.";
+            } elseif (!empty($datos['edad']) && $fechaVacuna < $datos['edad']) {
+                $errores[] = "La fecha de una vacuna no puede ser anterior al nacimiento de la mascota.";
+            }
+        }
+
+        $datos['vacunas'] = $idsVacunas;
+        $datos['fechas_vacunas'] = $fechasVacunas;
+
+    } elseif (empty(trim($datos['vacunas']))) {
+        $datos['vacunas'] = null;
+    }
 
     // Ultima Desaparasitacion obligatorio
     if (empty(trim($datos['ultima_desparasitacion']))) {
@@ -301,6 +362,12 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
 
             $valoresFinales = [];
             foreach ($camposEditables as $campo) {
+
+                if ($campo === 'vacunas') {
+                    $valoresFinales[] = $mascotaActual['vacunas'] ?? null;
+                    continue; 
+                }
+
                 $valoresFinales[] = $datos[$campo] ?? null;
             }
 
@@ -318,6 +385,18 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
               exit;
             }
 
+            if (is_array($datos['vacunas'] ?? null)) {
+                $exitoVacunas = Mascota::sincronizarVacunasMascota($idMascota, $datos['vacunas'], $datos['fechas_vacunas'] ?? []);
+
+                if (!$exitoVacunas) {
+                    $_SESSION['errores'] = ["La mascota se actualizo pero no se pudieron guardar sus vacunas."];
+                    $_SESSION['old'] = $datos;
+                    header('Location: ../views/editar_mascota.php?id_mascota=' . $idMascota);
+                    exit;
+                }
+            }
+            
+            $_SESSION['exito_mascota'] = 'Cambios guardados.';
             header('Location: ../views/mascotas.php');
             exit;
 
@@ -336,6 +415,7 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
                 exit;
             } else {
                 // Éxito: redirige a la lista de mascotas
+                $_SESSION['exito_mascota'] = 'Mascota registrada.';
                 header('Location: ../views/mascotas.php');
                 exit;
             }

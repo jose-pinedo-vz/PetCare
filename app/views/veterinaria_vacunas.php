@@ -1,13 +1,13 @@
 <?php
 require_once __DIR__ . '/../controllers/veterinaria_vacunas.php';
+require_once __DIR__ . '/../controllers/fecha.php';
 
 $lista_vacunas=listado_Vacunas()['listaVacunas'];
-
-$vacunas = $vacunas ?? [];
-$lista_vacunas = $lista_vacunas ?? [];
+$vacunas = listado_HistorialVacunas();
 $especies = listado_Especies();
+$desparasitaciones = listado_HistorialDesparasitaciones();
 
-$desparasitaciones = $desparasitaciones ?? [];
+/* $desparasitaciones = historialDesparasitaciones(); */
 $catalogoVacunas = $catalogoVacunas ?? [];
 
 
@@ -47,21 +47,91 @@ if ($modalError === 'eliminar') {
   <link rel="stylesheet" href="css/estilos_base_v2.css">
 
   <style>
-    #modalAgregar input.campo,
-    #modalEditar input.campo {
-      margin-bottom: 14px;
-    }
+        #modalAgregar input.campo,
+        #modalEditar input.campo {
+            margin-bottom: 14px;
+        }
 
-    .columna-lateral .tarjeta > .btn {
-      margin-top: 12px;
-    }
+        .columna-lateral .tarjeta > .btn {
+            margin-top: 12px;
+            align-self: flex-start;
+            flex-shrink: 0;
+        }
+
+        .columna-principal {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .tarjeta .tabla-envoltura {
+            overflow-y: auto;
+        }
+
+        .tarjeta .tabla-envoltura thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        @media (min-width: 769px) {
+            main {
+                display: flex;
+                flex-direction: column;
+                height: 100vh;
+                box-sizing: border-box;
+                overflow-y: auto;
+            }
+
+            main .panel-inicio {
+                flex: 1;
+                min-height: 0;
+                align-items: stretch;
+            }
+
+            .columna-lateral,
+            .columna-principal {
+                min-height: 0;
+            }
+
+            .columna-lateral .tarjeta,
+            .columna-principal .tarjeta {
+                flex: 0 1 auto;
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+            }
+
+            .columna-lateral .tarjeta {
+                max-height: 100%;
+            }
+            .columna-principal .tarjeta {
+                max-height: calc(50% - 8px);
+                /* flex: 1 1 0; */
+                /* min-height: 0; */
+                /* display: flex; */
+                /* flex-direction: column; */
+            }
+
+            .tarjeta .tabla-envoltura {
+                /* flex: 1; */
+                flex: 0 1 auto;
+                min-height: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .tarjeta .tabla-envoltura {
+                max-height: 360px;
+            }
+        }
   </style>
 </head>
 
 <body>
 <div class="layout">
 
-  <?php $paginaActiva = 'Veterinaria'; include __DIR__ . '/layout/sidebar.php'; ?>
+  <?php $paginaActiva = 'veterinaria'; include __DIR__ . '/layout/sidebar.php'; ?>
 
     <main>
     <div class="migaja"><a href="veterinaria_Inicio.php" class="link-tenue">Veterinaria</a> / Vacunas</div>
@@ -110,21 +180,26 @@ if ($modalError === 'eliminar') {
                       <th>Mascota</th>
                       <th>Fecha</th>
                       <th>Vacuna</th>
-                      <th>Lote</th>
                       <th>Proxima aplicacion</th>
                     </tr>
                   </thead>
                   <tbody id="tablaMascotas">
-                    <?php foreach ($vacunas as $v): ?>
-                      <tr>
-                        <td><?= htmlspecialchars($v['mascota']) ?></td>
-                        <td><?= htmlspecialchars($v['fecha_aplicacion']) ?></td>
-                        <td><?= htmlspecialchars($v['tipo_vacunas']) ?></td>
-                        <td><?= htmlspecialchars($v['lote']) ?></td>
-                        <td><?= htmlspecialchars($v['fecha_proxima']) ?></td>
-                        <td> <a class="btn" href="datosMascota.php?id_mascota=<?= urlencode((string)$m['id_mascota']) ?>"> Ver datos</a></td>
-                      </tr>
-                    <?php endforeach; ?>
+                    <?php if (count($vacunas) > 0) : ?>
+                        <?php foreach ($vacunas as $v): ?>
+                            <tr>
+                                <td><?= htmlspecialchars($v['mascota']) ?></td>
+                                <td><?= !empty($v['fecha_aplicacion']) ? formatearFechaEsp(htmlspecialchars((string)$v['fecha_aplicacion'])) : 'Sin fecha' ?></td>
+                                <td><?= htmlspecialchars($v['tipo_vacunas']) ?></td>
+                                <td><?= !empty($v['fecha_proxima']) ? formatearFechaEsp(htmlspecialchars((string)$v['fecha_proxima'])) : 'Sin fecha' ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <tr>
+                            <td colspan="7" style="text-align: center;">
+                                No hay vacunas registradas
+                            </td>
+                        </tr>
+                    <?php endif; ?>
                   </tbody>
                 </table>
               </div>
@@ -141,18 +216,28 @@ if ($modalError === 'eliminar') {
                         <th>Tipo</th>
                         <th>Producto</th>
                         <th>Dosis</th>
+                        <th>Proxima aplicacion</th>
                       </tr>
                     </thead>
                     <tbody id="tablaDespara">
-                      <?php foreach ($desparasitaciones as $d): ?>
+                      <?php if (count($desparasitaciones) > 0): ?>
+                        <?php foreach ($desparasitaciones as $d): ?>
+                            <tr>
+                              <td><?= htmlspecialchars($d['mascota']) ?></td>                        
+                              <td><?= date('d/m/Y', strtotime($d['fecha'])) ?></td>                        
+                              <td><?= htmlspecialchars($d['tipo']) ?></td>                        
+                              <td><?= htmlspecialchars($d['producto_utilizado']) ?></td>                        
+                              <td><?= htmlspecialchars((string)$d['dosis']) ?></td>                        
+                              <td><?= date('d/m/Y', strtotime($d['proxima_aplicacion'])) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                      <?php else: ?>
                         <tr>
-                          <td><?= htmlspecialchars($d['fecha']) ?></td> <!--La fecha de aqui saldra de la tabla citas-->
-                          <td><?= htmlspecialchars($d['tipo']) ?></td>
-                          <td><?= htmlspecialchars($d['producto_utilizado']) ?></td>
-                          <td><?= htmlspecialchars($d['dosis']) ?></td>
-                          <td> <a class="btn" href="datosMascota.php?id_mascota=<?= urlencode((string)$m['id_mascota']) ?>"> Ver datos</a></td>
+                          <td colspan="7" style="text-align: center;">
+                            No hay desparasitaciones registradas
+                          </td>
                         </tr>
-                      <?php endforeach; ?>
+                      <?php endif; ?>
                     </tbody>
                   </table>
                 </div>

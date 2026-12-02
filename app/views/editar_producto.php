@@ -24,6 +24,18 @@ require_once __DIR__ . '/../models/Productos.php';
 $id_producto = (int)($_GET['id'] ?? $old['id'] ?? 0);
 $producto = Productos::obtenerProductoPorId((int)($id_producto));
 $precioCompraLote = Productos::obtenerPrecioCompra($id_producto);
+$imagenesPendientes = $_SESSION['imagen_producto_pendiente_editar'] ?? [];
+$imagenPendiente = !empty($errores) && is_array($imagenesPendientes)
+    ? ($imagenesPendientes[$id_producto] ?? '')
+    : '';
+if (empty($errores)
+    && is_array($_SESSION['imagen_producto_pendiente_editar'] ?? null)
+    && isset($_SESSION['imagen_producto_pendiente_editar'][$id_producto])) {
+    unset($_SESSION['imagen_producto_pendiente_editar'][$id_producto]);
+}
+$imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
+    ? $imagenPendiente
+    : (is_string($old['imagen'] ?? null) ? $old['imagen'] : ($producto['imagen'] ?? ''));
 
 
 ?>
@@ -190,7 +202,10 @@ $precioCompraLote = Productos::obtenerPrecioCompra($id_producto);
           <label class="label-campo" for="imagen">Imagen del producto:</label>
           <input
           type="file" class="campo" id="imagen" name="imagen" accept="image/*">
-          <img id="preview-crop" alt="Vista previa recortada (cuadrado)">
+          <img id="preview-crop"
+              alt="Vista previa recortada (cuadrado)"
+              src="<?= $imagenProducto !== '' ? htmlspecialchars('../../' . ltrim($imagenProducto, '/')) : '' ?>"
+              style="<?= $imagenProducto !== '' ? 'display: block;' : '' ?>">
         </div>
 
         <div id="modal-crop">

@@ -59,8 +59,43 @@ if (
 }
 
 $valorCampo = static function (string $campo, string $porDefecto = '') use ($old): string {
-  return htmlspecialchars((string)($old[$campo] ?? $porDefecto), ENT_QUOTES, 'UTF-8');
+  $valor = (string)($old[$campo] ?? $porDefecto);
+  if (in_array($campo, ['fecha_entrada', 'fecha_salida'], true) && $valor !== '') {
+    $valor = str_replace(' ', 'T', substr($valor, 0, 16));
+    if (strlen($valor) === 10) {
+      $valor .= 'T00:00';
+    }
+  }
+  return htmlspecialchars($valor, ENT_QUOTES, 'UTF-8');
 };
+
+$horarioAlimentacionActual = (string)($old['horario_alimentacion_opcion'] ?? $old['horario_alimentacion'] ?? '');
+$horarioMedicamentosActual = (string)($old['horario_medicamentos_opcion'] ?? $old['horario_medicamentos'] ?? '');
+$horarioAlimentacionPersonalizado = (string)($old['horario_alimentacion_otro'] ?? '');
+$horarioMedicamentosPersonalizado = (string)($old['horario_medicamentos_otro'] ?? '');
+if (($old['horario_alimentacion_opcion'] ?? '') === 'Otro' && $horarioAlimentacionPersonalizado === '') {
+  $horarioAlimentacionPersonalizado = (string)($old['horario_alimentacion'] ?? '');
+}
+if (($old['horario_medicamentos_opcion'] ?? '') === 'Otro' && $horarioMedicamentosPersonalizado === '') {
+  $horarioMedicamentosPersonalizado = (string)($old['horario_medicamentos'] ?? '');
+}
+$horariosAlimentacionComunes = [
+  '8:00 am y 6:00 pm' => '8:00 a. m. y 6:00 p. m.',
+  '7:00 am y 7:00 pm' => '7:00 a. m. y 7:00 p. m.',
+  '6:00 am y 6:00 pm' => '6:00 a. m. y 6:00 p. m.',
+  '7:00 am, 1:00 pm y 7:00 pm' => '7:00 a. m., 1:00 p. m. y 7:00 p. m.',
+  '8:00 am, 2:00 pm y 8:00 pm' => '8:00 a. m., 2:00 p. m. y 8:00 p. m.',
+  '8:00 am' => '8:00 a. m.',
+  '12:00 pm' => '12:00 p. m.',
+];
+$horariosMedicamentosComunes = [
+  '8:00 am y 8:00 pm' => '8:00 a. m. y 8:00 p. m.',
+  '7:00 am y 7:00 pm' => '7:00 a. m. y 7:00 p. m.',
+  '6:00 am y 6:00 pm' => '6:00 a. m. y 6:00 p. m.',
+  '6:00 am, 2:00 pm y 10:00 pm' => '6:00 a. m., 2:00 p. m. y 10:00 p. m.',
+  '7:00 am, 3:00 pm y 11:00 pm' => '7:00 a. m., 3:00 p. m. y 11:00 p. m.',
+  '8:00 am, 2:00 pm y 8:00 pm' => '8:00 a. m., 2:00 p. m. y 8:00 p. m.',
+];
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -158,11 +193,11 @@ $valorCampo = static function (string $campo, string $porDefecto = '') use ($old
               </div>
               <div>
                 <label class="label-campo" for="fecha_entrada">Fecha de entrada *:</label>
-                <input type="date" class="campo" id="fecha_entrada" name="fecha_entrada" value="<?= $valorCampo('fecha_entrada') ?>" required>
+                <input type="datetime-local" class="campo" id="fecha_entrada" name="fecha_entrada" value="<?= $valorCampo('fecha_entrada') ?>" required>
               </div>
               <div>
                 <label class="label-campo" for="fecha_salida">Fecha de salida *:</label>
-                <input type="date" class="campo" id="fecha_salida" name="fecha_salida" value="<?= $valorCampo('fecha_salida') ?>" required>
+                <input type="datetime-local" class="campo" id="fecha_salida" name="fecha_salida" value="<?= $valorCampo('fecha_salida') ?>" required>
               </div>
               <div>
                 <label class="label-campo" for="noches">Noches:</label>
@@ -227,7 +262,20 @@ $valorCampo = static function (string $campo, string $porDefecto = '') use ($old
               </div>
               <div>
                 <label class="label-campo" for="horario_alimentacion">Horario de alimentación:</label>
-                <input type="text" class="campo" id="horario_alimentacion" name="horario_alimentacion" maxlength="50" value="<?= $valorCampo('horario_alimentacion') ?>" placeholder="Ej. 8:00 y 18:00">
+                <select class="campo" id="horario_alimentacion" name="horario_alimentacion_opcion">
+                  <option value="" <?= $horarioAlimentacionActual === '' ? 'selected' : '' ?>>Seleccionar...</option>
+                  <?php if ($horarioAlimentacionActual !== '' && $horarioAlimentacionActual !== 'Otro' && !array_key_exists($horarioAlimentacionActual, $horariosAlimentacionComunes)): ?>
+                    <option value="<?= htmlspecialchars($horarioAlimentacionActual, ENT_QUOTES, 'UTF-8') ?>" selected>Horario guardado: <?= htmlspecialchars($horarioAlimentacionActual, ENT_QUOTES, 'UTF-8') ?></option>
+                  <?php endif; ?>
+                  <?php foreach ($horariosAlimentacionComunes as $valorHorario => $etiquetaHorario): ?>
+                    <option value="<?= htmlspecialchars($valorHorario, ENT_QUOTES, 'UTF-8') ?>" <?= $horarioAlimentacionActual === $valorHorario ? 'selected' : '' ?>><?= htmlspecialchars($etiquetaHorario, ENT_QUOTES, 'UTF-8') ?></option>
+                  <?php endforeach; ?>
+                  <option value="Otro" <?= $horarioAlimentacionActual === 'Otro' ? 'selected' : '' ?>>Otro</option>
+                </select>
+                <div id="contenedor-horario-alimentacion-otro" <?= $horarioAlimentacionActual === 'Otro' ? '' : 'hidden' ?>>
+                  <label class="label-campo" for="horario_alimentacion_otro">Especifica el horario:</label>
+                  <input type="text" class="campo" id="horario_alimentacion_otro" name="horario_alimentacion_otro" maxlength="50" value="<?= htmlspecialchars($horarioAlimentacionPersonalizado, ENT_QUOTES, 'UTF-8') ?>" placeholder="Ej. 9:00 am y 6:00 pm" <?= $horarioAlimentacionActual === 'Otro' ? 'required' : 'disabled' ?>>
+                </div>
               </div>
               <div>
                 <label class="label-campo" for="medicamentos">Medicamentos:</label>
@@ -235,7 +283,20 @@ $valorCampo = static function (string $campo, string $porDefecto = '') use ($old
               </div>
               <div>
                 <label class="label-campo" for="horario_medicamentos">Horario de medicamentos:</label>
-                <input type="text" class="campo" id="horario_medicamentos" name="horario_medicamentos" maxlength="50" value="<?= $valorCampo('horario_medicamentos') ?>" placeholder="Obligatorio si hay medicamentos">
+                <select class="campo" id="horario_medicamentos" name="horario_medicamentos_opcion">
+                  <option value="" <?= $horarioMedicamentosActual === '' ? 'selected' : '' ?>>Seleccionar...</option>
+                  <?php if ($horarioMedicamentosActual !== '' && $horarioMedicamentosActual !== 'Otro' && !array_key_exists($horarioMedicamentosActual, $horariosMedicamentosComunes)): ?>
+                    <option value="<?= htmlspecialchars($horarioMedicamentosActual, ENT_QUOTES, 'UTF-8') ?>" selected>Horario guardado: <?= htmlspecialchars($horarioMedicamentosActual, ENT_QUOTES, 'UTF-8') ?></option>
+                  <?php endif; ?>
+                  <?php foreach ($horariosMedicamentosComunes as $valorHorario => $etiquetaHorario): ?>
+                    <option value="<?= htmlspecialchars($valorHorario, ENT_QUOTES, 'UTF-8') ?>" <?= $horarioMedicamentosActual === $valorHorario ? 'selected' : '' ?>><?= htmlspecialchars($etiquetaHorario, ENT_QUOTES, 'UTF-8') ?></option>
+                  <?php endforeach; ?>
+                  <option value="Otro" <?= $horarioMedicamentosActual === 'Otro' ? 'selected' : '' ?>>Otro</option>
+                </select>
+                <div id="contenedor-horario-medicamentos-otro" <?= $horarioMedicamentosActual === 'Otro' ? '' : 'hidden' ?>>
+                  <label class="label-campo" for="horario_medicamentos_otro">Especifica el horario:</label>
+                  <input type="text" class="campo" id="horario_medicamentos_otro" name="horario_medicamentos_otro" maxlength="100" value="<?= htmlspecialchars($horarioMedicamentosPersonalizado, ENT_QUOTES, 'UTF-8') ?>" placeholder="Ej. 9:00 am y 9:00 pm" <?= $horarioMedicamentosActual === 'Otro' ? 'required' : 'disabled' ?>>
+                </div>
               </div>
               <div>
                 <label class="label-campo" for="persona_recoge">Persona que recoge *:</label>
@@ -270,7 +331,7 @@ $valorCampo = static function (string $campo, string $porDefecto = '') use ($old
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
 
-  <script src="js/hotel.js"></script>
+  <script src="js/hotel.js?v=<?= filemtime(__DIR__ . '/js/hotel.js') ?>"></script>
 </body>
 
 </html>

@@ -14,8 +14,16 @@ if (strtolower((string)($_SESSION['rol'] ?? '')) !== 'admin')
   exit();
 }
 require_once __DIR__ . '/../models/usuarios_db.php';
-$listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion());
 $usuario=$_SESSION['usuario'];
+$mensaje=$_SESSION['mensaje']??'';
+$error=$_SESSION['error']??'';
+unset($_SESSION['mensaje'],$_SESSION['error']);
+
+$filtroTipo     = $_GET['tipo'] ?? 'todos';
+$filtroRol      = $_GET['rol'] ?? 'todos';
+$filtroEstado   = $_GET['estado'] ?? 'todos';
+$filtroBusqueda = trim((string)($_GET['q'] ?? ''));
+$listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion());
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -35,6 +43,13 @@ $usuario=$_SESSION['usuario'];
       <div class="encabezado-pagina">
           <h1>Modulo de usuarios</h1>
       </div>
+      <?php if (!empty($mensaje)): ?>
+        <p class='msg-success'><?= htmlspecialchars($mensaje) ?></p>
+      <?php endif; ?>
+
+      <?php if (!empty($error)): ?>
+        <p class='msg-error'><?= htmlspecialchars($error) ?></p>
+      <?php endif; ?>
       <?php
       if (empty($listaUsuarios)): ?>
         <div style="background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center;">
@@ -45,15 +60,87 @@ $usuario=$_SESSION['usuario'];
         
         <div class="tarjeta">
           <div class="barra-acciones">
-              <a class="btn" href="registro_usuario.php">+ Agregar usuario</a>
+            <a class="btn" href="registro_usuario.php">+ Agregar usuario</a>
           </div>
+          <style>
+              .panel-filtros {position: relative;background: #f5e6be;border: 2px solid #c5a86b; border-radius: 8px;padding: 14px 16px;margin-bottom: 18px;animation: cambiarBorde 3s ease-in-out infinite alternate;}
+              @keyframes cambiarBorde {0% {border-color: #c5a86b;box-shadow: 0 0 0 rgba(74, 46, 22, 0);} 100% {border-color: #4a2e16;box-shadow: 0 0 8px rgba(74, 46, 22, 0.25);}}
+              .filtros-campos {display: flex;flex-wrap: wrap;align-items: flex-end;gap: 12px;flex: 1 1 auto;}
+              .filtro-grupo {display: flex;flex-direction: column;gap: 5px;min-width: 145px;}
+              .filtro-grupo.filtro-buscar {flex: 1 1 210px;min-width: 190px;}
+              .filtro-grupo label {font-size: 12px;font-weight: 700;color: #4a2e16;letter-spacing: 0.2px;}
+              .filtro-grupo select,
+              .filtro-grupo input {height: 36px;padding: 0 10px;border: 1px solid #c5a86b;border-radius: 6px;background-color: #fffdf7;color: #2f1e10;font-size: 13px;outline: none;transition: border-color 0.15s ease, box-shadow 0.15s ease;}
+              .filtro-grupo select:focus,
+              .filtro-grupo input:focus {border-color: #6b3e19;box-shadow: 0 0 0 3px rgba(107, 62, 25, 0.14);}
+              .filtros-acciones {display: flex;align-items: center;gap: 10px;height: 36px;}
+              .contador-resultados {font-size: 12.5px;font-weight: 600;color: #5a3a1e;white-space: nowrap;padding: 6px 10px;background: rgba(255, 253, 247, 0.75);border: 1px solid #d8be84;border-radius: 6px;}
+              .btn-limpiar-filtro {height: 26px;padding: 0 14px;border: 1px solid #8c5828;border-radius: 6px;background: #a67342;color: #fff;font-size: 13px;font-weight: 600;cursor: pointer;transition: background-color 0.15s ease;}
+              .btn-limpiar-filtro:hover {background: #8c5d30;}
+          </style>
+          <div class="panel-filtros" id="barra-filtros">
+            <div class="filtros-campos">
+              <div class="filtro-grupo">
+                <label for="filtro-origen">Origen</label>
+                <select id="filtro-origen">
+                  <option value="todos">Todos</option>
+                  <option value="sistema">Sistema (Personal)</option>
+                  <option value="cliente">Clientes</option>
+                </select>
+              </div>
+
+              <div class="filtro-grupo">
+                <label for="filtro-rol">Rol</label>
+                <select id="filtro-rol">
+                  <option value="todos">Todos los roles</option>
+                  <option value="cliente">Cliente</option>
+                  <option value="admin">Admin</option>
+                  <option value="veterinario">Veterinario</option>
+                  <option value="vendedor">Vendedor</option>
+                  <option value="estilista">Estilista</option>
+                  <option value="recepcionista">Recepcionista</option>
+                  <option value="hotelero">Hotelero</option>
+                  <option value="cajero">Cajero</option>
+                </select>
+              </div>
+
+              <div class="filtro-grupo">
+                <label for="filtro-estado">Estado</label>
+                <select id="filtro-estado">
+                  <option value="todos">Todos</option>
+                  <option value="activo">Activo</option>
+                  <option value="inactivo">Inactivo</option>
+                </select>
+              </div>
+
+              <div class="filtro-grupo filtro-buscar">
+                <label for="filtro-busqueda">Buscar</label>
+                <input
+                  type="search"
+                  id="filtro-busqueda"
+                  placeholder="Usuario o nombre..."
+                  autocomplete="off"
+                >
+              </div>
+            </div>
+
+            <div class="filtros-acciones">
+              <span class="contador-resultados" id="contador-resultados">
+                Mostrando <?= count($listaUsuarios) ?> de <?= count($listaUsuarios) ?>
+              </span>
+              <button type="button" id="btn-limpiar-filtros" class="btn-limpiar-filtro">
+                Limpiar
+              </button>
+            </div>
+        </div>
+
           <div class="tabla-envoltura">
-            <table border="1" style="width: 100%; border-collapse: collapse; text-align: left; background: #fff;">
+            <table id="tabla-usuarios" border="1" style="width: 100%; border-collapse: collapse; text-align: left; background: #fff;">
               <thead>
                 <tr style="background: #f5f5f5;">
                   <th style="padding: 10px;">ID</th>
                   <th style="padding: 10px;">Usuario</th>
-                  <th style="padding: 10px;">Empleado Asociado</th>
+                  <th style="padding: 10px;">Empleado / Cliente</th>
                   <th style="padding: 10px;">Rol</th>
                   <th style="padding: 10px;">Fecha de creación</th>
                   <th style="padding: 10px;">Último acceso</th>
@@ -63,24 +150,45 @@ $usuario=$_SESSION['usuario'];
               </thead>
               <tbody>
                 <?php foreach ($listaUsuarios as $u): ?>
-                  <tr>
-                    <td style="padding: 10px;"><?php echo htmlspecialchars((string)$u['id_usuario'] ?? ''); ?></td>
-                    <td style="padding: 10px;"><?php echo htmlspecialchars($u['usuario'] ?? ''); ?></td>
-                    <td style="padding: 10px;"><?php echo htmlspecialchars($u['empleado_asociado'] ?? ''); ?></td>
-                    <td style="padding: 10px;"><?php echo htmlspecialchars($u['rol'] ?? ''); ?></td>
-                    <td style="padding: 10px;"><?php echo htmlspecialchars($u['fecha_creacion'] ?? ''); ?></td>
-                    <td style="padding: 10px;"><?php echo htmlspecialchars($u['ultimo_acceso'] ?? ''); ?></td>
-                    <td style="padding: 10px;"><?php echo htmlspecialchars($u['estado'] ?? ''); ?></td>
+                  <?php
+                    $origen = strtolower((string)($u['origen'] ?? 'sistema'));
+                    $rol    = strtolower((string)($u['rol'] ?? ''));
+                    $estado = strtolower((string)($u['estado'] ?? ''));
+                    $textoBuscar = mb_strtolower(
+                        trim(($u['usuario'] ?? '') . ' ' . ($u['nombre_asociado'] ?? '') . ' ' . ($u['id_registro'] ?? '')),
+                        'UTF-8'
+                    );
+                    $esCliente = ($origen === 'cliente');
+                  ?>
+                  <tr
+                    data-origen="<?= htmlspecialchars($origen) ?>"
+                    data-rol="<?= htmlspecialchars($rol) ?>"
+                    data-estado="<?= htmlspecialchars($estado) ?>"
+                    data-texto="<?= htmlspecialchars($textoBuscar) ?>"
+                  >
+                    <td style="padding: 10px;"><?= htmlspecialchars((string)($u['id_registro'] ?? '')) ?></td>
+                    <td style="padding: 10px;"><?= htmlspecialchars((string)($u['usuario'] ?? '')) ?></td>
+                    <td style="padding: 10px;"><?= htmlspecialchars((string)($u['nombre_asociado'] ?? '')) ?></td>
+                    <td style="padding: 10px;"><?= htmlspecialchars((string)($u['rol'] ?? '')) ?></td>
+                    <td style="padding: 10px;"><?= htmlspecialchars((string)($u['fecha_creacion'] ?? '')) ?></td>
+                    <td style="padding: 10px;"><?= htmlspecialchars((string)($u['ultimo_acceso'] ?? '—')) ?></td>
+                    <td style="padding: 10px;"><?= htmlspecialchars((string)($u['estado'] ?? '')) ?></td>
 
-                    <!-- Celda de acciones con white-space: nowrap; -->
                     <td style="padding: 10px; text-align: center; white-space: nowrap;">
-                      <a class="btn btn-chico" href="editar_usuarios.php?id_usuario=<?= $u['id_usuario'] ?>">Editar</a>
-                      <a class="btn btn-chico btn-peligro" href="../controllers/eliminar_usuario.php?id=<?= $u['id_usuario'] ?>" style="margin-left: 6px;" onclick="return confirm('¿Seguro que quieres eliminar este usuario?');">Eliminar</a>
+                      <?php if (!$esCliente): ?>
+                        <a class="btn btn-chico" href="editar_usuarios.php?id_usuario=<?= urlencode((string)$u['id_registro']) ?>">Editar</a>
+                        <a class="btn btn-chico btn-peligro" href="../controllers/eliminar_usuario.php?id=<?= urlencode((string)$u['id_registro']) ?>" style="margin-left: 6px;" onclick="return confirm('¿Seguro que quieres eliminar este usuario?');">Eliminar</a>
+                      <?php else: ?>
+                        <span style="font-size: 12px; opacity: 0.75;">Cuenta de cliente</span>
+                      <?php endif; ?>
                     </td>
                   </tr>
                 <?php endforeach; ?>
               </tbody>
             </table>
+            <p id="sin-coincidencias" style="display: none; padding: 14px; text-align: center; color: #666;">
+              No hay registros que coincidan con los filtros seleccionados.
+            </p>
           </div> 
         </div>  
 
@@ -91,6 +199,65 @@ $usuario=$_SESSION['usuario'];
   <footer>
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
+
+  <script>
+    (function () {
+      const filtroOrigen = document.getElementById('filtro-origen');
+      const filtroRol = document.getElementById('filtro-rol');
+      const filtroEstado = document.getElementById('filtro-estado');
+      const filtroBusqueda = document.getElementById('filtro-busqueda');
+      const btnLimpiar = document.getElementById('btn-limpiar-filtros');
+      const contadorResultados = document.getElementById('contador-resultados');
+      const filas = Array.from(document.querySelectorAll('#tabla-usuarios tbody tr'));
+      const totalFilas = filas.length;
+      const sinCoincidencias = document.getElementById('sin-coincidencias');
+
+      function aplicarFiltros() {
+        const origenVal = (filtroOrigen?.value || 'todos').toLowerCase();
+        const rolVal = (filtroRol?.value || 'todos').toLowerCase();
+        const estadoVal = (filtroEstado?.value || 'todos').toLowerCase();
+        const textoVal = (filtroBusqueda?.value || '').trim().toLowerCase();
+
+        let visibles = 0;
+
+        filas.forEach((fila) => {
+          const fOrigen = (fila.dataset.origen || '').toLowerCase();
+          const fRol = (fila.dataset.rol || '').toLowerCase();
+          const fEstado = (fila.dataset.estado || '').toLowerCase();
+          const fTexto = (fila.dataset.texto || '').toLowerCase();
+
+          const coincideOrigen = (origenVal === 'todos') || (fOrigen === origenVal);
+          const coincideRol = (rolVal === 'todos') || (fRol === rolVal);
+          const coincideEstado = (estadoVal === 'todos') || (fEstado === estadoVal);
+          const coincideTexto = (textoVal === '') || fTexto.includes(textoVal);
+
+          const mostrar = coincideOrigen && coincideRol && coincideEstado && coincideTexto;
+          fila.style.display = mostrar ? '' : 'none';
+          if (mostrar) visibles++;
+        });
+
+        if (contadorResultados) {
+          contadorResultados.textContent = `Mostrando ${visibles} de ${totalFilas}`;
+        }
+        if (sinCoincidencias) {
+          sinCoincidencias.style.display = visibles === 0 ? 'block' : 'none';
+        }
+      }
+
+      [filtroOrigen, filtroRol, filtroEstado].forEach((el) => {
+        el?.addEventListener('change', aplicarFiltros);
+      });
+      filtroBusqueda?.addEventListener('input', aplicarFiltros);
+
+      btnLimpiar?.addEventListener('click', () => {
+        if (filtroOrigen) filtroOrigen.value = 'todos';
+        if (filtroRol) filtroRol.value = 'todos';
+        if (filtroEstado) filtroEstado.value = 'todos';
+        if (filtroBusqueda) filtroBusqueda.value = '';
+        aplicarFiltros();
+      });
+    })();
+  </script>
 
 </body>
 </html>

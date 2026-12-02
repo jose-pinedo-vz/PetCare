@@ -6,6 +6,7 @@
     const formularioRegistro = document.getElementById('formulario-registro-pedido');
     const selectorProducto = document.getElementById('pedido-producto');
     const selectorProveedor = document.getElementById('pedido-proveedor');
+    const campoLote = document.getElementById('pedido-id');
     const campoPrecio = document.getElementById('pedido-precio');
     const campoCantidad = document.getElementById('pedido-cantidad');
     const botonRegistrar = formularioRegistro.querySelector('.lote-dialog-acciones button:last-child');
@@ -13,6 +14,7 @@
     const token = dialogoRegistro.dataset.csrf;
     let pedidoActivo = null;
     let productosPendientes = [];
+    let loteSiguiente = campoLote.value;
 
     const establecerVisibilidad = (elemento, visible) => {
         elemento.hidden = !visible;
@@ -93,16 +95,17 @@
     };
 
     const actualizarEstadoTarjeta = (tarjeta, estado, totalEstimado = 0) => {
-        tarjeta.dataset.estado = estado;
+        const estadoNormalizado = String(estado || '').toLocaleLowerCase('es');
+        tarjeta.dataset.estado = estadoNormalizado;
         const insignia = tarjeta.querySelector('.pedido-encabezado .historial-estado');
-        const clase = estado === 'entregado' ? 'pagada' : estado === 'cancelado' ? 'cancelada' : 'pendiente';
-        const texto = estado === 'entregado' ? 'Entregado' : estado === 'cancelado' ? 'Cancelado' : 'Pendiente';
+        const clase = ['entregado', 'pagado'].includes(estadoNormalizado) ? 'pagada' : estadoNormalizado === 'cancelado' ? 'cancelada' : 'pendiente';
+        const texto = estadoNormalizado === 'entregado' ? 'Entregado' : estadoNormalizado === 'pagado' ? 'Pagado' : estadoNormalizado === 'cancelado' ? 'Cancelado' : 'Pendiente';
         insignia.textContent = texto;
         insignia.className = `historial-estado ${clase}`;
 
         const resumenTotal = tarjeta.querySelector('[data-pedido-total]');
         if (resumenTotal) {
-            if (estado === 'entregado') {
+            if (['entregado', 'pagado'].includes(estadoNormalizado)) {
                 resumenTotal.querySelector('strong').textContent = formatoDinero(totalEstimado);
                 establecerVisibilidad(resumenTotal, true);
             } else {
@@ -171,6 +174,7 @@
             const tarjeta = boton.closest('[data-pedido]');
             pedidoActivo = tarjeta?.dataset.pedidoId || null;
             formularioRegistro.reset();
+            campoLote.value = loteSiguiente;
             campoPrecio.value = '';
             campoPrecio.readOnly = true;
             campoPrecio.placeholder = '';
@@ -215,13 +219,14 @@
                 body: datos
             });
             productosPendientes = resultado.productos_pendientes;
+            loteSiguiente = resultado.lote_siguiente;
+            campoLote.value = loteSiguiente;
             renderizarOpcionesProducto();
             campoPrecio.value = '';
             campoPrecio.readOnly = true;
             campoPrecio.placeholder = '';
             campoCantidad.value = '';
             campoCantidad.removeAttribute('max');
-            document.getElementById('pedido-id').value = '';
             document.getElementById('pedido-caducidad').value = '';
             mostrarMensaje(
                 formularioRegistro,
@@ -256,6 +261,7 @@
         if (!tarjeta) return;
         pedidoActivo = tarjeta.dataset.pedidoId;
         formularioRegistro.reset();
+        campoLote.value = loteSiguiente;
         campoPrecio.value = '';
         campoPrecio.readOnly = true;
         campoPrecio.placeholder = '';
@@ -274,6 +280,7 @@
         try {
             const datos = await solicitar(`${api}?accion=detalles&id=${encodeURIComponent(tarjeta.dataset.pedidoId)}`);
             const pedido = datos.pedido;
+            const estadoPedido = String(pedido.estado || '').toLocaleLowerCase('es');
             pedidoActivo = pedido.clave_compra;
             document.getElementById('modal-pedido-folio').textContent = `ORD-${pedido.clave_compra}`;
             document.getElementById('modal-pedido-proveedor').textContent = pedido.proveedor;
@@ -286,13 +293,14 @@
             document.getElementById('modal-pedido-total').textContent = formatoDinero(pedido.total_estimado);
             establecerVisibilidad(
                 document.getElementById('resumen-total-pedido'),
-                pedido.estado === 'entregado'
+                ['entregado', 'pagado'].includes(estadoPedido)
             );
             const estadoModal = document.getElementById('modal-pedido-estado');
-            estadoModal.textContent = pedido.estado === 'entregado'
+            estadoModal.textContent = estadoPedido === 'entregado'
                 ? 'Entregado'
-                : pedido.estado === 'cancelado' ? 'Cancelado' : 'Pendiente';
-            estadoModal.className = `historial-estado ${pedido.estado === 'entregado' ? 'pagada' : pedido.estado === 'cancelado' ? 'cancelada' : 'pendiente'}`;
+                : estadoPedido === 'pagado' ? 'Pagado'
+                : estadoPedido === 'cancelado' ? 'Cancelado' : 'Pendiente';
+            estadoModal.className = `historial-estado ${['entregado', 'pagado'].includes(estadoPedido) ? 'pagada' : estadoPedido === 'cancelado' ? 'cancelada' : 'pendiente'}`;
 
             const cuerpo = document.getElementById('modal-pedido-productos');
             cuerpo.replaceChildren(...pedido.productos.map((producto) => {

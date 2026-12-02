@@ -27,12 +27,15 @@ function extraerDatosMascota(): array {
         $idMascota = (int) ($_SESSION['oldMascota'] ?? 0);
     }
 
-    unset($_SESSION['oldMascota']);
+    unset($_SESSION['mascotaSeleccionada'], $_SESSION['oldMascota']);
 
     $listaMascotas = Veterinaria::listaMascotas();
     $detMascotas = [];
     $detProp = [];
     $edad = '';
+    $vacunas = [];
+    $imagenes = [];
+    $desparasitacion = ['fecha' => '', 'producto' => '', 'proxima' => ''];
 
     if ($idMascota > 0) {
         $detMascotas = Veterinaria::obtenerNombreMascota($idMascota);
@@ -41,9 +44,22 @@ function extraerDatosMascota(): array {
             unset($_SESSION['mascotaSeleccionada']);
             $idMascota = 0;
         } else {
-            $_SESSION['mascotaSeleccionada'] = $idMascota;
             $detProp = Veterinaria::obtenerDatosPropietario($idMascota);
             $edad = calcularEdad((string) ($detMascotas['edad'] ?? ''));
+            $vacunas = Veterinaria::historialVacunasMascota($idMascota);
+            $imagenes = Veterinaria::historialImagenesMascota($idMascota);
+
+            $desparasitacion['fecha'] = (string) ($detMascotas['ultima_desparasitacion'] ?? '');
+
+            $ultimaDesServicio = Veterinaria::ultimaDesparasitacionMascota($idMascota);
+
+            if ($ultimaDesServicio && ($desparasitacion['fecha'] === '' || $ultimaDesServicio['fecha'] >= $desparasitacion['fecha'])) {
+                $desparasitacion = [
+                    'fecha' => $ultimaDesServicio['fecha'],
+                    'producto' => (string) ($ultimaDesServicio['producto_utilizado'] ?? ''),
+                    'proxima' => (string) ($ultimaDesServicio['proxima_aplicacion'] ?? '') 
+                ];
+            }
         }
     } 
 
@@ -52,13 +68,20 @@ function extraerDatosMascota(): array {
         'listaMascotas' => $listaMascotas,
         'detMascotas' => $detMascotas, 
         'detProp' => $detProp,
-        'edad' => $edad
+        'edad' => $edad,
+        'vacunas' => $vacunas,
+        'imagenes' => $imagenes,
+        'desparasitacion' => $desparasitacion
     ];
 }
 
 function extraerCitasHoy(): array {
     return Veterinaria::citasHoyVeterinaria(date('Y-m-d'));
 }
+
+/* function historialDesparasitaciones(): array { */
+/*     return Veterinaria::conseguirHistorialDesparasitacion(); */
+/* } */
 
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {

@@ -24,7 +24,7 @@ class Ventas
                                 WHERE l.id_producto = p.id_producto
                                     AND (l.fecha_caducidad IS NULL OR l.fecha_caducidad >= CURDATE())), 0) AS existencia
                  FROM productos p
-                 WHERE p.estado IN ('activo', '1')
+                 WHERE p.estado = 1
                    AND (p.codigo LIKE :codigo OR p.nombre LIKE :nombre)
                  ORDER BY p.nombre
                  LIMIT 50"
@@ -49,11 +49,17 @@ class Ventas
                                   WHERE l.id_producto = p.id_producto
                                     AND (l.fecha_caducidad IS NULL OR l.fecha_caducidad >= CURDATE())), 0) AS existencia
                  FROM productos p
-                 WHERE p.estado IN ('activo', '1') AND p.codigo = ?"
+                 WHERE p.estado = 1 AND p.codigo = ?
+                 ORDER BY existencia DESC
+                 LIMIT 2"
             );
             $stmt->execute([$codigo]);
-            $producto = $stmt->fetch(PDO::FETCH_ASSOC);
-            return $producto ?: null;
+            $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            // Dos productos con el mismo codigo: no se adivina cual es
+            if (count($filas) > 1) {
+                return ['duplicado' => true];
+            }
+            return $filas[0] ?? null;
         } catch (Exception $e) {
             error_log("Error en Ventas::buscarProductoPorCodigo: " . $e->getMessage());
             return null;
@@ -87,7 +93,7 @@ class Ventas
     {
         $formasValidas = ['efectivo', 'tarjeta', 'transferencia'];
         if ((empty($items) && empty($servicios)) || !in_array($formaPago, $formasValidas, true)) {
-            return ['ok' => false, 'error' => 'Datos de venta no validos.'];
+            return ['ok' => false, 'error' => 'Datos de venta no válidos.'];
         }
 
         // Referencia y observaciones del pago (efectivo no lleva)
@@ -110,8 +116,9 @@ class Ventas
         } elseif ($formaPago === 'transferencia') {
             $ref = $datosPago['referencia'] ?? '';
             $ref = is_scalar($ref) ? trim((string)$ref) : '';
-            if ($ref !== '' && !preg_match('/^[A-Za-z0-9-]{1,30}$/', $ref)) {
-                return ['ok' => false, 'error' => 'La referencia de transferencia debe tener maximo 30 caracteres (solo letras, numeros y guiones).'];
+            $errRef = PagosAdmin::validarReferencia(ConexionDB::obtenerConexion(), $ref);
+            if ($errRef !== null) {
+                return ['ok' => false, 'error' => $errRef];
             }
             $referenciaPago = ($ref === '') ? null : $ref;
             $observacionesPago = 'Transferencia';
@@ -122,6 +129,9 @@ class Ventas
         $corteAbierto = CorteCaja::obtenerCorteAbierto($db, $idEmpleado);
         if (!$corteAbierto) {
             return ['ok' => false, 'error' => 'No tienes un corte de caja abierto. Debes abrir caja antes de registrar ventas.'];
+        }
+        if (CorteCaja::arqueoPendiente((int)$corteAbierto['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
         }
         $idCorte = (int)$corteAbierto['id'];
 
@@ -143,24 +153,24 @@ class Ventas
                 $cantidad = (int)($item['cantidad'] ?? 0);
                 $descuento = (float)($item['descuento'] ?? 0);
 
-                if ($idProducto <= 0 || $cantidad <= 0 || $descuento < 0 || $descuento > 100) {
-                    throw new Exception('Producto, cantidad o descuento no validos.');
+                if ($idProducto <= 0 || $cantidad <= 0 || $descuento < 0 || $descuento > 99) {
+                    throw new Exception('Producto, cantidad o descuento no válidos.');
                 }
                 if (isset($vistos[$idProducto])) {
-                    throw new Exception('Un producto esta repetido en la venta.');
+                    throw new Exception('Un producto está repetido en la venta.');
                 }
                 $vistos[$idProducto] = true;
 
                 // El producto debe estar activo
                 $stmt = $db->prepare(
                     "SELECT nombre, precio_venta FROM productos
-                     WHERE id_producto = ? AND estado IN ('activo', '1')"
+                     WHERE id_producto = ? AND estado = 1"
                 );
                 $stmt->execute([$idProducto]);
                 $prod = $stmt->fetch(PDO::FETCH_ASSOC);
 
                 if (!$prod) {
-                    throw new Exception('Un producto ya no esta disponible.');
+                    throw new Exception('Un producto ya no está disponible.');
                 }
 
                 // Lotes sin vencer, primero el que caduca antes (FOR UPDATE los bloquea)
@@ -217,18 +227,18 @@ class Ventas
             $vistosServ = [];
             foreach ($servicios as $serv) {
                 if (!is_array($serv)) {
-                    throw new Exception('Servicio o descuento no validos.');
+                    throw new Exception('Servicio o descuento no válidos.');
                 }
                 $idServicio = (int)($serv['id_servicio'] ?? 0);
                 $idCita = (int)($serv['id_cita'] ?? 0);
                 $descServ = (float)($serv['descuento'] ?? 0);
 
-                if ($idServicio <= 0 || $descServ < 0 || $descServ > 100) {
-                    throw new Exception('Servicio o descuento no validos.');
+                if ($idServicio <= 0 || $descServ < 0 || $descServ > 99) {
+                    throw new Exception('Servicio o descuento no válidos.');
                 }
                 $clave = $idCita > 0 ? 'c' . $idCita : 's' . $idServicio;
                 if (isset($vistosServ[$clave])) {
-                    throw new Exception('Un servicio esta repetido en la venta.');
+                    throw new Exception('Un servicio está repetido en la venta.');
                 }
                 $vistosServ[$clave] = true;
 
@@ -265,7 +275,7 @@ class Ventas
                 $srv = $stmt->fetch(PDO::FETCH_ASSOC);
 
                 if (!$srv) {
-                    throw new Exception('Un servicio ya no esta disponible.');
+                    throw new Exception('Un servicio ya no está disponible.');
                 }
 
                 $precio = (float)$srv['precio'];
@@ -290,6 +300,10 @@ class Ventas
             // En efectivo el monto debe alcanzar
             if ($formaPago === 'efectivo' && round($recibido, 2) < $total) {
                 throw new Exception('El monto recibido no alcanza el total.');
+            }
+            // El cambio no puede pasar de $1,000 (un billete de mas)
+            if ($formaPago === 'efectivo' && round($recibido - $total, 2) > 1000) {
+                throw new Exception('El monto recibido es demasiado alto: el cambio no puede pasar de $1,000.00.');
             }
             $cambio = ($formaPago === 'efectivo') ? round($recibido - $total, 2) : 0;
 
@@ -417,7 +431,7 @@ class Ventas
             $stmt->execute();
         } catch (Exception $e) {
             error_log("No se pudo crear el cliente publico: " . $e->getMessage());
-            throw new Exception('No existe el cliente "Publico en general" (id 11) en la base de datos.');
+            throw new Exception('No existe el cliente "Público en general" (id 11) en la base de datos.');
         }
     }
 
@@ -436,11 +450,11 @@ class Ventas
         $cvv = $leer('cvv');
 
         if (!preg_match('/^\d{13,19}$/', $numero)) {
-            return ['ok' => false, 'error' => 'El numero de tarjeta debe tener de 13 a 19 digitos.'];
+            return ['ok' => false, 'error' => 'El número de tarjeta debe tener de 13 a 19 dígitos.'];
         }
 
         if (!preg_match('/^\p{L}[\p{L} .\'\-]{2,59}$/u', $titular)) {
-            return ['ok' => false, 'error' => 'El titular debe tener de 3 a 60 caracteres y solo letras, espacios, punto, apostrofe o guion.'];
+            return ['ok' => false, 'error' => 'El titular debe tener de 3 a 60 caracteres y solo letras, espacios, punto, apóstrofo o guion.'];
         }
 
         if (!preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $vencimiento)) {
@@ -448,14 +462,14 @@ class Ventas
         }
         $ahora = new DateTime('now', new DateTimeZone('America/Mexico_City'));
         if (strcmp($vencimiento, $ahora->format('Y-m')) < 0) {
-            return ['ok' => false, 'error' => 'La tarjeta esta vencida.'];
+            return ['ok' => false, 'error' => 'La tarjeta está vencida.'];
         }
         if (strcmp($vencimiento, $ahora->modify('+15 years')->format('Y-m')) > 0) {
-            return ['ok' => false, 'error' => 'La fecha de vencimiento no es valida.'];
+            return ['ok' => false, 'error' => 'La fecha de vencimiento no es válida.'];
         }
 
         if (!preg_match('/^\d{3,4}$/', $cvv)) {
-            return ['ok' => false, 'error' => 'El CVV debe tener 3 o 4 digitos.'];
+            return ['ok' => false, 'error' => 'El CVV debe tener 3 o 4 dígitos.'];
         }
 
         return ['ok' => true, 'numero' => $numero, 'titular' => $titular, 'vencimiento' => $vencimiento, 'cvv' => $cvv];
@@ -584,7 +598,7 @@ class Ventas
                              ELSE TRIM(CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''))) END AS cliente_nombre,
                         c.telefono AS cliente_telefono,
                         TRIM(CONCAT(COALESCE(e.nombre, ''), ' ', COALESCE(e.apellido, ''))) AS empleado_nombre,
-                        v.estado, p.forma_pago, p.monto_recibido, p.cambio, p.referencia_pago, v.total, v.factura
+                        v.estado, p.forma_pago, p.monto_recibido, p.cambio, p.referencia_pago, v.total, v.factura, v.observaciones
                  FROM ventas v
                  LEFT JOIN clientes c ON c.id_cliente = v.cliente
                  LEFT JOIN empleados e ON e.id_empleado = v.empleado
@@ -617,6 +631,21 @@ class Ventas
             );
             $stmt->execute([$idVenta]);
             $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Venta de mascota: no tiene renglones, se muestra como uno solo
+            $obsVenta = (string)($venta['observaciones'] ?? '');
+            unset($venta['observaciones']);
+            if (empty($productos) && empty($servicios) && str_starts_with($obsVenta, 'Venta de mascota: ')) {
+                $productos[] = [
+                    'codigo' => 'MASCOTA',
+                    'nombre' => 'Mascota: ' . preg_replace('/\s*\(animal \d+\)$/', '', substr($obsVenta, strlen('Venta de mascota: '))),
+                    'cantidad' => 1,
+                    'precio_unitario' => (float)$venta['total'],
+                    'descuento' => 0,
+                    'iva' => 0,
+                    'subtotal' => (float)$venta['total'],
+                ];
+            }
 
             // Totales a partir de los renglones
             $subtotal = 0;
@@ -697,19 +726,24 @@ class Ventas
         $largoRazon = function_exists('mb_strlen') ? mb_strlen($razon, 'UTF-8') : strlen($razon);
 
         if ($idVenta <= 0) {
-            return ['ok' => false, 'error' => 'Venta no valida.'];
+            return ['ok' => false, 'error' => 'Venta no válida.'];
         }
         if (!preg_match('/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/u', $rfc)) {
-            return ['ok' => false, 'error' => 'El RFC no tiene un formato valido.'];
+            return ['ok' => false, 'error' => 'El RFC no tiene un formato válido.'];
         }
         if ($largoRazon < 3 || $largoRazon > 100) {
-            return ['ok' => false, 'error' => 'La razon social debe tener de 3 a 100 caracteres.'];
+            return ['ok' => false, 'error' => 'La razón social debe tener de 3 a 100 caracteres.'];
         }
-        if (!preg_match('/^[0-9]{5}$/', $cp)) {
-            return ['ok' => false, 'error' => 'El codigo postal debe tener 5 digitos.'];
+        // Razon social: letras, numeros, espacios y signos comunes (.,&-'), y al menos 3 letras
+        if (!preg_match("/^[\p{L}0-9 .,&'\-]+$/u", $razon) || preg_match_all('/\p{L}/u', $razon) < 3) {
+            return ['ok' => false, 'error' => 'La razón social solo puede llevar letras, números, espacios y . , & - (mínimo 3 letras).'];
+        }
+        // Los codigos postales de Mexico van del 01000 al 99999
+        if (!preg_match('/^[0-9]{5}$/', $cp) || (int)$cp < 1000) {
+            return ['ok' => false, 'error' => 'El código postal debe tener 5 dígitos y ser válido (del 01000 al 99999).'];
         }
         if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-            return ['ok' => false, 'error' => 'El correo no es valido.'];
+            return ['ok' => false, 'error' => 'El correo no es válido.'];
         }
 
         try {
@@ -757,6 +791,24 @@ class Ventas
     }
 
     // Busca un cliente activo por telefono (devuelve su id o null)
+    // Nombre del cliente registrado con ese telefono
+    public static function nombreClientePorTelefono(string $telefono): ?string
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->prepare(
+                "SELECT CONCAT(nombre, ' ', apellido) FROM clientes
+                 WHERE telefono = ? AND esta_activo = 1 AND id_cliente <> 11
+                 ORDER BY id_cliente LIMIT 1"
+            );
+            $stmt->execute([$telefono]);
+            $nombre = $stmt->fetchColumn();
+            return $nombre === false ? null : trim((string)$nombre);
+        } catch (PDOException $e) {
+            return null;
+        }
+    }
+
     public static function buscarClientePorTelefono(string $telefono): ?int
     {
         try {

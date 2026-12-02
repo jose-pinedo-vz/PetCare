@@ -7,6 +7,12 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+/* function vacunasVeterinario(int $id): array{ */
+/*     $historial= Veterinaria::conseguirHistorialVacuna(); */
+/**/
+/*     return ['historial'=>$historial]; */
+/* } */
+
 function listado_Vacunas(): array {
     $vacunas = Veterinaria::obtenerVacunas();
 
@@ -15,6 +21,32 @@ function listado_Vacunas(): array {
 
 function listado_Especies(): array {
     return Veterinaria::obtenerEspecies();
+}
+
+function veterinarioActual(): int {
+    $idUsuario = (int) ($_SESSION['id_usuario'] ?? 0);
+
+    return Veterinaria::obtenerIdVeterinario($idUsuario);
+}
+
+function listado_HistorialVacunas(): array {
+    $idVeterinario = veterinarioActual();
+
+    if ($idVeterinario <= 0) {
+        return [];
+    }
+
+    return Veterinaria::historialVacunas($idVeterinario);
+}
+
+function listado_HistorialDesparasitaciones(): array {
+    $idVeterinario = veterinarioActual();
+
+    if ($idVeterinario <= 0) {
+        return [];
+    }
+
+    return Veterinaria::historialDesparasitaciones($idVeterinario);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

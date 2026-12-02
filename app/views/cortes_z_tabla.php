@@ -1,6 +1,6 @@
 <div class="corte-tabla-envoltura">
     <table class="corte-tabla corte-tabla-historial">
-        <thead><tr><th>Folio</th><th>Fecha</th><th>Turno</th><th>Cajero apertura</th><th>Empleado cierre</th><th>Efectivo</th><th>Tarjeta</th><th>Transferencia</th><th>Total</th><th>Esperado</th><th>Contado</th><th>Diferencia</th><th>Estado</th><th>Detalle</th></tr></thead>
+        <thead><tr><th>Folio</th><th>Fecha</th><th>Turno</th><th>Cajero apertura</th><th>Empleado cierre</th><th>Pagos efectivo</th><th>Tarjeta</th><th>Transferencia</th><th>Total cobrado</th><th>Esperado en caja</th><th>Contado</th><th>Diferencia</th><th>Estado</th><th>Detalle</th></tr></thead>
         <tbody id="<?= htmlspecialchars($tablaHistorialId) ?>">
             <?php foreach ($historialCortes as $corte): ?>
                 <?php $cerrado = $corte['estado'] === 'cerrado'; ?>
@@ -18,7 +18,8 @@
                     <td><?= $cerrado ? $moneda($corte['efectivo_contado']) : '—' ?></td>
                     <td><?= $cerrado ? $monedaConSigno($corte['diferencia']) : '—' ?></td>
                     <td><span class="corte-estado <?= $cerrado ? 'cerrado' : 'abierto' ?>"><?= htmlspecialchars(ucfirst($corte['estado'])) ?></span></td>
-                    <td><a class="btn-secundario btn-chico" href="corte_caja.php?panel=historial&periodo=<?= rawurlencode(date('Y-m', strtotime($corte['apertura']))) ?>&detalle=<?= (int)$corte['id'] ?>">Ver</a></td>
+                    <?php // Ver conserva los filtros que se estaban usando ?>
+                    <td><a class="btn-secundario btn-chico" href="corte_caja.php?<?= htmlspecialchars(http_build_query(array_merge(array_intersect_key($_GET, array_flip(['periodo', 'estado', 'empleado', 'empleado_mensual'])), ['panel' => 'historial', 'periodo' => $_GET['periodo'] ?? date('Y-m', strtotime($corte['apertura'])), 'detalle' => (int)$corte['id']]))) ?>">Ver</a></td>
                 </tr>
             <?php endforeach; ?>
             <?php if (!$historialCortes): ?>

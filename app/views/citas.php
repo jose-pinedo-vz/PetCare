@@ -36,6 +36,7 @@ if (session_status() === PHP_SESSION_NONE)
       ?>
         <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
+          <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td>
             <?php echo htmlspecialchars($d['fecha']); ?>
             <?php if ($esVencida): ?>
@@ -80,12 +81,13 @@ if (session_status() === PHP_SESSION_NONE)
       {?>
         <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
+          <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td><?php echo htmlspecialchars($d['fecha']); ?> </td>
           <td><?php echo htmlspecialchars($d['motivo']); ?></td>
           <td><?php echo htmlspecialchars($servicios[$d['servicio']] ?? 'Sin servicio'); ?></td>
           
           <td>
-            <a class="btn" href="Ventas.php">Pagar</a>
+            <a class="btn" href="Ventas.php#pagos">Pagar</a>
           </td>
 
         </tr>
@@ -103,6 +105,7 @@ if (session_status() === PHP_SESSION_NONE)
       {?>
         <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
+          <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td><?php echo htmlspecialchars($d['fecha']); ?> </td>
           <td><?php echo htmlspecialchars($d['motivo']); ?></td>
           <td><?php echo htmlspecialchars($servicios[$d['servicio']] ?? 'Sin servicio'); ?></td>
@@ -122,6 +125,7 @@ if (session_status() === PHP_SESSION_NONE)
         {?>
           <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
             <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
+            <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
             <td><?php echo htmlspecialchars($d['fecha']); ?> </td>
             <td><?php echo htmlspecialchars($d['motivo']); ?></td>
             <td><?php echo htmlspecialchars($servicios[$d['servicio']] ?? 'Sin servicio'); ?></td>
@@ -145,7 +149,7 @@ if (session_status() === PHP_SESSION_NONE)
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Citas</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
-  <script src="js/citas.js?v=3"></script>
+  <script src="js/citas.js?v=4"></script>
 </head>
 
 <body>
@@ -230,6 +234,7 @@ if (session_status() === PHP_SESSION_NONE)
                   <thead>
                     <tr>
                       <th>Nombre del dueño:</th>
+                      <th>Mascota:</th>
                       <th>Fecha:</th>
                       <th>Motivo de consulta:</th>
                       <th>Servicio:</th>
@@ -253,6 +258,7 @@ if (session_status() === PHP_SESSION_NONE)
                   <thead>
                     <tr>
                       <th>Nombre del dueño:</th>
+                      <th>Mascota:</th>
                       <th>Fecha:</th>
                       <th>Motivo de consulta:</th>
                       <th>Servicio:</th>
@@ -273,6 +279,7 @@ if (session_status() === PHP_SESSION_NONE)
                   <thead>
                     <tr>
                       <th>Nombre del dueño:</th>
+                      <th>Mascota:</th>
                       <th>Fecha:</th>
                       <th>Motivo de consulta:</th>
                       <th>Servicio:</th>
@@ -293,6 +300,7 @@ if (session_status() === PHP_SESSION_NONE)
                   <thead>
                     <tr>
                       <th>Nombre del dueño:</th>
+                      <th>Mascota:</th>
                       <th>Fecha:</th>
                       <th>Motivo de consulta:</th>
                       <th>Servicio:</th>

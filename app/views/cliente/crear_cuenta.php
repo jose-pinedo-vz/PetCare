@@ -3,7 +3,7 @@ session_start();
 
 $errores = $_SESSION['errores'] ?? [];
 $old = $_SESSION['old'] ?? [];
-unset($_SESSION['errores'], $_SESSION['old']);
+unset($_SESSION['errores'], $_SESSION['old'], $_SESSION['nombre']);
 
 // Valor anterior del formulario, ya escapado (las contraseñas nunca se guardan)
 $v = function (string $clave) use ($old): string {

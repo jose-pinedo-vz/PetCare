@@ -17,6 +17,7 @@ require_once __DIR__ . '/../models/Hotel.php';
 if (empty($_SESSION['csrf_hotel'])) {
     $_SESSION['csrf_hotel'] = bin2hex(random_bytes(32));
 }
+Hotel::pasarAbandonadasAAdopcion();
 $jaulas = Hotel::obtenerJaulasParaListado();
 $reservaciones = Hotel::obtenerReservacionesParaListado();
 $errorJaulas = is_array($jaulas) && isset($jaulas['error']);
@@ -64,14 +65,14 @@ $estadosReservacion = [
     'cancelado' => 'Cancelado',
     'no asistio' => 'No asistio',
     'finalizado' => 'Finalizado',
-    'cancelada' => 'Cancelada',
-    'pendiente cartilla' => 'Pendiente cartilla',
-    'vencida' => 'Vencida',
+    //'cancelada' => 'Cancelada',
+    //'pendiente cartilla' => 'Pendiente cartilla',
+    //'vencida' => 'Vencida',
     'abandonada' => 'Abandonada',
-    'activo' => 'Activo',
-    'inactivo' => 'Inactivo',
-    'pendiente de pago' => 'Pendiente de pago',
-    'confirmada' => 'Confirmada',
+    //'activo' => 'Activo',
+    //'inactivo' => 'Inactivo',
+    //'pendiente de pago' => 'Pendiente de pago',
+    //'confirmada' => 'Confirmada',
 ];
 ?>
 <!DOCTYPE html>
@@ -263,6 +264,7 @@ $estadosReservacion = [
                                     ?>
                                         <tr
                                             data-reservacion
+                                            data-id-reservacion="<?= (int) $reservacion['id_reservacion'] ?>"
                                             data-estado="<?= $escapar($estado) ?>"
                                             data-fecha-entrada="<?= $fechaCorta($reservacion['fecha_entrada']) ?>"
                                         >
@@ -284,11 +286,12 @@ $estadosReservacion = [
                                                 <?php if (in_array($estado, $estadosAbiertos, true)): ?>
                                                     <button type="button" class="btn btn-secundario btn-chico" data-hotel-accion="reservacion_cancelar" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Cancelar</button>
                                                     <button type="button" class="btn btn-secundario btn-chico" data-hotel-accion="reservacion_no_asistio" data-id="<?= (int) $reservacion['id_reservacion'] ?>">No asistió</button>
-                                                    <?php if (in_array($estado, ['por pagar', 'pendiente de pago'], true)): ?>
-                                                        <button type="button" class="btn btn-chico" disabled title="Disponible cuando se integre el módulo de pagos">Pagar</button>
-                                                    <?php endif; ?>
+                                                    
                                                     <?php if ($puedeFinalizar): ?>
                                                         <button type="button" class="btn btn-chico" data-hotel-accion="reservacion_finalizar" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Finalizar</button>
+                                                    <?php endif; ?>
+                                                    <?php if ((int) ($reservacion['mensaje'] ?? 0) === 1): ?>
+                                                        <button type="button" class="btn btn-chico" data-hotel-extender data-id="<?= (int) $reservacion['id_reservacion'] ?>">Extender días</button>
                                                     <?php endif; ?>
                                                 <?php else: ?>
                                                     —
@@ -313,9 +316,24 @@ $estadosReservacion = [
     </footer>
 
     <?php include __DIR__ . '/modal_jaula.php'; ?>
-    <script src="js/buscador_inteligente.js"></script>
-    <script src="js/hotel_filtros.js"></script>
-    <script src="js/hotel_acciones.js"></script>
+    <dialog class="jaula-dialog" id="modal-extender-reservacion" aria-labelledby="titulo-modal-extender">
+        <div class="jaula-dialog-encabezado">
+            <h2 id="titulo-modal-extender">Extender estadía</h2>
+            <button type="button" class="jaula-dialog-cerrar" data-cerrar-extender aria-label="Cerrar">×</button>
+        </div>
+        <div class="jaula-dialog-contenido">
+            <label class="label-campo" for="dias-extension">¿Cuántos días deseas agregar?</label>
+            <input class="campo" id="dias-extension" type="number" min="1" max="365" step="1" value="1" required>
+            <p class="jaula-dialog-nota" id="mensaje-modal-extender" role="status" aria-live="polite" hidden></p>
+            <div class="jaula-dialog-acciones">
+                <button type="button" class="btn-secundario btn-chico" data-cerrar-extender>Cancelar</button>
+                <button type="button" class="btn btn-chico" id="btn-confirmar-extension">Extender estadía</button>
+            </div>
+        </div>
+    </dialog>
+    <script src="js/buscador_inteligente.js?v=<?= filemtime(__DIR__ . '/js/buscador_inteligente.js') ?>"></script>
+    <script src="js/hotel_filtros.js?v=<?= filemtime(__DIR__ . '/js/hotel_filtros.js') ?>"></script>
+    <script src="js/hotel_acciones.js?v=<?= filemtime(__DIR__ . '/js/hotel_filtros.js') ?>"></script>
 </body>
 
 </html>

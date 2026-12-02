@@ -1,5 +1,5 @@
 (() => {
-    const tabs = Array.from(document.querySelectorAll('.corte-tab[role="tab"]'));
+    const tabs = Array.from(document.querySelectorAll('.corte-tab[role="tab"][data-tab]'));
     const panels = Array.from(document.querySelectorAll('.corte-panel[role="tabpanel"]'));
     const dialogArqueo = document.getElementById('modalArqueo');
     const dialogMovimiento = document.getElementById('modalSalida');
@@ -31,6 +31,29 @@
             seleccionarTab(tabs[destino], true);
         });
     });
+
+    document.querySelectorAll('[data-grafica-vista]').forEach((boton) => {
+        boton.addEventListener('click', () => {
+            const grupo = boton.closest('[data-grafica-grupo]');
+            if (!grupo) return;
+
+            const vista = boton.dataset.graficaVista;
+            grupo.querySelectorAll('[data-grafica-vista]').forEach((opcion) => {
+                const activa = opcion === boton;
+                opcion.classList.toggle('activa', activa);
+                opcion.setAttribute('aria-pressed', String(activa));
+            });
+            grupo.querySelectorAll('[data-grafica-panel]').forEach((panel) => {
+                const ocultar = panel.dataset.graficaPanel !== vista;
+                panel.hidden = ocultar;
+                // El display del css pisa a hidden; se fuerza aqui
+                panel.style.display = ocultar ? 'none' : '';
+            });
+        });
+    });
+
+    // Aplica la vista activa al cargar
+    document.querySelectorAll('[data-grafica-vista].activa').forEach((b) => b.click());
 
     document.getElementById('abrirArqueo')?.addEventListener('click', () => {
         if (dialogArqueo && !dialogArqueo.open) dialogArqueo.showModal();

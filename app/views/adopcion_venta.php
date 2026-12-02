@@ -151,7 +151,7 @@ $animales = listar_adopciones_ventas();
                 <div class="tabla-envoltura">
                     <table id="registrosAdopcionVenta" border="1">
                         <thead>
-                            <tr data-registro>
+                            <tr>
                                 <th>ID</th>
                                 <th>Especie</th>
                                 <th>Raza</th>
@@ -175,7 +175,7 @@ $animales = listar_adopciones_ventas();
                         <tbody>
                             <?php if (!empty($animales)): ?>
                                 <?php foreach ($animales as $animal): ?>
-                                    <tr>
+                                    <tr data-registro>
                                         <td><?= htmlspecialchars((string)$animal['id_animal']) ?></td>
                                         <td><?= htmlspecialchars((string)($animal['especie'] ?? '-')) ?></td>
                                         <td><?= htmlspecialchars((string)($animal['raza'] ?? '-')) ?></td>
@@ -194,8 +194,10 @@ $animales = listar_adopciones_ventas();
                                                     $rutaFoto = $foto;
                                                 } elseif (str_starts_with($foto, '../')) {
                                                     $rutaFoto = '../' . $foto;
+                                                } elseif (str_starts_with($foto, 'uploads/')) {
+                                                    $rutaFoto = '../../' . $foto;
                                                 } else {
-                                                    $rutaFoto = '../../' . ltrim($foto, '/');
+                                                    $rutaFoto = '../../uploads/mascotas/' . ltrim($foto, '/');
                                                 }
                                                 $nombreAnimal = trim(($animal['especie'] ?? '') . ' ' . ($animal['raza'] ?? ''));
                                                 if ($nombreAnimal === '') {
@@ -219,19 +221,16 @@ $animales = listar_adopciones_ventas();
                                         <td><?= htmlspecialchars((string)$animal['procedencia']) ?></td>
                                         <td><?= htmlspecialchars((string)$animal['fecha_de_ingreso']) ?></td>
                                         <td><?= ($animal['costo_de_adquisicion'] !== null && $animal['costo_de_adquisicion'] !== '') ? '$' . number_format((float)$animal['costo_de_adquisicion'], 2) : '-' ?></td>
-                                        <td><?= ($animal['precio_de_venta'] > 0) ? '$' . number_format((float)$animal['precio_de_venta'], 2) : 'No aplica (adopción)' ?></td>
-                                        <td><?= htmlspecialchars((string)($animal['estado'] ?? 'Disponible')) ?></td>
+                                        <td><?= ($animal['estado'] !== 'Adopcion' && $animal['estado'] !== 'Adopción' && $animal['precio_de_venta'] > 0) ? '$' . number_format((float)$animal['precio_de_venta'], 2) : 'No aplica (adopción)' ?></td>
+                                        <td><?= htmlspecialchars(($animal['estado'] ?? 'Disponible') === 'Adopcion' ? 'Adopción' : (string)($animal['estado'] ?? 'Disponible')) ?></td>
                                         <td><?= htmlspecialchars((string)$animal['vacunas']) ?></td>
                                         <td><?= htmlspecialchars(substr((string)$animal['desparasitacion'], 0, 10)) ?></td>
                                         <td><?= htmlspecialchars((string)$animal['observaciones']) ?></td>
                                         <td>
                                             <a class="btn btn-chico" href="../views/editar_adopcion_venta.php?id=<?= $animal['id_animal'] ?>">Editar</a>
-                                            <form action="../controllers/procesar_venta_adopcion.php" method="POST" style="display:inline;" onsubmit="return confirm('¿Deseas confirmar la transacción de este animal?');">
-                                                <input type="hidden" name="id_animal" value="<?= $animal['id_animal'] ?>">
-                                                <input type="hidden" name="precio_de_venta" value="<?= $animal['precio_de_venta'] ?>">
-                                                <input type="hidden" name="especie" value="<?= htmlspecialchars((string)($animal['especie'] ?? '-')) ?>">
-                                                <input type="hidden" name="raza" value="<?= htmlspecialchars((string)($animal['raza'] ?? '-')) ?>">
-                                                <button type="submit" class="btn btn-chico btn-secundario">Vender</button>
+                                            <form action="../controllers/eliminar_adopcion_venta.php" method="POST" style="display:inline;" onsubmit="return confirm('¿Está seguro de que desea eliminar este registro?');">
+                                                <input type="hidden" name="id_adopcion_venta" value="<?= $animal['id_animal'] ?>">
+                                                <button type="submit" class="btn btn-chico btn-peligro">Eliminar</button>
                                             </form>
                                         </td>
                                     </tr>

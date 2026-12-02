@@ -17,22 +17,20 @@ class UsuariosDB
         if ($rolNormalizado === 'cliente') {
             return $empleado === null;
         }
-        if ($empleado === null || $empleado < 1) {
+        if ($empleado === null || $empleado < 0) {
             return false;
         }
 
-        $stmt = $conexion->prepare(
-            'SELECT puesto FROM empleados WHERE id_empleado = :empleado AND esta_activo = 1 LIMIT 1'
-        );
-        $stmt->execute([':empleado' => $empleado]);
+        $stmt = $conexion->prepare('SELECT puesto FROM empleados WHERE id_empleado = ? AND esta_activo = 1 LIMIT 1');
+        $stmt->execute([$empleado]);
         $puesto = $stmt->fetchColumn();
-        if (!is_string($puesto)) {
+        if (!is_string($puesto))
+        {
             return false;
         }
 
         $combinaciones = [
-            'admin' => ['Administrador'],
-            'gerente' => ['Gerente'],
+            'admin' => ['Administrador','Gerente'],
             'veterinario' => ['Veterinario', 'Veterinario/a'],
             'vendedor' => ['Vendedor'],
             'estilista' => ['Estilista'],
@@ -47,33 +45,39 @@ class UsuariosDB
     
     public static function obtenerTodosUsuarios(PDO $conexion): array
     {
-        try {
-            $base = $conexion->prepare("SELECT u.id_usuario, u.usuario, e.nombre AS empleado_asociado, u.rol, u.fecha_creacion, u.ultimo_acceso, u.estado
-                                        FROM usuarios u
-                                        LEFT JOIN empleados e ON u.empleado_asociado = e.id_empleado
-                                        WHERE u.estado = 'activo'
-                                        ORDER BY u.id_usuario DESC");
-            $base->execute();
-            return $base->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        } catch (Throwable $error) {
-            try {
-                $base = $conexion->prepare("SELECT u.*, e.nombre AS empleado_asociado
-                                            FROM usuarios u
-                                            LEFT JOIN empleados e ON u.empleado_asociado = e.id_empleado
-                                            ORDER BY u.id_usuario DESC");
-                $base->execute();
-                return $base->fetchAll(PDO::FETCH_ASSOC) ?: [];
-            } catch (Throwable $e) {
-                try {
-                    $base = $conexion->query("SELECT * FROM usuarios");
-                    if ($base instanceof PDOStatement) {
-                        return $base->fetchAll(PDO::FETCH_ASSOC) ?: [];
-                    }
-                    return [];
-                } catch (Throwable $e2) {
-                    return [];
-                }
-            }
+        $sql = "SELECT  u.id_usuario AS id_registro,
+                        CONCAT('usr_', u.id_usuario) AS clave_fila,
+                        'sistema' AS origen,
+                        u.usuario,
+                        COALESCE(NULLIF(TRIM(CONCAT_WS(' ', e.nombre, e.apellido)), ''), 'Sin empleado') AS nombre_asociado,
+                        LOWER(COALESCE(u.rol, '')) AS rol,
+                        u.fecha_creacion,
+                        u.ultimo_acceso,
+                        LOWER(COALESCE(u.estado, '')) AS estado
+            FROM usuarios u
+            LEFT JOIN empleados e ON u.empleado_asociado = e.id_empleado
+            UNION ALL
+            SELECT      c.id_cliente AS id_registro,
+                        CONCAT('cli_', c.id_cliente) AS clave_fila,
+                        'cliente' AS origen,
+                        c.usuario,
+                        TRIM(CONCAT_WS(' ', c.nombre, c.apellido)) AS nombre_asociado,
+                        'cliente' AS rol,
+                        c.fecha_registro AS fecha_creacion,
+                        NULL AS ultimo_acceso,
+                        CASE WHEN c.esta_activo = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+            FROM clientes c
+            WHERE c.usuario IS NOT NULL AND TRIM(c.usuario) <> ''
+            ORDER BY fecha_creacion DESC, id_registro DESC";
+
+        try
+        {
+            $stmt = $conexion->query($sql);
+            return $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+        }
+        catch (Throwable $e)
+        {
+            return [];
         }
     }
 

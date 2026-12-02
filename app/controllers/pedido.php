@@ -128,7 +128,7 @@ try {
         } elseif (strlen($datos['ubicacion']) > 20) {
             $errores[] = 'La ubicación no puede tener más de 20 caracteres.';
         } elseif (!preg_match('/^(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-Z0-9ñÑ_-]+$/', $datos['ubicacion'])) {
-            $errores[] = 'La ubicación debe contener al menos una letra, un número y solo se permiten guiones (-) o guiones bajos (_) ejemplo: A-001/estante-1A.';
+            $errores[] = 'La ubicación debe contener al menos una letra, un número y solo se permiten guiones (-) o guiones bajos (_) ejemplos: A-001 o estante-1A.';
         }
 
         if ($datos['fecha_caducidad'] !== '') {
@@ -166,7 +166,7 @@ try {
             ]);
         }
 
-        $registrado = Pedidos::registrarRecepcion(
+        $loteSiguiente = Pedidos::registrarRecepcion(
             $idPedido,
             (int) $idDetalle,
             $cantidad,
@@ -177,10 +177,13 @@ try {
                 'precio_compra' => $datos['precio_compra'],
             ]
         );
-        if (!$registrado) {
+        if ($loteSiguiente === null) {
             $responder(409, ['ok' => false, 'mensaje' => 'El pedido ya no está pendiente o la cantidad supera lo que falta por recibir.']);
         }
 
+        // Ya no se cobra al recibir: el pedido se paga en Ventas > Pagos de pedidos
+        $avisoCaja = ' Págalo en Ventas → Pagos de pedidos.';
+        /*
         // El pago al proveedor sale de la caja abierta como 'gasto' (si no hay caja abierta, solo se avisa)
         $avisoCaja = '';
         $idEmpleadoCaja = (int) ($_SESSION['id_empleado'] ?? 0);
@@ -204,6 +207,7 @@ try {
                 $avisoCaja = ' No se pudo registrar el gasto en caja.';
             }
         }
+        */
 
         $pedidoActualizado = Pedidos::obtenerPedido($idPedido);
         $productosPendientes = Pedidos::obtenerDetalles($idPedido, true);
@@ -212,6 +216,7 @@ try {
             'mensaje' => 'Producto recibido y agregado al inventario.' . $avisoCaja,
             'pedido' => $pedidoActualizado,
             'productos_pendientes' => $productosPendientes,
+            'lote_siguiente' => $loteSiguiente,
         ]);
     }
 

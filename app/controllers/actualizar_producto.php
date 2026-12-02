@@ -6,15 +6,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $productoActual = Productos::obtenerProductoPorId($id_producto);
 
     $archivo = $_FILES['imagen'] ?? null;
+    $imagen = Productos::obtenerimagen($id_producto);
 
-    if ($archivo && $archivo['error'] === UPLOAD_ERR_OK) {
+    if ($archivo && ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
         // Se recibió una imagen nueva
-        $imagen = $_FILES['imagen'] ?? null;
-    } elseif ($archivo && $archivo['error'] === UPLOAD_ERR_NO_FILE) {
-        // No eligió una imagen nueva
-        require_once __DIR__ . '/../models/Productos.php';
-        $imagen = Productos::obtenerimagen((int)($id_producto));
-
+        $imagen = $archivo;
     }
 
     $datos = [
@@ -49,12 +45,71 @@ if (session_status() === PHP_SESSION_NONE) {
     }
 
     $errores = [];
+    if (!is_array($_SESSION['imagen_producto_pendiente_editar'] ?? null)) {
+        $_SESSION['imagen_producto_pendiente_editar'] = [];
+    }
+    $imagenesPendientes = $_SESSION['imagen_producto_pendiente_editar'] ?? [];
+    $imagenPendiente = is_array($imagenesPendientes)
+        ? ($imagenesPendientes[$id] ?? null)
+        : null;
+    $directorioImagenes = realpath(__DIR__ . '/../../uploads/mascotas');
+    $rutaImagenPendiente = is_string($imagenPendiente)
+        ? realpath(__DIR__ . '/../../' . $imagenPendiente)
+        : false;
+    $imagenPendienteValida = $directorioImagenes !== false
+        && $rutaImagenPendiente !== false
+        && strpos($rutaImagenPendiente, $directorioImagenes . DIRECTORY_SEPARATOR) === 0
+        && is_file($rutaImagenPendiente);
+
+    if (!$imagenPendienteValida && isset($_SESSION['imagen_producto_pendiente_editar'][$id])) {
+        unset($_SESSION['imagen_producto_pendiente_editar'][$id]);
+    }
+
+    $foto = $datos['imagen'] ?? null;
+    $archivoNuevo = is_array($foto)
+        && ($foto['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+    if ($archivoNuevo) {
+        if (($foto['error'] ?? null) !== UPLOAD_ERR_OK) {
+            $errores[] = "No se pudo subir la imagen. Código de error: " . htmlspecialchars((string)$foto['error']);
+            $datos['imagen'] = $imagenPendienteValida
+                ? $imagenPendiente
+                : Productos::obtenerimagen((int)$id);
+        } else {
+            require_once __DIR__ . '/../controllers/ImagenController.php';
+            $resultadoImagen = ImagenController::subir($foto);
+
+            if ($resultadoImagen['exito'] && is_string($resultadoImagen['ruta']) && $resultadoImagen['ruta'] !== '') {
+                $datos['imagen'] = $resultadoImagen['ruta'];
+                $_SESSION['imagen_producto_pendiente_editar'][$id] = $resultadoImagen['ruta'];
+            } else {
+                $errores[] = $resultadoImagen['exito']
+                    ? "No se obtuvo una ruta válida para la imagen."
+                    : "Error en la foto: " . $resultadoImagen['mensaje'];
+                $datos['imagen'] = $imagenPendienteValida
+                    ? $imagenPendiente
+                    : Productos::obtenerimagen((int)$id);
+            }
+        }
+    } elseif ($imagenPendienteValida) {
+        $datos['imagen'] = $imagenPendiente;
+    } elseif (!is_string($foto) || $foto === '') {
+        $datos['imagen'] = Productos::obtenerimagen((int)$id);
+    }
+
+    if (is_string($datos['imagen']) && strlen($datos['imagen']) > 50) {
+        $errores[] = "La imagen no puede tener más de 50 caracteres.";
+    }
+    if (!is_string($datos['imagen']) || trim($datos['imagen']) === '') {
+        $errores[] = "La imagen es obligatoria.";
+    }
 
     // El codigo es obligatorio
     if (empty($datos['codigo'])) {
-        $errores[] = "El codigo es obligatorio.";
-    }else if (!preg_match('/^(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-Z0-9\-_]+$/', $datos['codigo'])) {
-        $errores[] = "El código debe contener al menos una letra, un número y sin caracteres especiales.";
+        $errores[] = "El código es obligatorio.";
+    } else if (!preg_match('/^(\d+|(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-ZñÑ0-9\-_]+)$/', $datos['codigo'])) {
+        $errores[] = "El código debe contener solo números ejemplo: 123, o combinar letras con al menos un número ejemplo: PRD-01 (sin caracteres especiales).";
+    }else if (Productos::existeCodigoProductoActualizar($datos['codigo'], $id)) {
+        $errores[] = "El código del producto ya está registrado.";
     }
 
     //El nombre es obligatorio
@@ -117,6 +172,16 @@ if (session_status() === PHP_SESSION_NONE) {
         $errores[] = "La unidad de medida no puede tener mas de 5 caracteres";
     }
 
+    if (isset($datos['contenido']) && isset($datos['unidad_medida'])) {
+        if (filter_var($datos['contenido'], FILTER_VALIDATE_INT) === false && $datos['unidad_medida'] === 'pza') {
+            $errores[] = "El contenido debe ser entero si la unidad de medida es 'Pieza'.";
+        }else if (filter_var($datos['contenido'], FILTER_VALIDATE_INT) === false && $datos['unidad_medida'] === 'paq') {
+            $errores[] = "El contenido debe ser entero si la unidad de medida es 'Paquete'.";
+        }else if (filter_var($datos['contenido'], FILTER_VALIDATE_INT) === false && $datos['unidad_medida'] === 'caja') {
+            $errores[] = "El contenido debe ser entero si la unidad de medida es 'Caja'.";
+        }
+    }
+
     //El precio de venta es obligatorio
     if (empty($datos['precio_venta'])) {
         $errores[] = "El precio de venta es obligatorio.";
@@ -130,6 +195,11 @@ if (session_status() === PHP_SESSION_NONE) {
             $errores[] = "El precio de venta no puede tener más de 2 decimales.";
         }else if ((float)$datos['precio_venta'] < 0) {
             $errores[] = "El precio de venta debe ser un valor mayor a 0.";
+        }
+
+        else if ((float)$datos['precio_venta'] > 50000.00)
+        {
+            $errores[] = "El precio de venta tiene que ser realista.";
         }
     }
 
@@ -163,6 +233,12 @@ if (session_status() === PHP_SESSION_NONE) {
         $errores[] = "La existencia maxima debe ser un valor mayor a 0.";
     }else{
         $datos['existencia_maxima']=(int)$datos['existencia_maxima'];
+    }
+
+    if (isset($datos['existencia_minima']) && isset($datos['existencia_maxima'])) {
+        if ((int)$datos['existencia_minima'] >= (int)$datos['existencia_maxima']) {
+            $errores[] = "La existencia mínima no puede ser mayor o igual que la existencia máxima.";
+        }
     }
 
     //La fecha de ingreso es obligatorio
@@ -200,46 +276,6 @@ if (session_status() === PHP_SESSION_NONE) {
         exit;
 
     } else {
-        //La imagen es obligatorio
-        $foto = $datos['imagen'] ?? null;
-    
-        if (is_string($foto)) {
-            if (trim($foto) === '') {
-                $errores[] = "La imagen es obligatoria.";
-            } elseif (strlen($foto) > 50) {
-                $errores[] = "La imagen no puede tener más de 50 caracteres.";
-            }
-        } elseif (is_array($foto)) {
-            $errorArchivo = $foto['error'] ?? null;
-    
-            if ($errorArchivo !== UPLOAD_ERR_OK) {
-                $errores[] = "No se pudo subir la imagen. Código de error: ". htmlspecialchars((string)$errorArchivo);
-            } else {
-                require_once __DIR__ . '/../controllers/ImagenController.php';
-                $resultadoImagen = ImagenController::subir($foto);
-    
-                if ($resultadoImagen['exito']) {
-                    $rutaImagen = $resultadoImagen['ruta'];
-    
-                    if (is_string($rutaImagen) && $rutaImagen !== '') {
-                        $datos['imagen'] = $rutaImagen;
-    
-                        if (strlen($rutaImagen) > 50) {
-                            $errores[] = "La imagen no puede tener más de 50 caracteres.";
-                        }
-                    } else {
-                        $errores[] = "No se obtuvo una ruta válida para la imagen.";
-                    }
-                } else {
-                    $errores[] = "Error en la foto: " . $resultadoImagen['mensaje'];
-                }
-            }
-        } else {
-            $errores[] = "La imagen es obligatoria.";
-        }
-
-
-
         if (count($errores) > 0) {
         // se muestra errores de que campos no se llenaron
         $_SESSION['errores'] = $errores;
@@ -263,6 +299,7 @@ if (session_status() === PHP_SESSION_NONE) {
                 exit;
             } else {
                 // Éxito: redirige a la lista de productos
+                unset($_SESSION['imagen_producto_pendiente_editar'][$id]);
                 header('Location: ../views/inventario.php');
                 exit;
             }
