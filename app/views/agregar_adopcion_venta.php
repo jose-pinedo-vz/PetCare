@@ -296,12 +296,24 @@ $especieIdAnterior = $mapaEspecieId[$especieAnterior] ?? '';
           if (selectEstado.value === 'Adopcion') {
             inputPrecio.value = '0';
             inputPrecio.readOnly = true;
+            inputPrecio.required = false;
           } else {
             inputPrecio.readOnly = false;
+            inputPrecio.required = true;
           }
         }
         selectEstado.addEventListener('change', sincronizarPrecioEstado);
         sincronizarPrecioEstado();
+      }
+
+      const selectEspecie = document.getElementById('especie');
+      const selectRaza = document.getElementById('raza');
+      if (selectEspecie && selectRaza) {
+        function actualizarTextoRaza() {
+          selectRaza.options[0].textContent = selectRaza.disabled ? 'No aplica para esta especie' : 'Seleccionar raza...';
+        }
+        document.addEventListener('DOMContentLoaded', actualizarTextoRaza);
+        selectEspecie.addEventListener('change', actualizarTextoRaza);
       }
     })();
   </script>

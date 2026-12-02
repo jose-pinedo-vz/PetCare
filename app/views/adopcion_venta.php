@@ -139,6 +139,10 @@ $animales = listar_adopciones_ventas();
                 <h1>Adopción y venta</h1>
             </div>
             <div class="tarjeta">
+                <?php if (!empty($_SESSION['exito_adopcion_venta'])): ?>
+                    <div class="alerta-exito" role="status"><?= htmlspecialchars($_SESSION['exito_adopcion_venta']) ?></div>
+                    <?php unset($_SESSION['exito_adopcion_venta']); ?>
+                <?php endif; ?>
                 <div class="barra-acciones-busqueda">
                     <div class="busqueda-barra" role="search">
                         <label class="visualmente-oculto" for="buscarAdopcionVenta">Buscar adopciones o ventas</label>

@@ -154,9 +154,11 @@ function validar_datos($datos) {
         }
     }
 
-    // Validar precio de venta
+    $estado = trim($datos['estado'] ?? '');
     $precioLimpio = str_replace(',', '.', trim($datos['precio_de_venta'] ?? ''));
-    if ($precioLimpio === '' || !is_numeric($precioLimpio)) {
+    if ($estado === 'Adopcion' && $precioLimpio === '') {
+        $datos['precio_de_venta'] = 0;
+    } else if ($precioLimpio === '' || !is_numeric($precioLimpio)) {
         $errores[] = "El precio de venta debe ser un valor numérico.";
     } else {
         $precio = (float)$precioLimpio;
@@ -171,7 +173,6 @@ function validar_datos($datos) {
 
     // Validar estado
     $estadosValidos = ['Disponible', 'Venta legal', 'Adopcion', 'Vendido', 'Adoptado', 'Reservado'];
-    $estado = trim($datos['estado'] ?? '');
     if ($estado === '') {
         $datos['estado'] = 'Disponible';
     } else if (!in_array($estado, $estadosValidos, true)) {
@@ -202,6 +203,10 @@ function validar_datos($datos) {
         }
         if (mb_strlen($limpio) < $min || mb_strlen($limpio) > $max) {
             $errores[] = "El campo {$nombreCampo} debe tener entre {$min} y {$max} caracteres.";
+            return null;
+        }
+        if (strip_tags($limpio) !== $limpio || preg_match('/[<>]/', $limpio)) {
+            $errores[] = "El campo {$nombreCampo} no puede contener etiquetas HTML ni símbolos < o >.";
             return null;
         }
         if (!preg_match('/[\p{L}]{2,}/u', $limpio)) {
@@ -299,6 +304,7 @@ function validar_datos($datos) {
             header("Location: " . $urlRedireccionEditar);
             exit;
         } else {
+            $_SESSION['exito_adopcion_venta'] = "Registro actualizado correctamente.";
             header('Location: ../views/adopcion_venta.php');
             exit;
         }
