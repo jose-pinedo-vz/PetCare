@@ -144,7 +144,15 @@ function editar(array $datos)
 function obtenerTodos(): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
-        $stmt = $conexion->query("SELECT * FROM animal_venta WHERE (estado NOT IN ('Vendido', 'Adoptado', 'Inactivo') OR estado IS NULL) ORDER BY id_animal DESC");
+        $sql = "SELECT av.*, c.nombre AS cliente_nombre, c.apellido AS cliente_apellido,
+                       v.fecha AS fecha_entrega, v.total AS precio_entrega, m.observaciones AS obs_entrega
+                FROM animal_venta av
+                LEFT JOIN ventas v ON v.observaciones LIKE CONCAT('%(animal ', av.id_animal, ')%')
+                LEFT JOIN mascotas m ON (m.observaciones LIKE CONCAT('%(animal ', av.id_animal, ')%') OR m.observaciones LIKE CONCAT('%(animal ', av.id_animal, ',%'))
+                LEFT JOIN clientes c ON c.id_cliente = COALESCE(v.cliente, m.id_cliente)
+                WHERE (av.estado <> 'Inactivo' OR av.estado IS NULL)
+                ORDER BY av.id_animal DESC";
+        $stmt = $conexion->query($sql);
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
     catch (Exception $e)

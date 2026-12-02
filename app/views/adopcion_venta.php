@@ -166,6 +166,7 @@ $animales = listar_adopciones_ventas();
                                 <th>Costo de adquisición</th>
                                 <th>Precio de venta</th>
                                 <th>Estado</th>
+                                <th>Entrega</th>
                                 <th>Vacunas</th>
                                 <th>Desparasitación</th>
                                 <th>Observaciones</th>
@@ -223,25 +224,44 @@ $animales = listar_adopciones_ventas();
                                         <td><?= ($animal['costo_de_adquisicion'] !== null && $animal['costo_de_adquisicion'] !== '') ? '$' . number_format((float)$animal['costo_de_adquisicion'], 2) : '-' ?></td>
                                         <td><?= ($animal['estado'] !== 'Adopcion' && $animal['estado'] !== 'Adopción' && $animal['precio_de_venta'] > 0) ? '$' . number_format((float)$animal['precio_de_venta'], 2) : 'No aplica (adopción)' ?></td>
                                         <td><?= htmlspecialchars(($animal['estado'] ?? 'Disponible') === 'Adopcion' ? 'Adopción' : (string)($animal['estado'] ?? 'Disponible')) ?></td>
+                                        <td>
+                                            <?php if (in_array($animal['estado'] ?? '', ['Vendido', 'Adoptado'], true)):
+                                                $clienteEntrega = trim(($animal['cliente_nombre'] ?? '') . ' ' . ($animal['cliente_apellido'] ?? ''));
+                                                $fechaEntrega = (string)($animal['fecha_entrega'] ?? '');
+                                                if ($fechaEntrega === '' && preg_match('/(\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?)/', (string)($animal['obs_entrega'] ?? ''), $coincidenciaFecha)) {
+                                                    $fechaEntrega = $coincidenciaFecha[1];
+                                                }
+                                                $precioEntrega = ($animal['estado'] === 'Adoptado') ? 'Adopción ($0.00)' : '$' . number_format((float)($animal['precio_entrega'] ?? $animal['precio_de_venta'] ?? 0), 2);
+                                            ?>
+                                                <?= htmlspecialchars($clienteEntrega !== '' ? $clienteEntrega : 'Sin registro') ?><br>
+                                                <small><?= htmlspecialchars($fechaEntrega !== '' ? $fechaEntrega : 'Sin fecha') ?> · <?= htmlspecialchars($precioEntrega) ?></small>
+                                            <?php else: ?>
+                                                -
+                                            <?php endif; ?>
+                                        </td>
                                         <td><?= htmlspecialchars((string)$animal['vacunas']) ?></td>
                                         <td><?= htmlspecialchars(substr((string)$animal['desparasitacion'], 0, 10)) ?></td>
                                         <td><?= htmlspecialchars((string)$animal['observaciones']) ?></td>
                                         <td>
-                                            <a class="btn btn-chico" href="../views/editar_adopcion_venta.php?id=<?= $animal['id_animal'] ?>">Editar</a>
-                                            <form action="../controllers/eliminar_adopcion_venta.php" method="POST" style="display:inline;" onsubmit="return confirm('¿Está seguro de que desea eliminar este registro?');">
-                                                <input type="hidden" name="id_adopcion_venta" value="<?= $animal['id_animal'] ?>">
-                                                <button type="submit" class="btn btn-chico btn-peligro">Eliminar</button>
-                                            </form>
+                                            <?php if (in_array($animal['estado'] ?? '', ['Vendido', 'Adoptado'], true)): ?>
+                                                <span class="sin-foto">Entregado</span>
+                                            <?php else: ?>
+                                                <a class="btn btn-chico" href="../views/editar_adopcion_venta.php?id=<?= $animal['id_animal'] ?>">Editar</a>
+                                                <form action="../controllers/eliminar_adopcion_venta.php" method="POST" style="display:inline;" onsubmit="return confirm('¿Está seguro de que desea eliminar este registro?');">
+                                                    <input type="hidden" name="id_adopcion_venta" value="<?= $animal['id_animal'] ?>">
+                                                    <button type="submit" class="btn btn-chico btn-peligro">Eliminar</button>
+                                                </form>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="18" style="text-align: center;">No hay registros de adopción y venta.</td>
+                                    <td colspan="19" style="text-align: center;">No hay registros de adopción y venta.</td>
                                 </tr>
                             <?php endif; ?>
                             <tr id="sinResultados" hidden>
-                                <td colspan="18" style="text-align: center;">No hay coincidencias para la búsqueda.</td>
+                                <td colspan="19" style="text-align: center;">No hay coincidencias para la búsqueda.</td>
                             </tr>
                         </tbody>
                     </table>

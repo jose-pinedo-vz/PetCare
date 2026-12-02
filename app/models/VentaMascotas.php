@@ -273,7 +273,7 @@ class VentaMascotas
                 $idCliente,
                 (string)($a['vacunas'] ?? ''),
                 $desp !== '' ? substr($desp, 0, 10) : null,
-                ($adopcion ? 'Adoptada' : 'Comprada') . ' en PetCare (animal ' . $idAnimal . ($folio ? ', venta ' . $folio : '') . ')',
+                ($adopcion ? 'Adoptada' : 'Comprada') . ' en PetCare (animal ' . $idAnimal . ($folio ? ', venta ' . $folio : '') . ', ' . date('Y-m-d H:i') . ')',
             ]);
 
             $db->prepare("UPDATE animal_venta SET estado = ? WHERE id_animal = ?")
