@@ -2,6 +2,15 @@ const inputCategoria = document.getElementById('id_categoria');
 const listaCategorias = document.getElementById('lista_categorias');
 const itemsCategoria = listaCategorias.getElementsByTagName('li');
 const categoriaIdOculto = document.getElementById('categoria_id_oculto');
+const categoriaInicialId = categoriaIdOculto.value.trim() || inputCategoria.value.trim();
+const categoriaInicial = Array.from(itemsCategoria).find(
+    (item) => item.dataset.id === categoriaInicialId
+);
+
+if (categoriaInicial) {
+    inputCategoria.value = categoriaInicial.textContent.trim();
+    categoriaIdOculto.value = categoriaInicial.dataset.id;
+}
 
 // Mostrar la lista al hacer clic o enfocar el input
 inputCategoria.addEventListener('focus', () => {

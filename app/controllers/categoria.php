@@ -14,15 +14,8 @@ function responderCategoria(int $codigo, array $respuesta): void
     exit;
 }
 
-function responderErrorCategoria(int $codigo, array $errores, array $datos = []): void
+function responderErrorCategoria(int $codigo, array $errores): void
 {
-    if (session_status() !== PHP_SESSION_ACTIVE) {
-        session_start();
-    }
-
-    $_SESSION['errores_categoria'] = $errores;
-    $_SESSION['old_categoria'] = $datos;
-
     responderCategoria($codigo, [
         'exito' => false,
         'mensaje' => implode(' ', $errores),
@@ -101,7 +94,7 @@ if (
 
 $validacion = validarDatosCategoria($datos);
 if ($validacion['errores']) {
-    responderErrorCategoria(422, $validacion['errores'], $validacion['datos']);
+    responderErrorCategoria(422, $validacion['errores']);
 }
 
 require_once __DIR__ . '/../models/Categoria.php';
@@ -110,8 +103,7 @@ try {
     if (Categoria::existeNombre($validacion['datos']['nombre'])) {
         responderErrorCategoria(
             409,
-            ['Ya existe una categoría con ese nombre.'],
-            $validacion['datos']
+            ['Ya existe una categoría con ese nombre.']
         );
     }
 
@@ -127,7 +119,6 @@ try {
     error_log("Error al registrar categoría: " . $e->getMessage());
     responderErrorCategoria(
         500,
-        ['No fue posible guardar la categoría.'],
-        $validacion['datos']
+        ['No fue posible guardar la categoría.']
     );
 }

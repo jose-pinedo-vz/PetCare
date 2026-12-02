@@ -24,6 +24,34 @@ require_once __DIR__ . '/../models/Productos.php';
 $id_producto = (int)($_GET['id'] ?? $old['id'] ?? 0);
 $producto = Productos::obtenerProductoPorId((int)($id_producto));
 $precioCompraLote = Productos::obtenerPrecioCompra($id_producto);
+$idCategoriaSeleccionada = (int) ($old['id_categoria'] ?? $producto['id_categoria'] ?? 0);
+if (
+    $idCategoriaSeleccionada > 0
+    && !in_array(
+        $idCategoriaSeleccionada,
+        array_map(static fn ($categoria): int => (int) $categoria['id_categoria'], $categorias),
+        true
+    )
+) {
+    $categoriaSeleccionada = Categoria::obtenerCategoriaPorId($idCategoriaSeleccionada);
+    if ($categoriaSeleccionada !== null) {
+        $categorias[] = $categoriaSeleccionada;
+    }
+}
+$idProveedorSeleccionado = (int) ($old['id_proveedor'] ?? $producto['id_proveedor'] ?? 0);
+if (
+    $idProveedorSeleccionado > 0
+    && !in_array(
+        $idProveedorSeleccionado,
+        array_map(static fn ($proveedor): int => (int) $proveedor['id_proveedor'], $proveedor),
+        true
+    )
+) {
+    $proveedorSeleccionado = obtenerProveedorPorId($idProveedorSeleccionado);
+    if ($proveedorSeleccionado !== null) {
+        $proveedor[] = $proveedorSeleccionado;
+    }
+}
 $imagenesPendientes = $_SESSION['imagen_producto_pendiente_editar'] ?? [];
 $imagenPendiente = !empty($errores) && is_array($imagenesPendientes)
     ? ($imagenesPendientes[$id_producto] ?? '')

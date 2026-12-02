@@ -13,12 +13,8 @@ if (empty($_SESSION['csrf_categoria'])) {
     // Obtener errores y datos enviados previamente (si existen)
     $errores = $_SESSION['errores'] ?? [];
     $old     = $_SESSION['old'] ?? [];
-    $erroresCategoria = is_array($_SESSION['errores_categoria'] ?? null)
-        ? $_SESSION['errores_categoria']
-        : [];
-    $oldCategoria = is_array($_SESSION['old_categoria'] ?? null)
-        ? $_SESSION['old_categoria']
-        : [];
+    $erroresCategoria = [];
+    $oldCategoria = [];
     $imagenPendiente = !empty($errores) && is_string($_SESSION['imagen_producto_pendiente'] ?? null)
         ? $_SESSION['imagen_producto_pendiente']
         : '';

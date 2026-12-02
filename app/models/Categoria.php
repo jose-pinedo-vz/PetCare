@@ -22,6 +22,25 @@ class Categoria
         }
     }
 
+    public static function obtenerCategoriaPorId(int $id): ?array
+    {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $consulta = $conexion->prepare(
+                "SELECT id_categoria, nombre, descripcion, estado, servicio
+                 FROM categoria_productos
+                 WHERE id_categoria = ?"
+            );
+            $consulta->execute([$id]);
+            $categoria = $consulta->fetch(PDO::FETCH_ASSOC);
+
+            return $categoria ?: null;
+        } catch (Exception $e) {
+            error_log("Error al obtener la categoría: " . $e->getMessage());
+            return null;
+        }
+    }
+
     public static function existeNombre(string $nombre): bool
     {
         $conexion = ConexionDB::obtenerConexion();

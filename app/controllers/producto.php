@@ -63,6 +63,8 @@ function validar_datos(array $datos) {
         $errores[] = "El nombre no puede tener mas de 50 letras";
     }else if (is_numeric($datos['nombre'])) {
         $errores[] = "El nombre no puede ser solo números.";
+    }else if (!preg_match('/^[a-zA-ZñÑáéíóúÁÉÍÓÚ0-9\s]+$/', $datos['nombre'])) {
+        $errores[] = "El nombre solo puede contener letras, números y espacios.";
     }
 
     //El id_categoria es obligatorio
@@ -89,7 +91,7 @@ function validar_datos(array $datos) {
 
     //La descripcion es obligatorio
     if (empty($datos['descripcion'])) {
-        $errores[] = "La descripcion es obligatoria.";
+        $errores[] = "La descripción es obligatoria.";
     }else if(is_numeric($datos['descripcion'])){
         $errores[] = "La descripción no puede ser solo números.";
     }
@@ -130,8 +132,13 @@ function validar_datos(array $datos) {
     //El precio de venta es obligatorio
     if ($datos['precio_venta'] === '') {
         $errores[] = "El precio de venta es obligatorio.";
-    }else if (!is_numeric($datos['precio_venta']) || (float)$datos['precio_venta'] <= 0 || (float)$datos['precio_venta'] >= 50000.00) {
-        $errores[] = "El precio de venta debe ser un valor numerico y correcto.";
+    }  else if (!is_numeric($datos['precio_venta'])) {
+        $errores[] = "El precio de venta debe ser un valor numerico.";
+    } else if ((float)$datos['precio_venta'] <= 0 || (float)$datos['precio_venta'] >= 50000.00) {
+        $errores[] = "El precio de venta debe ser un valor mayor a 0 y menor a 50,000.";
+    } else if (!preg_match('/^\d+(\.\d{1,2})?$/', (string)$datos['precio_venta'])) {
+        $errores[] = "El precio de venta no puede tener más de 2 decimales.";
+
     }else {
         $datos['precio_venta'] = (float)$datos['precio_venta'];
         $partesPrecio = explode('.', (string)$datos['precio_venta']);
@@ -159,6 +166,8 @@ function validar_datos(array $datos) {
         $errores[] = "La existencia máxima debe ser un valor mayor a 0.";
     }else if ((int)$datos['existencia_maxima'] <= (int)$datos['existencia_minima']) {
         $errores[] = "La existencia máxima debe ser mayor a la existencia mínima.";
+    }else if ((int)$datos['existencia_maxima'] > 1000) {
+        $errores[] = "La existencia máxima no puede ser mayor a 1,000.";
     }else{
         $datos['existencia_maxima']=(int)$datos['existencia_maxima'];
     }

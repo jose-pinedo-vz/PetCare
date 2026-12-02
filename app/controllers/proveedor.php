@@ -69,7 +69,7 @@ function validar_datos($datos){
 
     else if (!preg_match('/^[\p{L}0-9 .,&\-]+$/u', $datos['nombre_comercial']))
     {
-        $errores[] = "La razón social solo puede contener letras, números y los caracteres especiales . , & -";
+        $errores[] = "El nombre comercial solo puede contener letras, números y los caracteres especiales . , & -";
     }
 
     
@@ -195,6 +195,10 @@ function validar_datos($datos){
     if (empty($datos['observaciones'])) {
         //$errores[] = "Las observaciones son obligatorias.";
         $datos['observaciones'] = NULL;
+    }else if (mb_strlen($datos['observaciones']) > 255) {
+        $errores[] = "Las observaciones no pueden tener más de 255 caracteres.";
+    }else if (!preg_match('/^[\p{L}0-9 .,&\-]+$/u', $datos['observaciones'])) {
+        $errores[] = "Las observaciones solo pueden contener letras, números y los caracteres especiales . , & -";
     }
 
     if (count($errores) > 0) {
@@ -352,6 +356,10 @@ function actualizar_proveedor(int $id, array $datos) {
 
     if (empty($datos['observaciones'])) {
         $datos['observaciones'] = NULL;
+    }else if (mb_strlen($datos['observaciones']) > 255) {
+        $errores[] = "Las observaciones no pueden tener más de 255 caracteres.";
+    }else if (!preg_match('/^[\p{L}0-9 .,&\-]+$/u', $datos['observaciones'])) {
+        $errores[] = "Las observaciones solo pueden contener letras, números y los caracteres especiales . , & -";
     }
 
     if (count($errores) > 0) {

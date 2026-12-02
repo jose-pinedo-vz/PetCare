@@ -11,7 +11,7 @@ Class Lotes
     public static function obtenerProductosActivosConProveedor(): array {
         try {
             $conexion = ConexionDB::obtenerConexion();
-            $sql = "SELECT p.id_producto, p.codigo, p.nombre,
+            $sql = "SELECT p.id_producto, p.codigo, p.nombre, p.existencia_maxima,
                            COALESCE(
                                NULLIF(TRIM(pr.nombre_comercial), ''),
                                NULLIF(TRIM(pr.razon_social), ''),
@@ -63,18 +63,85 @@ Class Lotes
         return $stmt->fetchColumn() !== false;
     }
 
-    public static function eliminarLote(int $idProducto, string $lote): bool {
+    public static function eliminarLote(int $idProducto, string $lote, int $idEmpleado): bool {
         $conexion = ConexionDB::obtenerConexion();
-        $stmt = $conexion->prepare(
-            "DELETE FROM lote_productos
-             WHERE id_producto = :id_producto AND lote = :lote"
-        );
-        $stmt->execute([
-            ':id_producto' => $idProducto,
-            ':lote' => $lote,
-        ]);
+        if ($idEmpleado < 1) {
+            throw new InvalidArgumentException('Se requiere un empleado responsable para registrar el movimiento.');
+        }
 
-        return $stmt->rowCount() === 1;
+        try {
+            $conexion->beginTransaction();
+
+            $producto = $conexion->prepare(
+                "SELECT id_producto FROM productos
+                 WHERE id_producto = ?
+                 FOR UPDATE"
+            );
+            $producto->execute([$idProducto]);
+            if ($producto->fetchColumn() === false) {
+                $conexion->rollBack();
+                return false;
+            }
+
+            $loteSeleccionado = $conexion->prepare(
+                "SELECT cantidad FROM lote_productos
+                 WHERE id_producto = ? AND lote = ?
+                 FOR UPDATE"
+            );
+            $loteSeleccionado->execute([$idProducto, $lote]);
+            $cantidadSalida = $loteSeleccionado->fetchColumn();
+            if ($cantidadSalida === false) {
+                $conexion->rollBack();
+                return false;
+            }
+            $cantidadSalida = (int) $cantidadSalida;
+
+            $existencia = $conexion->prepare(
+                "SELECT COALESCE(SUM(cantidad), 0)
+                 FROM lote_productos
+                 WHERE id_producto = ?"
+            );
+            $existencia->execute([$idProducto]);
+            $existenciaAnterior = (int) $existencia->fetchColumn();
+
+            $eliminar = $conexion->prepare(
+                "DELETE FROM lote_productos
+                 WHERE id_producto = ? AND lote = ?"
+            );
+            $eliminar->execute([$idProducto, $lote]);
+            if ($eliminar->rowCount() !== 1) {
+                $conexion->rollBack();
+                return false;
+            }
+
+            $existencia->execute([$idProducto]);
+            $existenciaPosterior = (int) $existencia->fetchColumn();
+
+            $movimiento = $conexion->prepare(
+                "INSERT INTO movimientos_inventario (
+                    producto, fecha, tipo_movimiento, cantidad,
+                    existencia_anterior, existencia_posterior, motivo,
+                    empleado_responsable, numero_factura, observaciones
+                 ) VALUES (?, CURDATE(), 'salida', ?, ?, ?, 'Eliminación de lote', ?, ?, ?)"
+            );
+            $movimiento->execute([
+                $idProducto,
+                $cantidadSalida,
+                $existenciaAnterior,
+                $existenciaPosterior,
+                $idEmpleado,
+                'LOTE-' . $lote,
+                'Salida por eliminación del lote ' . $lote,
+            ]);
+
+            $conexion->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public static function registrarLote(array $datos, int $idEmpleado): bool {
@@ -87,15 +154,17 @@ Class Lotes
             $conexion->beginTransaction();
 
             $producto = $conexion->prepare(
-                "SELECT id_producto FROM productos
+                "SELECT existencia_maxima FROM productos
                  WHERE id_producto = ? AND estado = 1
                  FOR UPDATE"
             );
             $producto->execute([(int) $datos['id_producto']]);
-            if ($producto->fetchColumn() === false) {
+            $existenciaMaxima = $producto->fetchColumn();
+            if ($existenciaMaxima === false) {
                 $conexion->rollBack();
                 return false;
             }
+            $existenciaMaxima = (int) $existenciaMaxima;
 
             $existencia = $conexion->prepare(
                 "SELECT COALESCE(SUM(cantidad), 0)
@@ -104,6 +173,14 @@ Class Lotes
             );
             $existencia->execute([(int) $datos['id_producto']]);
             $existenciaAnterior = (int) $existencia->fetchColumn();
+
+            $cantidadRegistrar = (int) $datos['cantidad'];
+            if ($existenciaMaxima > 0 && $cantidadRegistrar > $existenciaMaxima) {
+                throw new DomainException(
+                    'No puedes registrar una cantidad mayor a la permitida del producto, solo puedes agregar un máximo de '
+                    . $existenciaMaxima . '.'
+                );
+            }
 
             $stmt = $conexion->prepare(
                 "INSERT INTO lote_productos (
@@ -116,7 +193,7 @@ Class Lotes
                 $datos['fecha_caducidad'],
                 (string) $datos['precio_compra'],
                 $datos['ubicacion'],
-                (int) $datos['cantidad'],
+                $cantidadRegistrar,
             ]);
 
             $existencia->execute([(int) $datos['id_producto']]);
@@ -131,7 +208,7 @@ Class Lotes
             );
             $movimiento->execute([
                 (int) $datos['id_producto'],
-                (int) $datos['cantidad'],
+                $cantidadRegistrar,
                 $existenciaAnterior,
                 $existenciaPosterior,
                 $idEmpleado,
