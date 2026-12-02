@@ -110,12 +110,14 @@ foreach ($veterinarios as $registroVeterinario) {
   }
 }
 
+$normalizar = static fn(string $t): string => strtr(mb_strtolower(trim($t)), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
 $especieActual = (string)($old['especie'] ?? $mascota['especie'] ?? '');
 $razaAnterior = (string) ($old['raza'] ?? $mascota['raza'] ?? '');
 $especieIdAnterior = '';
 foreach ($especies as $registroEspecie) {
-  if ((string) $registroEspecie['especie'] === $especieActual) {
+  if ($normalizar((string) $registroEspecie['especie']) === $normalizar($especieActual)) {
     $especieIdAnterior = (string) $registroEspecie['id'];
+    $especieActual = (string) $registroEspecie['especie'];
     break;
   }
 }

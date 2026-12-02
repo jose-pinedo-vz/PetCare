@@ -60,7 +60,7 @@ class VentaMascotas
             $idEsp = (int)$db->lastInsertId();
         }
         if ($raza === '') {
-            return [$especie, 'Sin dato'];
+            $raza = 'No especificada';
         }
         $s = $db->prepare("SELECT raza FROM razas WHERE especie = ?");
         $s->execute([$idEsp]);
