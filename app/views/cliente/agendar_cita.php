@@ -30,7 +30,9 @@ if (!CitasCliente::empleadoPuedeDarServicio($idServicio, $idEmpleado)) {
     $idEmpleado = 0; // el empleado elegido no corresponde a este servicio
 }
 $ocupadas = ($srv && $idEmpleado && $fecha !== '') ? CitasCliente::horasOcupadas($idServicio, $fecha, 0, $idEmpleado) : [];
-$minFecha = date('Y-m-d');
+// Desde mañana y hasta un año, como en el panel de citas
+$minFecha = CitasCliente::fechaMinima();
+$maxFecha = CitasCliente::fechaMaxima();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -92,7 +94,7 @@ $minFecha = date('Y-m-d');
 
                         <div class="campo campo--ancho-completo">
                             <label class="campo__etiqueta" for="fecha">Fecha <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="date" id="fecha" name="fecha" required min="<?= $minFecha ?>" max="<?= date('Y-m-d', strtotime('+6 months')) ?>" value="<?= htmlspecialchars($fecha) ?>" onchange="recargar()">
+                            <input class="campo__entrada" type="date" id="fecha" name="fecha" required min="<?= $minFecha ?>" max="<?= $maxFecha ?>" value="<?= htmlspecialchars($fecha) ?>" onchange="recargar()">
                         </div>
                     </div>
 
@@ -102,7 +104,7 @@ $minFecha = date('Y-m-d');
                     <?php else: ?>
                     <div class="selector-horario">
                         <?php foreach (CitasCliente::HORAS as $h):
-                            $oc = in_array($h, $ocupadas, true) || ($fecha === $minFecha && $h <= date('H:i'));
+                            $oc = in_array($h, $ocupadas, true);
                         ?>
                             <button class="selector-horario__hora<?= $oc ? ' es-ocupado' : '' ?><?= $hora === $h ? ' es-seleccionado' : '' ?>" type="button" data-hora="<?= $h ?>" <?= $oc ? 'disabled' : '' ?>><?= $h ?></button>
                         <?php endforeach; ?>
@@ -112,8 +114,8 @@ $minFecha = date('Y-m-d');
 
                     <div class="formulario-rejilla">
                         <div class="campo campo--ancho-completo">
-                            <label class="campo__etiqueta" for="motivo">Motivo o comentarios</label>
-                            <textarea class="campo__entrada" id="motivo" name="motivo" rows="3" maxlength="250"><?= $v('motivo') ?></textarea>
+                            <label class="campo__etiqueta" for="motivo">Motivo o comentarios <span class="campo__obligatorio">*</span></label>
+                            <textarea class="campo__entrada" id="motivo" name="motivo" rows="3" minlength="5" maxlength="250" required><?= $v('motivo') ?></textarea>
                         </div>
                     </div>
 
