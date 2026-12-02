@@ -31,6 +31,7 @@ class UsuariosDB
 
         $combinaciones = [
             'admin' => ['Administrador','Gerente'],
+            'gerente' => ['Gerente'],
             'veterinario' => ['Veterinario', 'Veterinario/a'],
             'vendedor' => ['Vendedor'],
             'estilista' => ['Estilista'],
