@@ -144,14 +144,14 @@ function old(string $clave): string
         <div class="campo-completo">
             <label class="label-campo" for="Condiciones_recibidas">Condiciones recibidas:</label>
             <textarea class="campo" id="Condiciones_recibidas" name="Condiciones_recibidas" rows="3" maxlength="1000"
-              placeholder="Condiciones en las que se resivio"><?= old('oldCondiciones_recibidas'); unset($_SESSION['oldCondiciones_recibidas']); ?></textarea>
+              placeholder="Condiciones en las que se recibió"><?= old('oldCondiciones_recibidas'); unset($_SESSION['oldCondiciones_recibidas']); ?></textarea>
           </div>
 
 
         <div class="campo-completo">
             <label class="label-campo" for="Condiciones_entrega">Condiciones de entrega:</label>
             <textarea class="campo" id="Condiciones_entrega" name="Condiciones_entrega" rows="3" maxlength="1000"
-              placeholder="Condiciones en las que se entrego"><?= old('oldCondiciones_entrega'); unset($_SESSION['oldCondiciones_entrega']); ?></textarea>
+              placeholder="Condiciones en las que se entregó"><?= old('oldCondiciones_entrega'); unset($_SESSION['oldCondiciones_entrega']); ?></textarea>
           </div>
 
          <div class="acciones-formulario">

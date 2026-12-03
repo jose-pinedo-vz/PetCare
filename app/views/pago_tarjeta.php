@@ -76,7 +76,7 @@ $usuario=$_SESSION['usuario'];
       </div>
 
       <div style="margin-bottom: 12px;">
-            <label class="label-campo">Numero de tarjeta:</label>
+            <label class="label-campo">Número de tarjeta:</label>
             <input type="text" name="numero_tarjeta" class="campo" required>
       </div>
 

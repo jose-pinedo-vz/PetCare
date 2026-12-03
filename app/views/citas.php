@@ -57,7 +57,7 @@ if (session_status() === PHP_SESSION_NONE)
           <?php
           }else
               {
-                ?><td><h3>Solo el responsable puede ejecutar esta accion.</h3></td><?php
+                ?><td><h3>Solo el responsable puede ejecutar esta acción.</h3></td><?php
               }
           ?>
         </tr>
@@ -213,7 +213,7 @@ if (session_status() === PHP_SESSION_NONE)
 
         <div class="contenedor-busqueda">
           <h3>Buscar</h3>
-          <input type="text" class="campo" id="buscarNombre" name="motivoConsulta" placeholder="Nombre Ej. Juan Perez">
+          <input type="text" class="campo" id="buscarNombre" name="motivoConsulta" placeholder="Nombre Ej. Juan Pérez">
           <select class="select" id="fecha">
             <option value="todos">Todas</option>
             <option value="hoy">Hoy</option>

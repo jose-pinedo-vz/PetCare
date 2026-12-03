@@ -89,6 +89,7 @@ function old(string $clave): string
 
               
             </select>
+            <div class="msg-error" id="avisoSinProductos" hidden>No hay productos activos con existencia en la categoría Desparasitante. Registra o surte uno en Inventario para poder terminar la consulta.</div>
           </div>
       </fieldset>
 
@@ -101,7 +102,7 @@ function old(string $clave): string
           </div>
 
            <div>
-            <label class="label-campo" for="fecha">Próxima aplicacion:</label>
+            <label class="label-campo" for="fecha">Próxima aplicación:</label>
             <input type="date" class="campo" id="fecha" name="fecha"
               min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+2 years')) ?>" value="<?= old('oldFecha') ?>">
           </div>
