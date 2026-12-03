@@ -19,7 +19,7 @@ unset($_SESSION['exito_cita']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mis citas</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css?v=2">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -57,6 +57,8 @@ unset($_SESSION['exito_cita']);
                 $anticipoOk = $pagadoCita >= CitasCliente::anticipo($total);
                 if ($clase === 'pendiente' && $anticipoOk) { $clase = 'confirmada'; $texto = 'Confirmada'; }
                 elseif ($clase === 'pendiente') { $texto = 'Falta anticipo'; }
+                // El empleado marca "No asistió": la cita queda cancelada pero se muestra asi
+                if ($clase === 'cancelada' && str_starts_with(mb_strtolower(trim((string)($ci['estado'] ?? ''))), 'no asist')) { $texto = 'No asistió'; }
             ?>
             <article class="tarjeta-cita<?= $ver === 'anteriores' ? ' tarjeta-cita--pasada' : '' ?>">
                 <div class="tarjeta-cita__fecha">

@@ -258,8 +258,9 @@ class VentaMascotas
             $desp = (string)($a['desparasitacion'] ?? '');
             $db->prepare(
                 "INSERT INTO mascotas (id_mascota, nombre, especie, raza, sexo, edad, color, peso, tamanio, fotografia,
-                    id_cliente, id_veterinario, vacunas, ultima_desparasitacion, observaciones, esta_activo)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, 1)"
+                    id_cliente, id_veterinario, alergias, enfermedades, medicamentos, condiciones_especiales,
+                    vacunas, ultima_desparasitacion, observaciones, esta_activo)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'Ninguna', 'Ninguna', 'Ninguno', 'Ninguno', ?, ?, ?, 1)"
             )->execute([
                 $idMascota, $nombre,
                 $corta($especieCat, 20, 'Sin dato'),

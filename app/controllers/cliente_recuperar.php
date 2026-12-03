@@ -103,13 +103,24 @@ function enviarCorreoRecuperacion(array $cliente, string $correo, string $token)
         $mail->setFrom((string) ($config['remitente_correo'] ?? ''), (string) ($config['remitente_nombre'] ?? 'PetCare'));
         $mail->addAddress($correo, (string) $cliente['nombre']);
         $mail->isHTML(true);
-        $mail->Subject = 'Recuperación de contraseña - PetCare';
         $enlaceHtml = htmlspecialchars($enlace, ENT_QUOTES, 'UTF-8');
-        $mail->Body = 'Hola, <b>' . htmlspecialchars((string) $cliente['nombre'], ENT_QUOTES, 'UTF-8') . '</b>.<br>'
-            . 'Solicitaste restablecer tu contraseña de PetCare. Haz clic en el siguiente enlace para cambiarla (expira en 1 hora):<br><br>'
-            . '<a href="' . $enlaceHtml . '">' . $enlaceHtml . '</a><br><br>'
-            . 'Si no fuiste tú, ignora este correo; tu contraseña no cambiará.';
-        $mail->AltBody = 'Para restablecer tu contraseña de PetCare abre este enlace (expira en 1 hora): ' . $enlace;
+        $saludo = 'Hola, <b>' . htmlspecialchars((string) $cliente['nombre'], ENT_QUOTES, 'UTF-8') . '</b>.<br>';
+        if (trim((string) ($cliente['usuario'] ?? '')) === '') {
+            // Ficha creada en sucursal: el enlace sirve para activar la cuenta
+            $mail->Subject = 'Activa tu cuenta - PetCare';
+            $mail->Body = $saludo
+                . 'Ya estás registrado en nuestra sucursal. Para entrar al portal y ver a tus mascotas, abre este enlace y elige tu usuario y contraseña (expira en 1 hora):<br><br>'
+                . '<a href="' . $enlaceHtml . '">' . $enlaceHtml . '</a><br><br>'
+                . 'Si no fuiste tú, ignora este correo.';
+            $mail->AltBody = 'Para activar tu cuenta de PetCare abre este enlace (expira en 1 hora): ' . $enlace;
+        } else {
+            $mail->Subject = 'Recuperación de contraseña - PetCare';
+            $mail->Body = $saludo
+                . 'Solicitaste restablecer tu contraseña de PetCare. Haz clic en el siguiente enlace para cambiarla (expira en 1 hora):<br><br>'
+                . '<a href="' . $enlaceHtml . '">' . $enlaceHtml . '</a><br><br>'
+                . 'Si no fuiste tú, ignora este correo; tu contraseña no cambiará.';
+            $mail->AltBody = 'Para restablecer tu contraseña de PetCare abre este enlace (expira en 1 hora): ' . $enlace;
+        }
 
         // Primero se conecta con la verificacion SSL activada
         $conectado = false;

@@ -368,7 +368,7 @@ class Cliente
         try {
             $db = ConexionDB::obtenerConexion();
             $stmt = $db->prepare(
-                "SELECT id_cliente, nombre, correo FROM clientes
+                "SELECT id_cliente, nombre, correo, usuario FROM clientes
                  WHERE correo = ? AND esta_activo = 1
                  ORDER BY id_cliente
                  LIMIT 1"
@@ -417,7 +417,7 @@ class Cliente
         try {
             $db = ConexionDB::obtenerConexion();
             $stmt = $db->prepare(
-                "SELECT id_cliente, nombre FROM clientes
+                "SELECT id_cliente, nombre, usuario FROM clientes
                  WHERE token_recuperacion = ? AND token_expiracion > ? AND esta_activo = 1
                  LIMIT 1"
             );
@@ -449,6 +449,49 @@ class Cliente
             return $stmt->rowCount() === 1;
         } catch (Exception $e) {
             error_log('Error en Cliente::actualizarContrasenaPorToken: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    // ===== Activar cuenta de un cliente registrado en sucursal =====
+
+    // El login es compartido: el usuario no puede estar ni en clientes ni en usuarios (empleados)
+    public static function usuarioEnUso(string $usuario): bool
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->prepare(
+                "SELECT (SELECT COUNT(*) FROM clientes WHERE usuario = ?) + (SELECT COUNT(*) FROM usuarios WHERE usuario = ?)"
+            );
+            $stmt->execute([$usuario, $usuario]);
+            return (int) $stmt->fetchColumn() > 0;
+        } catch (Exception $e) {
+            error_log('Error en Cliente::usuarioEnUso: ' . $e->getMessage());
+            return true;
+        }
+    }
+
+    // Pone usuario y contrasena a una ficha que no tenia usuario, y borra el token.
+    // Solo funciona una vez: si la ficha ya tiene usuario no cambia nada.
+    public static function activarCuentaPorToken(string $token, string $usuario, string $contrasenaHash): bool
+    {
+        $hash = self::hashTokenRecuperacion($token);
+        if ($hash === null) {
+            return false;
+        }
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->prepare(
+                "UPDATE clientes
+                 SET usuario = ?, contrasena = ?, token_recuperacion = NULL, token_expiracion = NULL
+                 WHERE token_recuperacion = ? AND token_expiracion > ? AND esta_activo = 1
+                   AND (usuario IS NULL OR usuario = '')"
+            );
+            $stmt->execute([$usuario, $contrasenaHash, $hash, self::ahoraMexico()]);
+            return $stmt->rowCount() === 1;
+        } catch (Exception $e) {
+            // Por ejemplo, otro tomo ese usuario justo ahora (indice unico)
+            error_log('Error en Cliente::activarCuentaPorToken: ' . $e->getMessage());
             return false;
         }
     }
