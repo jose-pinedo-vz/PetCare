@@ -410,7 +410,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
 
     actualzarCita($idConsulta);
 
-    header("Location: ../views/citas.php?exito=1");
+    header("Location: ../views/citas.php?exito=2");
     exit();
 }
 
