@@ -1,9 +1,9 @@
 <?php
-require_once __DIR__ . '/../models/Mascota.php';
+require_once __DIR__ . '/../controllers/seguridad_mascotas.php';
+exigirPersonalMascotas();
+$csrfMascotas = tokenCsrfMascotas();
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../models/Mascota.php';
 
 $id_mascota = (int)($_GET['id_mascota'] ?? $_GET['id'] ?? 0);
 $mascota = $id_mascota > 0 ? Mascota::obtenerPorId($id_mascota) : null;
@@ -41,6 +41,7 @@ if ($mascota === null || (int)($mascota['esta_activo'] ?? 1) !== 1) {
         <form action="../controllers/procesar_eliminar_mascotas.php" method="POST">
 
       <input type="hidden" id="id_mascota" name="id_mascota" value="<?= (int)$id_mascota ?>">
+      <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrfMascotas) ?>">
 
       <div class="tarjeta">
 

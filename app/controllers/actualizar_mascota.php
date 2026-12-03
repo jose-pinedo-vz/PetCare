@@ -2,10 +2,11 @@
 
 declare(strict_types = 1);
 
+require_once __DIR__ . '/seguridad_mascotas.php';
+exigirPersonalMascotas();
 require_once __DIR__ . '/../controllers/validar_mascota.php';
 require_once __DIR__ . '/../models/Mascota.php';
 
-session_start();
 date_default_timezone_set('America/Mexico_City');
 
 try {
@@ -18,6 +19,12 @@ try {
 
         if ($idMascota === false || $idMascota === null) {
             echo "Error: no se recibio un ID de mascota valido";
+            exit();
+        }
+
+        if (!csrfMascotasValido($_POST['csrf'] ?? null)) {
+            $_SESSION['errores'] = ["La sesión del formulario expiró. Vuelve a intentarlo."];
+            header("Location: ../views/editar_mascota.php?id_mascota=" . $idMascota);
             exit();
         }
 

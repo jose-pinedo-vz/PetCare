@@ -2,8 +2,6 @@
 
 class ImagenController
 {
-    private static string $directorioBase = __DIR__ . '/../../uploads/mascotas/';
-
     private static array $tiposPermitidos = [
         'image/jpeg' => 'jpg',
         'image/png'  => 'png',

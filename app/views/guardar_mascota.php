@@ -1,7 +1,14 @@
 <?php
-session_start();
+require_once __DIR__ . '/../controllers/seguridad_mascotas.php';
+exigirPersonalMascotas();
 require_once __DIR__ . '/../controllers/validar_mascota.php';
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    if (!csrfMascotasValido($_POST['csrf'] ?? null)) {
+        $_SESSION['errores'] = ["La sesión del formulario expiró. Vuelve a llenarlo e intenta de nuevo."];
+        header("Location: agregar_mascota.php");
+        exit();
+    }
 
     $datos = [
         'nombre'                 => trim($_POST['nombre'] ?? ''),

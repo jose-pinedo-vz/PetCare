@@ -20,13 +20,9 @@ function insertar(array $datos) {
     try {
         $conexion = ConexionDB::obtenerConexion();
     } catch (Exception $e) {
-        echo "<div style='font-family: Arial, sans-serif; padding: 12px 15px; background: #fff3cd; color: #856404; border: 1px solid #ffeeba; border-radius: 6px; max-width: 600px; margin: 10px auto;'>";
-        echo "<strong>Nota de Base de Datos:</strong> No se pudo conectar a la base de datos: " . htmlspecialchars($e->getMessage()) . ". <em>Sin embargo, la imagen se guardó correctamente en el servidor.</em>";
-        echo "</div>";
-        return;
+        error_log("Error de conexión al insertar mascota: " . $e->getMessage());
+        return ["Error conexion"];
     }
-
-    $id = IDmascota($conexion);
 
     $temperamento   = !empty($datos['temperamento']) ? $datos['temperamento'] : 'Equilibrado';
     $restricciones  = !empty($datos['restricciones_para_manejo']) ? $datos['restricciones_para_manejo'] : null;
@@ -46,57 +42,67 @@ function insertar(array $datos) {
         :vacunas, :ultima_desparasitacion, :observaciones, 1
     )";
 
-    try {
-        $conexion->beginTransaction();
-        $stmt = $conexion->prepare($insert);
-        $stmt->execute([
-            ':id'                     => $id,
-            ':nombre'                 => $datos['nombre'],
-            ':especie'                => $datos['especie'],
-            ':raza'                   => $datos['raza'],
-            ':sexo'                   => $datos['sexo'],
-            ':edad'                   => $datos['edad'],
-            ':color'                  => $datos['color'] ?? null,
-            ':peso'                   => $datos['peso'],
-            ':tamanio'                => $datos['tamanio'] ?? null,
-            ':fotografia'             => $fotografia,
-            ':id_cliente'             => $datos['id_cliente'],
-            ':id_veterinario'         => $id_veterinario,
-            ':alergias'               => $datos['alergias'] ?? null,
-            ':enfermedades'           => $datos['enfermedades'] ?? null,
-            ':medicamentos'           => $datos['medicamentos'] ?? null,
-            ':condiciones_especiales' => $datos['condiciones_especiales'] ?? null,
-            ':temperamento'           => $datos['temperamento'] ?? null,
-            ':restricciones'          => $restricciones,
-            // ':vacunas'                => $datos['vacunas'] ?? null,
-            ':vacunas'                => null,
-            ':ultima_desparasitacion' => $datos['ultima_desparasitacion'] ?? null,
-            ':observaciones'          => $datos['observaciones'] ?? null
-        ]);
+    // id_mascota no es autoincremental: si dos registros toman el mismo id, se reintenta con el siguiente
+    for ($intento = 1; $intento <= 3; $intento++) {
+        $id = IDmascota($conexion);
+        try {
+            $conexion->beginTransaction();
+            $stmt = $conexion->prepare($insert);
+            $stmt->execute([
+                ':id'                     => $id,
+                ':nombre'                 => $datos['nombre'],
+                ':especie'                => $datos['especie'],
+                ':raza'                   => $datos['raza'],
+                ':sexo'                   => $datos['sexo'],
+                ':edad'                   => $datos['edad'],
+                ':color'                  => $datos['color'] ?? null,
+                ':peso'                   => $datos['peso'],
+                ':tamanio'                => $datos['tamanio'] ?? null,
+                ':fotografia'             => $fotografia,
+                ':id_cliente'             => $datos['id_cliente'],
+                ':id_veterinario'         => $id_veterinario,
+                ':alergias'               => $datos['alergias'] ?? null,
+                ':enfermedades'           => $datos['enfermedades'] ?? null,
+                ':medicamentos'           => $datos['medicamentos'] ?? null,
+                ':condiciones_especiales' => $datos['condiciones_especiales'] ?? null,
+                ':temperamento'           => $datos['temperamento'] ?? null,
+                ':restricciones'          => $restricciones,
+                // ':vacunas'                => $datos['vacunas'] ?? null,
+                ':vacunas'                => null,
+                ':ultima_desparasitacion' => $datos['ultima_desparasitacion'] ?? null,
+                ':observaciones'          => $datos['observaciones'] ?? null
+            ]);
 
-        $insertarVacuna = $conexion->prepare("
-            INSERT INTO vacunas (id_mascota, vacuna_puesta, fecha_aplicacion, veterinario)
-            VALUES (?, ?, ?, NULL)
-        ");
+            $insertarVacuna = $conexion->prepare("
+                INSERT INTO vacunas (id_mascota, vacuna_puesta, fecha_aplicacion, veterinario)
+                VALUES (?, ?, ?, NULL)
+            ");
 
-        foreach ((is_array($datos['vacunas'] ?? null) ? $datos['vacunas'] : []) as $idVacuna) {
-            $insertarVacuna->execute([$id, (int)$idVacuna, $datos['fechas_vacunas'][$idVacuna] ?? null]);
-        }
+            foreach ((is_array($datos['vacunas'] ?? null) ? $datos['vacunas'] : []) as $idVacuna) {
+                $insertarVacuna->execute([$id, (int)$idVacuna, $datos['fechas_vacunas'][$idVacuna] ?? null]);
+            }
 
-        $conexion->commit();
+            $conexion->commit();
+            return null;
 
-    } catch (PDOException $e) {
+        } catch (PDOException $e) {
 
-        if ($conexion->inTransaction()) {   // NUEVO
-            $conexion->rollBack();
-        }
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
 
-        if (isset($e->errorInfo[1]) && $e->errorInfo[1] === 1452) {
-            return ["Error ID"];
-        } else {
-            return["Error al aguardar",htmlspecialchars($e->getMessage())];
+            $codigo = (int)($e->errorInfo[1] ?? 0);
+            if ($codigo === 1062 && $intento < 3) {
+                continue;
+            }
+            if ($codigo === 1452) {
+                return ["Error ID"];
+            }
+            error_log("Error al insertar mascota: " . $e->getMessage());
+            return ["Error al aguardar"];
         }
     }
+    return ["Error al aguardar"];
 }
 
 function actualizar(int $idMascota, string $sets, array $valoresFinales): bool {
@@ -440,17 +446,57 @@ class Mascota {
     }
 
 
-    // public static function eliminarMuchasMascotas(int $idCliente): bool {
-    //     try {
-    //         $conexion = ConexionDB::obtenerConexion();
-    //         $sql = "UPDATE mascotas SET esta_activo = 0 WHERE id_cliente = ?";
-    //         $consulta = $conexion->prepare($sql);
-    //         return $consulta->execute([$idCliente]);
-    //     } catch (Exception $e) {
-    //         error_log("Error en eliminar muchas mascotas: " . $e->getMessage());
-    //         return false;
-    //     }
-    // }
+    public static function clienteActivo(int $idCliente): bool {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $stmt = $conexion->prepare("SELECT 1 FROM clientes WHERE id_cliente = ? AND esta_activo = 1 LIMIT 1");
+            $stmt->execute([$idCliente]);
+            return $stmt->fetchColumn() !== false;
+        } catch (Exception $e) {
+            error_log("Error al validar cliente de mascota: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    // Evita registrar dos veces la misma mascota (por ejemplo, con doble clic en Guardar)
+    public static function existeMascotaActiva(string $nombre, int $idCliente, string $especie): bool {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $stmt = $conexion->prepare("
+                SELECT 1 FROM mascotas
+                WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) AND id_cliente = ? AND especie = ? AND esta_activo = 1
+                LIMIT 1
+            ");
+            $stmt->execute([$nombre, $idCliente, $especie]);
+            return $stmt->fetchColumn() !== false;
+        } catch (Exception $e) {
+            error_log("Error al buscar mascota duplicada: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    // Citas y reservaciones de hotel que siguen vigentes; impiden dar de baja a la mascota
+    public static function pendientesDeMascota(int $idMascota): array {
+        $conexion = ConexionDB::obtenerConexion();
+
+        $citas = $conexion->prepare("
+            SELECT COUNT(*) FROM citas
+            WHERE (mascota = ? OR id_mascota = ?)
+              AND LOWER(TRIM(estado_cita)) = 'pendiente'
+              AND fecha >= CURDATE()
+        ");
+        $citas->execute([$idMascota, $idMascota]);
+
+        $hotel = $conexion->prepare("
+            SELECT COUNT(*) FROM hotel
+            WHERE mascota = ?
+              AND LOWER(TRIM(estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
+              AND fecha_salida >= CURDATE()
+        ");
+        $hotel->execute([$idMascota]);
+
+        return ['citas' => (int)$citas->fetchColumn(), 'hotel' => (int)$hotel->fetchColumn()];
+    }
 
     public static function obtenerTodos(): array {
         return obtenerDatosMascotas();

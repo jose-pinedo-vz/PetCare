@@ -4,6 +4,8 @@
 date_default_timezone_set('America/Mexico_City');
 require_once __DIR__ . '/../models/Mascota.php';
 
+const LIMITE_TEXTO_MASCOTA = 500;
+
 // Fotos temporales: ya subidas en un intento con errores, pero aún no guardadas en la BD.
 // Se guardan en sesión por formulario ('registro' o 'editar_ID'); solo se acepta la ruta que guardó el servidor.
 function fotoTemporalMascota(string $contexto, string $rutaEnviada = ''): ?string
@@ -64,21 +66,22 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     }
 
     $errores = [];
+    $mascotaActual = $actualizacion ? Mascota::obtenerPorId($idMascota) : null;
 
-    // Nombre obligatorio
+    // Nombre obligatorio (la columna es varchar(20); se cuentan letras, no bytes)
     if (empty(trim($datos['nombre']))) {
         $errores[] = "El nombre de la mascota es obligatorio.";
-    }else if (strlen($datos['nombre']) > 20) {
-        $errores[] = "El nombre no puede tener mas de 20 letras";
-    }else if (!preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s]+$/', $datos['nombre'])) {
+    }else if (mb_strlen($datos['nombre'], 'UTF-8') > 20) {
+        $errores[] = "El nombre no puede tener más de 20 letras.";
+    }else if (!preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s]+$/u', $datos['nombre'])) {
         $errores[] = "El nombre no puede contener caracteres especiales.";
     }
 
     // Especie obligatorio
     if (empty(trim($datos['especie']))) {
         $errores[] = "Debe especificar la especie.";
-    }else if (mb_strlen($datos['especie'], 'UTF-8') > 100) {
-        $errores[] = "La especie no puede tener más de 100 caracteres.";
+    }else if (mb_strlen($datos['especie'], 'UTF-8') > 20) {
+        $errores[] = "La especie no puede tener más de 20 caracteres.";
     }else if (preg_match('/\d/', $datos['especie'])) {
         $errores[] = "La especie no puede contener números.";
     }
@@ -86,14 +89,14 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     // Raza obligatorio
     if (empty(trim($datos['raza']))) {
         $errores[] = "Debe especificar la raza.";
-    }else if (mb_strlen($datos['raza'], 'UTF-8') > 100) {
-        $errores[] = "La raza no puede tener más de 100 caracteres.";
+    }else if (mb_strlen($datos['raza'], 'UTF-8') > 20) {
+        $errores[] = "La raza no puede tener más de 20 caracteres.";
     }else if (preg_match('/\d/', $datos['raza'])) {
         $errores[] = "La raza no puede contener números.";
     }
 
+    // La raza debe pertenecer a la especie, también al editar
     if (
-        !$actualizacion &&
         !empty($datos['especie']) &&
         !empty($datos['raza']) &&
         !Mascota::especieRazaExiste($datos['especie'], $datos['raza'])
@@ -104,6 +107,8 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     // Sexo obligatorio
     if (empty(trim($datos['sexo']))) {
         $errores[] = "Debe seleccionar el sexo.";
+    } elseif (!in_array($datos['sexo'], ['Macho', 'Hembra'], true)) {
+        $errores[] = "El sexo seleccionado no es válido.";
     }
     // Edad obligatoria
     if (empty(trim($datos['edad']))) {
@@ -119,27 +124,23 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
             $errores[] = "Edad: Formato de fecha no válido.";
         }
 
-        if (!empty($datos['edad'])) {
-            $fechaNacimiento = DateTime::createFromFormat('!Y-m-d', $datos['edad']);
-            if ($fechaNacimiento) {
-                $fechaActual = new DateTime();
-                $intervalo = $fechaActual->diff($fechaNacimiento);
-                if ($fechaNacimiento <= $fechaActual && $intervalo->y > 30) {
-                    $errores[] = "Edad: La mascota no puede tener más de 30 años.";
-                }
+        // Edad máxima según la especie (la misma regla que el portal del cliente)
+        $fechaNacimiento = DateTime::createFromFormat('!Y-m-d', $datos['edad']);
+        if ($fechaNacimiento && trim($datos['especie']) !== '') {
+            $edadMaxima = Mascota::edadMaxima($datos['especie']);
+            if ($datos['edad'] < Mascota::fechaNacimientoMinima($datos['especie'])) {
+                $errores[] = "Edad: la edad máxima para " . $datos['especie'] . " es de " . $edadMaxima . " años.";
             }
         }
     }
-    // color opcional
+    // Color obligatorio: uno de la lista u "Otro" con el color escrito
     if (empty(trim($datos['color']))) {
-        $datos['color'] = NULL;
-    }else if (strlen($datos['color']) > 50) {
-        $errores[] = "El color no puede tener mas de 50 letras";
-    }else if (preg_match('/\d/', $datos['color'])) {
-        $errores[] = "El color no puede contener números.";
-    }else if ($datos['color'] === 'Otro' && empty(trim($datos['color_espec']))) {
+        $errores[] = "Debe seleccionar el color.";
+    } else if ($datos['color'] !== 'Otro' && !in_array($datos['color'], Mascota::coloresDisponibles(), true)) {
+        $errores[] = "El color seleccionado no es válido.";
+    } else if ($datos['color'] === 'Otro' && empty(trim($datos['color_espec']))) {
         $errores[] = "Debe especificar el color si selecciona 'Otro'.";
-    } else if ($datos['color'] === 'Otro' && strlen($datos['color_espec']) > 50) {
+    } else if ($datos['color'] === 'Otro' && mb_strlen($datos['color_espec'], 'UTF-8') > 50) {
         $errores[] = "El color especificado no puede tener más de 50 letras.";
     } else if ($datos['color'] === 'Otro' && preg_match('/\d/', $datos['color_espec'])) {
         $errores[] = "El color especificado no puede contener números.";
@@ -165,33 +166,43 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     // Tamanio obligatorio
     if (empty(trim($datos['tamanio']))) {
         $errores[] = "Debe especificar el Tamaño.";
+    } elseif (!in_array($datos['tamanio'], ['Pequeño', 'Mediano', 'Grande', 'Gigante'], true)) {
+        $errores[] = "El tamaño seleccionado no es válido.";
     }
-    // Id cliente obligatorio
-    if (empty(trim($datos['id_cliente']))) {
+    // Id cliente obligatorio; debe estar activo (al editar se respeta el dueño que ya tenía)
+    if (empty(trim((string)$datos['id_cliente']))) {
         $errores[] = "Debe asociar un cliente válido.";
     }else {
         $datos['id_cliente'] = (int)$datos['id_cliente'];
+        $mismoCliente = $mascotaActual !== null && (int)$mascotaActual['id_cliente'] === $datos['id_cliente'];
 
-        if (!is_numeric($datos['id_cliente']) || $datos['id_cliente'] <= 0) {
-            $errores[] = "El cliente seleccionado no es valido.";
+        if ($datos['id_cliente'] <= 0) {
+            $errores[] = "El cliente seleccionado no es válido.";
+        } elseif (!$mismoCliente && !Mascota::clienteActivo($datos['id_cliente'])) {
+            $errores[] = "El cliente seleccionado no existe o está dado de baja.";
         }
     }
 
-    // Id veterinario opcional
-    if (empty(trim($datos['id_veterinario']))) {
+    // Id veterinario opcional; debe estar activo (al editar se respeta el que ya tenía asignado)
+    if (empty(trim((string)$datos['id_veterinario']))) {
         $datos['id_veterinario'] = NULL;
     }else {
         $idVeterinario = (int) $datos['id_veterinario'];
+        $mismoVeterinario = $mascotaActual !== null && (int)($mascotaActual['id_veterinario'] ?? 0) === $idVeterinario;
 
-        if ($idVeterinario <= 0 && !$actualizacion) {
+        if ($idVeterinario <= 0) {
             $errores[] = "El veterinario seleccionado no es válido.";
-        } elseif ($idVeterinario <= 0) {
-            $errores[] = "El cliente seleccionado no es valido.";
-        } elseif (!$actualizacion && !Mascota::esVeterinarioActivo($idVeterinario)) {
+        } elseif (!$mismoVeterinario && !Mascota::esVeterinarioActivo($idVeterinario)) {
             $errores[] = "El veterinario debe estar activo y tener el puesto de veterinario.";
         } else {
             $datos['id_veterinario'] = $idVeterinario;
         }
+    }
+
+    // Mascota repetida para el mismo dueño (por ejemplo, por doble clic en Guardar)
+    if (!$actualizacion && !$errores
+        && Mascota::existeMascotaActiva($datos['nombre'], (int)$datos['id_cliente'], $datos['especie'])) {
+        $errores[] = "Este cliente ya tiene una mascota activa llamada " . $datos['nombre'] . " (" . $datos['especie'] . ").";
     }
     // Alergias obligatorio
     if (empty(trim($datos['alergias']))) {
@@ -358,9 +369,21 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     }
 
 
-    //if ($actualizacion) {
-    //    return $errores;
-    //}
+    // Límite de los textos clínicos (deben coincidir con el maxlength de los formularios)
+    $limitesTexto = [
+        'alergias' => 'Las alergias no pueden',
+        'enfermedades' => 'Las enfermedades no pueden',
+        'medicamentos' => 'Los medicamentos no pueden',
+        'condiciones_especiales' => 'Las condiciones especiales no pueden',
+        'temperamento' => 'El temperamento no puede',
+        'restricciones_para_manejo' => 'Las restricciones de manejo no pueden',
+        'observaciones' => 'Las observaciones no pueden',
+    ];
+    foreach ($limitesTexto as $campo => $inicioMensaje) {
+        if (mb_strlen((string)($datos[$campo] ?? ''), 'UTF-8') > LIMITE_TEXTO_MASCOTA) {
+            $errores[] = $inicioMensaje . " pasar de " . LIMITE_TEXTO_MASCOTA . " caracteres.";
+        }
+    }
 
 
     // subida de la imagen usando el controlador ImagenController
@@ -368,7 +391,6 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
 
     $foto = $datos['fotografia'];
     $contextoFoto = $actualizacion ? 'editar_' . $idMascota : 'registro';
-    $mascotaActual = $actualizacion ? Mascota::obtenerPorId($idMascota) : null;
 
     // Foto nueva (recién subida o pendiente de un intento anterior); null si no se eligió ninguna
     $fotoResuelta = resolverFotoMascota($contextoFoto, $foto, (string)($datos['fotografia_temporal'] ?? ''));
@@ -463,9 +485,11 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
 
             if (is_array($advert) && count($advert) > 0) {
                 if ($advert[0] === "Error ID") {
-                    $_SESSION['errores'] = ["El Cliente (ID: " . htmlspecialchars((string)$datos['id_cliente']) . ") o el Veterinario no existen en el sistema."];
-                } else if($advert[0] === "Error al aguardar") {
-                    $_SESSION['errores'] = ["Error al guardar en la base de datos: " . $advert[1]];
+                    $_SESSION['errores'] = ["El Cliente (ID: " . (int)$datos['id_cliente'] . ") o el Veterinario no existen en el sistema."];
+                } else if ($advert[0] === "Error conexion") {
+                    $_SESSION['errores'] = ["No se pudo conectar a la base de datos. La mascota no se guardó; intenta de nuevo."];
+                } else {
+                    $_SESSION['errores'] = ["No se pudo guardar la mascota. Intenta de nuevo."];
                 }
                 $_SESSION['old'] = $datos;
                 if ($fotoNueva !== null) {
