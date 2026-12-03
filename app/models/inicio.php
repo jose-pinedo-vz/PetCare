@@ -9,7 +9,7 @@
         {
             try
             {
-                $query = 'SELECT COUNT(id_cita) AS citas FROM citas WHERE DATE(fecha) = ? AND estado = "pendiente"';
+                $query = "SELECT COUNT(id_cita) AS citas FROM citas WHERE DATE(fecha) = ? AND estado_cita != 'cancelada'";
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 $stml->execute([$fecha]);
