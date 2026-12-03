@@ -257,7 +257,7 @@ class CitasCliente
 
     private static function sel(PDO $db): string
     {
-        return "SELECT c.id_cita, " . self::momento($db) . " AS fecha, c.duracion_estimada, c.estado_cita, c.observacion,
+        return "SELECT c.id_cita, " . self::momento($db) . " AS fecha, c.duracion_estimada, c.estado_cita, c.estado, c.observacion,
                    s.id_servicio, s.nombre AS servicio, s.precio, m.nombre AS mascota,
                    CONCAT(e.nombre, ' ', e.apellido) AS empleado
             FROM citas c

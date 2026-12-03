@@ -37,7 +37,7 @@ $foto = rutaFotoMascota($mascota['fotografia']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Editar mascota</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css?v=2">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
 </head>
 <body>
