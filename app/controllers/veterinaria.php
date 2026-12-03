@@ -35,6 +35,7 @@ function extraerDatosMascota(): array {
     $edad = '';
     $vacunas = [];
     $imagenes = [];
+    $fichas = [];
     $desparasitacion = ['fecha' => '', 'producto' => '', 'proxima' => ''];
 
     if ($idMascota > 0) {
@@ -48,6 +49,7 @@ function extraerDatosMascota(): array {
             $edad = calcularEdad((string) ($detMascotas['edad'] ?? ''));
             $vacunas = Veterinaria::historialVacunasMascota($idMascota);
             $imagenes = Veterinaria::historialImagenesMascota($idMascota);
+            $fichas = Veterinaria::historialFichasMascota($idMascota);
 
             $desparasitacion['fecha'] = (string) ($detMascotas['ultima_desparasitacion'] ?? '');
 
@@ -71,6 +73,7 @@ function extraerDatosMascota(): array {
         'edad' => $edad,
         'vacunas' => $vacunas,
         'imagenes' => $imagenes,
+        'fichas' => $fichas,
         'desparasitacion' => $desparasitacion
     ];
 }
