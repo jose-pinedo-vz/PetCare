@@ -198,7 +198,7 @@ function vendido(int $id, bool $esAdopcion)
     }
 }
 
-function formatearVacunasAdopcion($vacunasRaw, $fechasRaw, array &$errores): string {
+function formatearVacunasAdopcion($vacunasRaw, $fechasRaw, array &$errores, string $fechaNacimiento = ''): string {
     if (!is_array($vacunasRaw)) {
         $texto = trim((string)$vacunasRaw);
         return $texto !== '' ? $texto : 'Ninguna';
@@ -225,6 +225,10 @@ function formatearVacunasAdopcion($vacunasRaw, $fechasRaw, array &$errores): str
             }
             if ($fecha > $hoy) {
                 $errores[] = "La fecha de la vacuna {$catalogo[$id]} no puede ser posterior a hoy.";
+                continue;
+            }
+            if ($fechaNacimiento !== '' && $fecha < $fechaNacimiento) {
+                $errores[] = "La fecha de la vacuna {$catalogo[$id]} no puede ser anterior a la fecha de nacimiento.";
                 continue;
             }
             $partes[] = $catalogo[$id] . ' (' . $fecha . ')';

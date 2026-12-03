@@ -339,11 +339,11 @@ $vacunasGuardadas = isset($old['vacunas'])
       const fechaDespInput = document.getElementById('desparasitacion');
       if (fechaNacInput && fechaDespInput) {
         function sincronizarFechasDesp() {
-          if (fechaNacInput.value) {
-            fechaDespInput.min = fechaNacInput.value;
-          } else {
-            fechaDespInput.min = '<?= date('Y-m-d', strtotime('-35 years')) ?>';
-          }
+          const minFecha = fechaNacInput.value || '<?= date('Y-m-d', strtotime('-35 years')) ?>';
+          fechaDespInput.min = minFecha;
+          document.querySelectorAll('#contenedorVacunas input[type="date"]').forEach((el) => {
+            el.min = minFecha;
+          });
         }
         fechaNacInput.addEventListener('change', sincronizarFechasDesp);
         sincronizarFechasDesp();

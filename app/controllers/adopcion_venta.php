@@ -223,7 +223,7 @@ function validar_datos($datos) {
     $proc = $validarTextoLibre($datos['procedencia'] ?? '', 'Procedencia', 5, 500);
     if ($proc !== null) $datos['procedencia'] = $proc;
 
-    $datos['vacunas'] = formatearVacunasAdopcion($datos['vacunas'] ?? [], $datos['fechas_vacunas'] ?? [], $errores);
+    $datos['vacunas'] = formatearVacunasAdopcion($datos['vacunas'] ?? [], $datos['fechas_vacunas'] ?? [], $errores, $fechaNacObj ? $fechaNacObj->format('Y-m-d') : '');
 
     // Desparasitación (fecha)
     $despRaw = trim($datos['desparasitacion'] ?? '');
