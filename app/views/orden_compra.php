@@ -282,7 +282,7 @@
                                     <p><strong>La orden tiene <?php echo count($productosOrden); ?> producto(s).</strong></p>
                                     <div class="jaula-dialog-acciones">
                                         <button type="button" class="btn-secundario" onclick="cerrarConfirmarOrden()">Cancelar</button>
-                                        <button type="submit" class="btn" form="form-confirmar-orden">Sí, confirmar</button>
+                                        <button type="submit" class="btn" >Sí, confirmar</button>
                                     </div>
                                 </div>
                             </dialog>
