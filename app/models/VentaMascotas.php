@@ -193,11 +193,6 @@ class VentaMascotas
             if (!$a || in_array((string)$a['estado'], ['Vendido', 'Adoptado', 'Inactivo'], true)) {
                 throw new DomainException('Esa mascota ya no está disponible.');
             }
-            // Edad minima de 8 semanas para separarla de su madre
-            $nacio = substr((string)$a['fecha_de_nacimiento'], 0, 10);
-            if ($nacio !== '' && strtotime($nacio) > strtotime('-56 days')) {
-                throw new DomainException('La mascota debe tener al menos 8 semanas de nacida para venderla o darla en adopción.');
-            }
             // El tamaño sale del peso, no lo elige el cajero
             $tamanio = self::tamanioPorPeso((float)$a['peso']);
             $adopcion = self::esAdopcion($a);
@@ -276,6 +271,17 @@ class VentaMascotas
                 $desp !== '' ? substr($desp, 0, 10) : null,
                 ($adopcion ? 'Adoptada' : 'Comprada') . ' en PetCare (animal ' . $idAnimal . ($folio ? ', venta ' . $folio : '') . ', ' . date('Y-m-d H:i') . ')',
             ]);
+
+            require_once __DIR__ . '/Mascota.php';
+            require_once __DIR__ . '/adopcion_venta.php';
+            $vacunasSync = parsearVacunasAdopcion((string)($a['vacunas'] ?? ''), Mascota::catalogoVacunasMascota());
+            if (!empty($vacunasSync['ids'])) {
+                $stmtVac = $db->prepare("INSERT INTO vacunas (id_mascota, vacuna_puesta, fecha_aplicacion, veterinario) VALUES (?, ?, ?, NULL)");
+                foreach ($vacunasSync['ids'] as $idVacuna) {
+                    $fechaVac = $vacunasSync['fechas'][(int)$idVacuna] ?? null;
+                    $stmtVac->execute([$idMascota, (int)$idVacuna, ($fechaVac !== null && $fechaVac !== '') ? $fechaVac : null]);
+                }
+            }
 
             $db->prepare("UPDATE animal_venta SET estado = ? WHERE id_animal = ?")
                ->execute([$adopcion ? 'Adoptado' : 'Vendido', $idAnimal]);
