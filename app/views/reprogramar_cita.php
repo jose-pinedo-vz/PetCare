@@ -8,9 +8,11 @@
     {
         $idConsulta = $_GET['id_consulta'] ?? null;
         $persona = obtenerNombreResponsable($idConsulta);
+        $datosCita = ConexionesClientes::obtenerResponsable((int)$idConsulta);
+        $idEmpleado = (int)($datosCita['empleado'] ?? 0);
 
-        if ($persona) {
-            echo '<option value="' . htmlspecialchars($persona) . '" selected>' . htmlspecialchars($persona) . '</option>';
+        if ($persona && $idEmpleado > 0) {
+            echo '<option value="' . $idEmpleado . '" selected>' . htmlspecialchars($persona) . '</option>';
         } else {
             echo '<option value="">Sin responsable asignado</option>';
         }
@@ -84,13 +86,13 @@
           $nombreMascota = $mascota ? $mascota['nombre'] : 'Sin mascota';
         ?>
 
-        <p>ID: <?= (int)$idCita ?> · Cliente: <?= htmlspecialchars($nombreCliente) ?> · Mascota: <?= htmlspecialchars($nombreMascota) ?></p>
+        <p>ID: <?= (int)$idCita ?> · Cliente: <?= htmlspecialchars($nombreCliente) ?> · Mascota: <?= htmlspecialchars($nombreMascota) ?></p><p>Fecha anterior: <?= htmlspecialchars((string)($datosCita['fecha'] ?? '')) ?></p>
         
 
       <form action="reprogramar_cita.php?id_consulta=<?php echo htmlspecialchars($_GET['id_consulta'] ?? ''); ?>&accion=guardar_reprogramacion" method="POST">
           <input type="hidden" name="id_consulta" value="<?php echo htmlspecialchars($_GET['id_consulta'] ?? ''); ?>">
         <div>
-            <label class="label-campo" for="fecha">Fecha *:</label>
+            <label class="label-campo" for="fecha">Nueva fecha *:</label>
             <input type="date" class="campo" id="reprogramar_fecha" name="reprogramar_fecha" data-fecha="reprogramar_fecha" required
               min="<?= date('Y-m-d', strtotime('+1 day')) ?>" max="<?php echo date('Y-m-d', strtotime('+1 year')); ?>"
               value="<?php echo htmlspecialchars((string)($_SESSION['oldFecha'] ?? '')); unset($_SESSION['oldFecha']); ?>">

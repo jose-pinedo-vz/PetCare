@@ -284,6 +284,7 @@ document.addEventListener("DOMContentLoaded", async function()
 // mostrar responsable
 document.addEventListener("DOMContentLoaded", async function()
 {
+    //const valorAnterior = responsable.value();
     const servicio_listo = document.getElementById('servicio');
     const responsable = document.getElementById('responsable');
 
@@ -291,6 +292,7 @@ document.addEventListener("DOMContentLoaded", async function()
     {
         const responsables = async (evet) =>
         {
+            const valorAnterior = responsable.value;
             let datos = [];
             try
             {
@@ -310,9 +312,16 @@ document.addEventListener("DOMContentLoaded", async function()
                     responsable.appendChild(option);
                 }
 
+                if ([...responsable.options].some(o => o.value === valorAnterior))
+                {
+                    responsable.value = valorAnterior;
+                    responsable.dispatchEvent(new Event('change'));
+                }
+
             }
             catch (error)
             {
+                console.log(error);
                 responsable.innerHTML = '<option value="">Error al cargar los responsables</option>';
             }
         }
@@ -720,13 +729,12 @@ document.addEventListener("DOMContentLoaded", () => {
         const selectServicio = document.getElementById('servicio');
         const nombreServicio = selectServicio.options[selectServicio.selectedIndex].text;
         document.querySelector('#tablaResumenPago .pago-producto-detalle strong').textContent = nombreServicio;
-        document.querySelector('#tablaResumenPago tbody td:nth-child(4)').textContent = '$' + precio;
+        document.querySelector('#tablaResumenPago tbody td:nth-child(4)').textContent = '$' + precio.toFixed(2);
         modalPagarVenta.showModal();
     });
     document.getElementById('cerrarModalPago')?.addEventListener('click', () => modalPagarVenta.close());
     document.getElementById('cancelarPago')?.addEventListener('click', () => modalPagarVenta.close());
     modalPagarVenta.querySelector('.pago-cerrar')?.addEventListener('click', () => modalPagarVenta.close());
-    modalPagarVenta.querySelector('.pago-cancelar')?.addEventListener('click', () => modalPagarVenta.close());
 });
 
 
