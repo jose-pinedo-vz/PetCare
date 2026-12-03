@@ -35,7 +35,9 @@ if ($mascotaVieja === '' && !empty($Datosconsulta['mascota'])) {
     $mascotaVieja = (string)$Datosconsulta['mascota'];
 }
 $veterinarioViejo = old('oldid_veterinario');
-if ($veterinarioViejo === '' && $idVeterinario > 0) {
+if ($veterinarioViejo === '' && !empty($Datosconsulta['empleado'])) {
+    $veterinarioViejo = (string)$Datosconsulta['empleado'];
+} elseif ($veterinarioViejo === '' && $idVeterinario > 0) {
     $veterinarioViejo = (string)$idVeterinario;
 }
 $vacunasViejas = $_SESSION['oldVacunas'] ?? [];

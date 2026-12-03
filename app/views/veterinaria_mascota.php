@@ -169,7 +169,7 @@ unset($_SESSION['error']);
                         <p><strong>Especie: </strong><span id="especie"> <?php echo muestra($detMascotas, 'especie')?> </span></p>
                         <p><strong>Raza: </strong><span id="raza"> <?php echo muestra($detMascotas, 'raza')?> </span></p>
                         <p><strong>Edad: </strong><span id="edad"> <?php echo htmlspecialchars($edad) ?> </span></p>
-                        <p><strong>Peso: </strong><span id="peso"> <?php echo muestra($detMascotas, 'peso')?> </span></p>
+                        <p><strong>Peso: </strong><span id="peso"> <?php echo muestra($detMascotas, 'peso') . (!empty($detMascotas['peso']) ? ' kg' : '') ?> </span></p>
                         <p><strong>Color: </strong><span id="color"> <?php echo muestra($detMascotas, 'color')?> </span></p>
                     </div>
                 </div>
