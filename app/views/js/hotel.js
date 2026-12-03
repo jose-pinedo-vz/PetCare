@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const saldo = document.getElementById('saldo');
     const tablaVacunas = document.getElementById('tabla_vacunas_body');
     const estadoVacunas = document.getElementById('estado_validacion_vacunas');
+    const botonGuardar = document.getElementById('guardar_reservacion');
     let solicitudVacunas = 0;
 
     function configurarHorarioPersonalizado(idSelector, idContenedor, idCampo) {
@@ -228,12 +229,19 @@ document.addEventListener('DOMContentLoaded', () => {
             : `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
 
         if (!idMascota) {
+            if (botonGuardar) {
+                botonGuardar.disabled = false;
+            }
             limpiarTablaVacunas('Selecciona una mascota para consultar sus vacunas.');
             if (estadoVacunas) {
                 estadoVacunas.className = 'nota-campo';
                 estadoVacunas.textContent = 'Selecciona una mascota para consultar sus vacunas.';
             }
             return;
+        }
+
+        if (botonGuardar) {
+            botonGuardar.disabled = true;
         }
 
         limpiarTablaVacunas('Consultando historial de vacunas...');
@@ -261,11 +269,18 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (!respuesta.ok || !resultado.ok) {
+                if (botonGuardar) {
+                    botonGuardar.disabled = true;
+                }
                 limpiarTablaVacunas('No se pudo completar la consulta.');
                 mostrarErroresVacunas(resultado.errores && resultado.errores.length
                     ? resultado.errores
                     : ['No se pudo consultar el historial de vacunas.']);
                 return;
+            }
+
+            if (botonGuardar) {
+                botonGuardar.disabled = !resultado.valida;
             }
 
             mostrarVacunas(resultado.vacunas || []);

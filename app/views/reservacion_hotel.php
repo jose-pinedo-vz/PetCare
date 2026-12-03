@@ -321,7 +321,7 @@ $horariosMedicamentosComunes = [
             <a class="btn btn-secundario btn-chico" href="hotel.php">Cancelar</a>
             <button type="submit" id="guardar_reservacion" class="btn btn-chico">Guardar reservación</button>
           </div>
-          <span class="nota-campo" style="text-align:right;">La información de vacunas es solo orientativa; puedes guardar la reservación aunque falten vacunas.</span>
+          <span class="nota-campo" style="text-align:right;">Las vacunas requeridas de la mascota deben estar registradas y vigentes para guardar la reservación.</span>
         </form>
       </div>
     </main>

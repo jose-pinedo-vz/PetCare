@@ -567,7 +567,7 @@ class Hotel
         try {
             $conexion = ConexionDB::obtenerConexion();
             $stmt = $conexion->prepare("
-                SELECT lista_vacunas.nombre AS tipo_vacunas, vacunas.fecha_aplicacion,
+                SELECT lista_vacunas.nombre AS tipo_vacunas, vacunas.id_vacuna, vacunas.fecha_aplicacion,
                        vacunas.fecha_proxima, vacunas.veterinario,
                        CONCAT_WS(' ', empleados.nombre, empleados.apellido) AS veterinario_nombre,
                        vacunas.lote,
@@ -612,7 +612,7 @@ class Hotel
             $hayRegistroVigente = false;
 
             foreach ($registrosVacuna as $registro) {
-                if ($registro['fecha_aplicacion'] === null) {
+                if ($registro['id_vacuna'] === null) {
                     continue;
                 }
 
@@ -620,9 +620,8 @@ class Hotel
                     $registroSeleccionado = $registro;
                 }
                 if (
-                    $registro['fecha_aplicacion'] <= $fechaSalida &&
-                    !empty($registro['fecha_proxima']) &&
-                    $registro['fecha_proxima'] >= $fechaSalida
+                    ($registro['fecha_aplicacion'] === null || $registro['fecha_aplicacion'] <= $fechaSalida) &&
+                    (empty($registro['fecha_proxima']) || $registro['fecha_proxima'] >= $fechaSalida)
                 ) {
                     $registroSeleccionado = $registro;
                     $hayRegistroVigente = true;
@@ -631,6 +630,7 @@ class Hotel
             }
 
             $registroSeleccionado = $registroSeleccionado ?? [
+                'id_vacuna' => null,
                 'tipo_vacunas' => $nombre,
                 'fecha_aplicacion' => null,
                 'fecha_proxima' => null,
@@ -642,16 +642,18 @@ class Hotel
             ];
             $registro = $registroSeleccionado;
 
-            if ($registro['fecha_aplicacion'] === null) {
+            if ($registro['id_vacuna'] === null) {
                 $estado = 'Sin registro';
-            } elseif ($registro['fecha_aplicacion'] > $fechaSalida) {
+            } elseif ($registro['fecha_aplicacion'] !== null && $registro['fecha_aplicacion'] > $fechaSalida) {
                 $estado = 'Aplicada después de la salida';
-            } elseif (empty($registro['fecha_proxima'])) {
-                $estado = 'Sin fecha próxima';
-            } elseif ($registro['fecha_proxima'] < $fechaSalida) {
+            } elseif (!empty($registro['fecha_proxima']) && $registro['fecha_proxima'] < $fechaSalida) {
                 $estado = 'Vence antes de la salida';
-            } else {
+            } elseif (!empty($registro['fecha_proxima'])) {
                 $estado = 'Vigente hasta la salida';
+            } elseif ($registro['fecha_aplicacion'] === null) {
+                $estado = 'Registrada (sin fecha)';
+            } else {
+                $estado = 'Registrada';
             }
 
             $vacunas[] = array_merge($registro, [
@@ -661,7 +663,7 @@ class Hotel
             ]);
 
             if (!$hayRegistroVigente) {
-                $errores[] = $registro['fecha_aplicacion'] === null
+                $errores[] = $registro['id_vacuna'] === null
                     ? "Falta registrar la vacuna {$nombre}."
                     : "La vacuna {$nombre} no está vigente hasta la fecha de salida.";
             }
