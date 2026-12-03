@@ -8,7 +8,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     exit;
 }
 
-$id = filter_input(INPUT_POST, 'id_proveedor', FILTER_VALIDATE_INT);
+$id = filter_input(INPUT_POST, 'id_producto', FILTER_VALIDATE_INT);
 
 if ($id === false || $id === null || $id <= 0) {
     header('Location: ../views/inventario.php');
