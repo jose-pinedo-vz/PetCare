@@ -264,6 +264,9 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
         } catch (Exception $e) {
             $errores[] = "Desparasitación: Formato de fecha no válido.";
         }
+        if (!empty($datos['edad']) && $datos['ultima_desparasitacion'] < $datos['edad']) {
+            $errores[] = "La fecha de la última desparasitación no puede ser anterior al nacimiento de la mascota.";
+        }
     }
 
     //temperamento Opcional
