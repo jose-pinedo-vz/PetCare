@@ -74,7 +74,7 @@ $especieIdAnterior = $mapaEspecieId[$especieAnterior] ?? '';
         <option value="Perro" data-especie-id="1" <?= (($old['especie'] ?? '') === 'Perro' || empty($old['especie'])) ? 'selected' : '' ?>>Perro</option>
         <option value="Gato" data-especie-id="2" <?= (($old['especie'] ?? '') === 'Gato') ? 'selected' : '' ?>>Gato</option>
         <option value="Conejo" data-especie-id="3" <?= (($old['especie'] ?? '') === 'Conejo') ? 'selected' : '' ?>>Conejo</option>
-        <option value="Hamster" data-especie-id="4" <?= (($old['especie'] ?? '') === 'Hamster') ? 'selected' : '' ?>>Hamster</option>
+        <option value="Hamster" data-especie-id="4" <?= (($old['especie'] ?? '') === 'Hamster') ? 'selected' : '' ?>>Hámster</option>
         <option value="Hurón" data-especie-id="" <?= (($old['especie'] ?? '') === 'Hurón') ? 'selected' : '' ?>>Hurón</option>
         <option value="Erizo" data-especie-id="" <?= (($old['especie'] ?? '') === 'Erizo') ? 'selected' : '' ?>>Erizo</option>
         <option value="Tortuga" data-especie-id="" <?= (($old['especie'] ?? '') === 'Tortuga') ? 'selected' : '' ?>>Tortuga</option>

@@ -41,7 +41,7 @@ $listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion())
     <main>
       <div class="migaja">Gestión de usuarios /</div>
       <div class="encabezado-pagina">
-          <h1>Modulo de usuarios</h1>
+          <h1>Módulo de usuarios</h1>
       </div>
       <?php if (!empty($mensaje)): ?>
         <p class='msg-success'><?= htmlspecialchars($mensaje) ?></p>

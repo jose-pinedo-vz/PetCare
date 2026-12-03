@@ -31,7 +31,7 @@ if ($animal === null) {
   <main>
       <div class="migaja"><a href="adopcion_venta.php" class="link-tenue">Gestión de adopción y venta</a> / Eliminar</div>
       <div class="encabezado-pagina">
-        <h1>Eliminar adopcion y venta</h1>
+        <h1>Eliminar adopción y venta</h1>
       </div>
 
       <div class="tarjeta">

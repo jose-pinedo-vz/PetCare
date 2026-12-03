@@ -24,9 +24,8 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     // Especie obligatorio
     if (empty(trim($datos['especie']))) {
         $errores[] = "Debe especificar la especie.";
-    }else if (strlen($datos['especie']) > ($actualizacion ? 20 : 30)) {
-        $limiteEspecie = $actualizacion ? 20 : 30;
-        $errores[] = "La especie no puede tener mas de {$limiteEspecie} letras";
+    }else if (mb_strlen($datos['especie'], 'UTF-8') > 100) {
+        $errores[] = "La especie no puede tener más de 100 caracteres.";
     }else if (preg_match('/\d/', $datos['especie'])) {
         $errores[] = "La especie no puede contener números.";
     }
@@ -34,9 +33,8 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     // Raza obligatorio
     if (empty(trim($datos['raza']))) {
         $errores[] = "Debe especificar la raza.";
-    }else if (strlen($datos['raza']) > ($actualizacion ? 20 : 30)) {
-        $limiteRaza = $actualizacion ? 20 : 30;
-        $errores[] = "La raza no puede tener mas de {$limiteRaza} letras";
+    }else if (mb_strlen($datos['raza'], 'UTF-8') > 100) {
+        $errores[] = "La raza no puede tener más de 100 caracteres.";
     }else if (preg_match('/\d/', $datos['raza'])) {
         $errores[] = "La raza no puede contener números.";
     }

@@ -413,7 +413,7 @@ foreach ($especies as $registroEspecie) {
                 ?>
                 <div class="tarjeta-vacuna">
                     <span class="titulo-vacuna"><?php echo $escapar($catVac['nombre']) ?> </span>
-                    <small class="nota-campo">Aplicada en la clinica <?php echo $info['fecha_clinica'] !== '' ? ' el ' . formatearFechaEsp($escapar($info['fecha_clinica'])) : '' ?></small>
+                    <small class="nota-campo">Aplicada en la clínica <?php echo $info['fecha_clinica'] !== '' ? ' el ' . formatearFechaEsp($escapar($info['fecha_clinica'])) : '' ?></small>
                 </div>
                 <?php endforeach; ?>
         

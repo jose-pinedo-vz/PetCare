@@ -141,8 +141,8 @@ $usuario=$_SESSION['usuario'];
           </div>
 
           <div>
-            <label class="oculto" for="codigo_postal">Validar codigo postal</label><br>
-            <button type="button" onclick="codigoPostal(event)" class="btn" id="validar_codigo_postal">Validar codigo postal</button>
+            <label class="oculto" for="codigo_postal">Validar código postal</label><br>
+            <button type="button" onclick="codigoPostal(event)" class="btn" id="validar_codigo_postal">Validar código postal</button>
           </div>
 
           <div>
@@ -181,7 +181,7 @@ $usuario=$_SESSION['usuario'];
               <?php
               } else
               { ?>
-                <option value="">Valide su codigo postal...</option>
+                <option value="">Valide su código postal...</option>
               <?php } ?>
 
             </select>
