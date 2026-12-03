@@ -46,7 +46,7 @@ function old(string $clave): string
 
       <?php if (isset($_SESSION['error'])): ?>
         <div class="msg-error">
-          <?php echo htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?>
+          <?php echo nl2br(htmlspecialchars($_SESSION['error'])); unset($_SESSION['error']); ?>
         </div>
       <?php endif; ?>
 
@@ -81,13 +81,8 @@ function old(string $clave): string
           
           <div>
             <label class="label-campo" for="ProductoUtilizado">Producto utilizado *:</label>
-            <select class="campo" name="ProductoUtilizado" id="ProductoUtilizado" required>
-
-              <?php if (!empty($_SESSION['oldProductoUtilizado'])) { ?>
-                <option value="<?php echo htmlspecialchars((string)($_SESSION['oldProductoUtilizado'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldProductoUtilizado'] ?? '')); unset($_SESSION['oldProductoUtilizado']); ?></option>
-              <?php } else { ?> <option value="">Selecciona un producto</option> <?php }?> 
-
-              
+            <select class="campo" name="ProductoUtilizado" id="ProductoUtilizado" data-old="<?= old('oldProductoUtilizado') ?>" required>
+              <option value="">Selecciona un producto</option>
             </select>
             <div class="msg-error" id="avisoSinProductos" hidden>No hay productos activos con existencia en la categoría Desparasitante. Registra o surte uno en Inventario para poder terminar la consulta.</div>
           </div>

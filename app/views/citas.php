@@ -185,6 +185,8 @@ if (session_status() === PHP_SESSION_NONE)
         if ($exito === '1')
         {
           ?> <div class="msg-success"><h3>La cita se agendó correctamente.</h3></div> <?php
+        } elseif ($exito === '2') {
+          ?> <div class="msg-success"><h3>La consulta se terminó correctamente.</h3></div> <?php
         }
       ?>
 
