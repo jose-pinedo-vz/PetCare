@@ -27,10 +27,7 @@
     }
     $fondoInicialDetalle = (float)($detalleCorte['fondo_inicial'] ?? 0);
     $efectivoEsperadoAntesResguardo = (float)$detalleCorte['efectivo_esperado'] + $resguardosManualesDetalle;
-    $efectivoRestanteDetalle = (float)$detalleCorte['efectivo_contado'];
-    if ($resguardosAutomaticosDetalle > 0) {
-        $efectivoRestanteDetalle = $fondoInicialDetalle;
-    }
+    $efectivoRestanteDetalle = round((float)$detalleCorte['efectivo_contado'] - $resguardosAutomaticosDetalle, 2);
     ?>
     <div class="corte-detalle-modal">
         <?php if ($detalleCorte['tipo'] === 'mensual'): ?>
@@ -55,7 +52,7 @@
             <div><span>Efectivo esperado antes de resguardo</span><strong><?= $moneda($efectivoEsperadoAntesResguardo) ?></strong></div>
             <div><span>Efectivo contado en arqueo</span><strong><?= $moneda($detalleCorte['efectivo_contado']) ?></strong></div>
             <div><span>Diferencia en arqueo</span><strong><?= $monedaConSigno($detalleCorte['diferencia']) ?></strong></div>
-            <div><span>Efectivo restante en caja (nuevo fondo)</span><strong><?= $moneda($efectivoRestanteDetalle) ?></strong></div>
+            <div><span>Efectivo restante después del resguardo</span><strong><?= $moneda($efectivoRestanteDetalle) ?></strong></div>
 
             <div class="corte-detalle-seccion">Cobros del corte</div>
             <div><span>Pagos en efectivo</span><strong><?= $moneda($detalleCorte['total_efectivo']) ?></strong></div>
@@ -74,7 +71,7 @@
         <?php endif; ?>
     </div>
     <?php if ($detalleCorte['estado'] === 'cerrado'): ?>
-        <p class="corte-dialog-nota">El resguardo separa únicamente el excedente tras el arqueo y reduce el efectivo físico que queda en caja; no es un gasto ni una pérdida del negocio, y el fondo inicial no cuenta como ganancia del corte.</p>
+        <p class="corte-dialog-nota">El sobrante del arqueo se envía a resguardo; sobrantes y faltantes se registran como diferencias, no como ventas. El fondo inicial tampoco cuenta como venta del corte.</p>
     <?php endif; ?>
     <?php if (($detalleCorte['tipo'] === 'mensual' || $detalleCorte['estado'] === 'cerrado') && $detalleCorte['observaciones']): ?>
         <p class="corte-dialog-nota"><strong>Observaciones:</strong> <?= nl2br(htmlspecialchars($detalleCorte['observaciones'])) ?></p>

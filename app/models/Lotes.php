@@ -177,7 +177,7 @@ Class Lotes
             $cantidadRegistrar = (int) $datos['cantidad'];
             if ($existenciaMaxima > 0 && $cantidadRegistrar > $existenciaMaxima) {
                 throw new DomainException(
-                    'No puedes registrar una cantidad mayor a la permitida del producto, solo puedes agregar un máximo de '
+                    'La cantidad ingresada (' . $cantidadRegistrar . ') excede el máximo permitido: '
                     . $existenciaMaxima . '.'
                 );
             }

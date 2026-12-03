@@ -178,30 +178,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     . number_format($efectivoEsperado, 2) . ', contado $'
                     . number_format($efectivoContado, 2) . '; ';
                 if ($diferenciaArqueo > 0) {
-                    $mensaje .= 'sobrante de $' . number_format($diferenciaArqueo, 2) . '.';
+                    $mensaje .= 'sobrante registrado de $' . number_format($diferenciaArqueo, 2) . '.';
                 } elseif ($diferenciaArqueo < 0) {
-                    $mensaje .= 'faltante de $' . number_format(abs($diferenciaArqueo), 2) . '.';
+                    $mensaje .= 'faltante registrado de $' . number_format(abs($diferenciaArqueo), 2) . '.';
                 } else {
                     $mensaje .= 'sin diferencia.';
                 }
-
+                $mensaje .= ' Ventas en efectivo registradas: $'
+                    . number_format((float)$resultado['ventas_efectivo'], 2) . '.';
                 if ($resultado['excedente'] > 0) {
-                    $efectivoRestante = round(
-                        $efectivoContado - (float)$resultado['excedente'],
-                        2
-                    );
-                    $mensaje .= ' Resguardo: $' . number_format($resultado['excedente'], 2)
-                        . ' enviados; quedan $' . number_format($efectivoRestante, 2)
-                        . ' en caja como fondo fijo.';
-                } elseif ($resultado['faltante_fondo'] > 0) {
-                    $mensaje .= ' Resguardo: no se envió efectivo. Quedan $'
-                        . number_format($efectivoContado, 2) . ' en caja; faltan $'
-                        . number_format($resultado['faltante_fondo'], 2)
-                        . ' para conservar el fondo inicial.';
+                    $mensaje .= ' Enviado a resguardo: $'
+                        . number_format($resultado['excedente'], 2) . '.';
                 } else {
-                    $mensaje .= ' Resguardo: no se envió efectivo; quedan $'
-                        . number_format($efectivoContado, 2)
-                        . ' en caja, equivalente al fondo inicial.';
+                    $mensaje .= ' Enviado a resguardo: $0.00.';
                 }
                 $_SESSION['corte_flash'] = ['tipo' => 'exito', 'mensaje' => $mensaje];
                 break;

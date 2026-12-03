@@ -286,8 +286,7 @@ foreach ($lotes as $lote){
 				</div>
 				<div class="lote-campo">
 					<label for="lote-cantidad">Cantidad</label>
-					<input class="campo" id="lote-cantidad" name="cantidad" type="number" min="0" step="1" value="<?= $escapar($loteAnterior['cantidad'] ?? '') ?>" aria-describedby="error-limite-cantidad" required>
-					<p class="msg-error" id="error-limite-cantidad" role="alert" hidden></p>
+					<input class="campo" id="lote-cantidad" name="cantidad" type="number" min="1" step="1" value="<?= $escapar($loteAnterior['cantidad'] ?? '') ?>" required>
 				</div>
 			</div>
 			<div class="lote-dialog-acciones">

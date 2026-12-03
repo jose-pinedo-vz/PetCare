@@ -413,7 +413,7 @@ try {
 
         $fondoInicial = (float) $corte['fondo_inicial'];
         $esperadoAntesResguardo = (float) $corte['efectivo_esperado'] + $retirosManuales;
-        $efectivoRestante = $retirosAutomaticos > 0 ? $fondoInicial : (float) $corte['efectivo_contado'];
+        $efectivoRestante = round((float) $corte['efectivo_contado'] - $retirosAutomaticos, 2);
         $datosArqueo = [
             ['Fondo inicial de caja', $moneda($fondoInicial)],
             ['Cobros en efectivo', $moneda($corte['total_efectivo'])],
@@ -422,7 +422,7 @@ try {
             ['Efectivo esperado antes de resguardo', $moneda($esperadoAntesResguardo)],
             ['Efectivo contado en arqueo', $moneda($corte['efectivo_contado'])],
             ['Diferencia en arqueo', $monedaConSigno($corte['diferencia'])],
-            ['Efectivo restante en caja', $moneda($efectivoRestante)],
+            ['Efectivo restante después del resguardo', $moneda($efectivoRestante)],
         ];
         $filasArqueo = '';
         foreach ($datosArqueo as [$etiqueta, $importe]) {
