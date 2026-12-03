@@ -91,7 +91,7 @@ require_once __DIR__ . '/../models/Cliente.php';
 if (Cliente::estaRegistrado($correo, $telefono)) {
     $old = $_POST;
     unset($old['contrasena'], $old['confirmar_contrasena']);
-    $_SESSION['errores'] = ['Ese correo o teléfono ya está registrado. Si ya tienes cuenta, inicia sesión o recupera tu contraseña. Si te registraste en sucursal, pide ayuda en recepción.'];
+    $_SESSION['errores'] = ['Ese correo o teléfono ya está registrado. Si ya tienes cuenta, inicia sesión o recupera tu contraseña. Si te registraste en sucursal, activa tu cuenta desde Recuperar contraseña con tu correo.'];
     $_SESSION['old'] = $old;
     header('Location: ../views/cliente/crear_cuenta.php');
     exit;

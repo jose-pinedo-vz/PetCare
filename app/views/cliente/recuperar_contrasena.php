@@ -25,7 +25,7 @@ $paginaActiva = '';
     <main class="contenedor contenedor--angosto">
         <div class="tarjeta tarjeta--formulario">
             <h1 class="tarjeta__titulo">Recuperar contraseña</h1>
-            <p class="tarjeta__subtitulo">Escribe tu correo para continuar.</p>
+            <p class="tarjeta__subtitulo">Escribe tu correo para continuar. Si te registraste en sucursal, aquí también activas tu cuenta del portal.</p>
 
             <?php if ($errores): ?>
                 <div class="aviso aviso--error">
