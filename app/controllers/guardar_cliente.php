@@ -173,7 +173,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     // validar ftc
-    if ($rfc !== '' && !preg_match('/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/u', strtoupper($rfc))) 
+    if (empty($rfc)) {
+        errorSession("El RFC es obligatorio.");
+    }else if ($rfc !== '' && !preg_match('/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/u', strtoupper($rfc))) 
     {
         errorSession("El RFC no tiene un formato válido ej. PEGJ900101XXX.");
     }
