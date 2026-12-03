@@ -4,6 +4,59 @@
 date_default_timezone_set('America/Mexico_City');
 require_once __DIR__ . '/../models/Mascota.php';
 
+// Fotos temporales: ya subidas en un intento con errores, pero aún no guardadas en la BD.
+// Se guardan en sesión por formulario ('registro' o 'editar_ID'); solo se acepta la ruta que guardó el servidor.
+function fotoTemporalMascota(string $contexto, string $rutaEnviada = ''): ?string
+{
+    $rutaSesion = (string)($_SESSION['fotos_temporales_mascota'][$contexto] ?? '');
+    if ($rutaSesion === '' || ($rutaEnviada !== '' && !hash_equals($rutaSesion, $rutaEnviada))) {
+        return null;
+    }
+    return is_file(__DIR__ . '/../../' . $rutaSesion) ? $rutaSesion : null;
+}
+
+function guardarFotoTemporalMascota(string $contexto, string $ruta): void
+{
+    $_SESSION['fotos_temporales_mascota'][$contexto] = $ruta;
+}
+
+// $borrarArchivo = false cuando la foto ya quedó guardada en la BD
+function descartarFotoTemporalMascota(string $contexto, bool $borrarArchivo): void
+{
+    $ruta = (string)($_SESSION['fotos_temporales_mascota'][$contexto] ?? '');
+    unset($_SESSION['fotos_temporales_mascota'][$contexto]);
+
+    if ($borrarArchivo && strpos($ruta, 'uploads/mascotas/') === 0 && strpos($ruta, '..') === false) {
+        $archivo = __DIR__ . '/../../' . $ruta;
+        if (is_file($archivo)) {
+            @unlink($archivo);
+        }
+    }
+}
+
+// Sube la foto nueva o conserva la temporal enviada; devuelve ['ruta' => ?string, 'error' => ?string]
+function resolverFotoMascota(string $contexto, $foto, string $rutaTemporal): array
+{
+    $temporal = $rutaTemporal !== '' ? fotoTemporalMascota($contexto, $rutaTemporal) : null;
+
+    if (is_array($foto) && !empty($foto['name']) && $foto['error'] !== UPLOAD_ERR_NO_FILE) {
+        require_once __DIR__ . '/../controllers/ImagenController.php';
+        $resultado = ImagenController::subir($foto);
+        if ($resultado['exito']) {
+            // La foto nueva reemplaza a la temporal anterior
+            descartarFotoTemporalMascota($contexto, true);
+            return ['ruta' => $resultado['ruta'], 'error' => null];
+        }
+        return ['ruta' => $temporal, 'error' => "Error en la foto: " . $resultado['mensaje']];
+    }
+
+    if ($temporal === null) {
+        // El formulario ya no la trae (se quitó o la sesión cambió): se borra
+        descartarFotoTemporalMascota($contexto, true);
+    }
+    return ['ruta' => $temporal, 'error' => null];
+}
+
 function validacion(array $datos, bool $actualizacion, int $idMascota, string $sets){
 
     if (session_status() === PHP_SESSION_NONE) {
@@ -313,28 +366,26 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     // subida de la imagen usando el controlador ImagenController
     require_once __DIR__ . '/../controllers/ImagenController.php';
 
-    $resultadoImagen = null;
     $foto = $datos['fotografia'];
-    $datos['fotografia'] = null;
+    $contextoFoto = $actualizacion ? 'editar_' . $idMascota : 'registro';
+    $mascotaActual = $actualizacion ? Mascota::obtenerPorId($idMascota) : null;
 
-    if (is_array($foto) && !empty($foto['name']) && $foto['error'] !== UPLOAD_ERR_NO_FILE) {
-        $resultadoImagen = ImagenController::subir($foto);
-        if ($resultadoImagen['exito']) {
-            $datos['fotografia'] = $resultadoImagen['ruta'];
-        } else {
-            $errores[] = "Error en la foto: " . $resultadoImagen['mensaje'];
-        }
-        // si es un actualizacion
-    } else {
-        if($actualizacion) {
-            $mascotaActual = Mascota::obtenerPorId($idMascota);
-            $datos['fotografia'] = $mascotaActual['fotografia'] ?? null;
-        } else {
-            $datos['fotografia'] = null;
-        }
+    // Foto nueva (recién subida o pendiente de un intento anterior); null si no se eligió ninguna
+    $fotoResuelta = resolverFotoMascota($contextoFoto, $foto, (string)($datos['fotografia_temporal'] ?? ''));
+    $fotoNueva = $fotoResuelta['ruta'];
+    if ($fotoResuelta['error'] !== null) {
+        $errores[] = $fotoResuelta['error'];
     }
+    // En la edición, sin foto nueva se conserva la actual
+    $datos['fotografia'] = $fotoNueva ?? ($mascotaActual['fotografia'] ?? null);
+    unset($datos['fotografia_temporal']);
 
     if (count($errores) > 0) {
+        // Conserva la foto nueva para no tener que elegirla otra vez
+        if ($fotoNueva !== null) {
+            guardarFotoTemporalMascota($contextoFoto, $fotoNueva);
+        }
+
         // se muestra errores de que campos no se llenaron
         $_SESSION['errores'] = $errores;
         $_SESSION['old']     = $datos;
@@ -380,11 +431,17 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
             $exito = Mascota::actualizar($idMascota, $sets, $valoresFinales);
 
             if (!$exito) {
+              if ($fotoNueva !== null) {
+                  guardarFotoTemporalMascota($contextoFoto, $fotoNueva);
+              }
               $_SESSION['errores'] = ["No se pudo guardar la mascota. Revisa que el cliente exista e intenta de nuevo."];
               $_SESSION['old'] = $datos;
               header("Location: ../views/editar_mascota.php?id_mascota=" . $idMascota);
               exit;
             }
+
+            // La foto ya quedó guardada en la BD: deja de ser temporal
+            descartarFotoTemporalMascota($contextoFoto, false);
 
             if (is_array($datos['vacunas'] ?? null)) {
                 $exitoVacunas = Mascota::sincronizarVacunasMascota($idMascota, $datos['vacunas'], $datos['fechas_vacunas'] ?? []);
@@ -411,11 +468,15 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
                     $_SESSION['errores'] = ["Error al guardar en la base de datos: " . $advert[1]];
                 }
                 $_SESSION['old'] = $datos;
+                if ($fotoNueva !== null) {
+                    guardarFotoTemporalMascota($contextoFoto, $fotoNueva);
+                }
 
                 header("Location: ../views/agregar_mascota.php");
                 exit;
             } else {
                 // Éxito: redirige a la lista de mascotas
+                descartarFotoTemporalMascota($contextoFoto, false);
                 $_SESSION['exito_mascota'] = 'Mascota registrada.';
                 header('Location: ../views/mascotas.php');
                 exit;

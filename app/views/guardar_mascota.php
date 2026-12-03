@@ -14,6 +14,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         'peso'                   => trim($_POST['peso'] ?? ''),
         'tamanio'                => trim($_POST['tamanio'] ?? ''),
         'fotografia'             => $_FILES['fotografia'] ?? null,
+        'fotografia_temporal'    => trim($_POST['fotografia_temporal'] ?? ''),
         'id_cliente'             => trim($_POST['id_cliente'] ?? ''),
         'id_veterinario'         => trim($_POST['id_veterinario'] ?? ''),
         'alergias'               => trim($_POST['alergias'] ?? ''),
@@ -30,6 +31,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     ];
 
     if (!isset($_POST['Guardar'])) {
+        // Recarga por cambio de color: conserva la foto elegida
+        $fotoRegistro = resolverFotoMascota('registro', $datos['fotografia'], $datos['fotografia_temporal']);
+        $datos['fotografia'] = $fotoRegistro['ruta'];
+        unset($datos['fotografia_temporal']);
+        if ($fotoRegistro['ruta'] !== null) {
+            guardarFotoTemporalMascota('registro', $fotoRegistro['ruta']);
+        }
+        if ($fotoRegistro['error'] !== null) {
+            $_SESSION['errores'] = [$fotoRegistro['error']];
+        }
         $_SESSION['old'] = $datos;
         header("Location: agregar_mascota.php");
         exit();

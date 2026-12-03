@@ -5,6 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../models/Cliente.php';
 require_once __DIR__ . '/../models/Mascota.php';
+require_once __DIR__ . '/../controllers/validar_mascota.php';
 
 // Obtener errores y datos enviados previamente (si existen)
 $errores = $_SESSION['errores'] ?? [];
@@ -13,6 +14,13 @@ $old     = $_SESSION['old'] ?? [];
 // Limpiar la sesión para que las alertas no reaparezcan al recargar
 unset($_SESSION['errores']);
 unset($_SESSION['old']);
+
+// Foto ya subida en el intento anterior; si se entra de nuevo al formulario se descarta y se borra
+$fotoTemporal = fotoTemporalMascota('registro') ?? '';
+if ($fotoTemporal === '' || !$old || ($old['fotografia'] ?? null) !== $fotoTemporal) {
+  descartarFotoTemporalMascota('registro', true);
+  $fotoTemporal = '';
+}
 
 $clientes = Cliente::obtenerTodos();
 $veterinarios = Mascota::obtenerVeterinariosActivos();
@@ -285,8 +293,14 @@ foreach ($especies as $registroEspecie) {
             <div class="campo-completo-sep">
               <label class="label-campo" for="fotografia" >Fotografía:</label>
               <input type="file" class="campo" id="fotografia" name="fotografia" accept="image/*" >
-              <img id="preview-crop" alt="Vista previa recortada (cuadrado)">
-              <p style="font-size: 0.95rem; color: #90a4ae;"><br>Al elegir una foto se abrirá el cuadrado de recorte.</p>
+              <?php if ($fotoTemporal !== ''): ?>
+                <input type="hidden" name="fotografia_temporal" value="<?= $escapar($fotoTemporal) ?>">
+                <img id="preview-crop" alt="Vista previa recortada (cuadrado)" src="../../<?= $escapar($fotoTemporal) ?>" style="display: block;">
+                <p style="font-size: 0.95rem; color: #90a4ae;"><br>Se conservará la foto que ya elegiste. Elige otra solo si quieres reemplazarla.</p>
+              <?php else: ?>
+                <img id="preview-crop" alt="Vista previa recortada (cuadrado)">
+                <p style="font-size: 0.95rem; color: #90a4ae;"><br>Al elegir una foto se abrirá el cuadrado de recorte.</p>
+              <?php endif; ?>
             </div>
 
             <div id="modal-crop">
