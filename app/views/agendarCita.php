@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../controllers/citas.php';
 require_once __DIR__ . '/../models/PagosAdmin.php';
+require_once __DIR__ . '/../models/CorteCaja.php';
 include __DIR__ . '/pagar_vents.php'; 
 
 // Mostrar nombre del usuario
@@ -14,6 +15,8 @@ if (!isset($_SESSION['usuario']))
   exit();
 }
 $usuario=$_SESSION['usuario'];
+$idEmpCaja = (int)($_SESSION['id_empleado'] ?? 0);
+$tieneCajaAbierta = $idEmpCaja > 0 && CorteCaja::obtenerCorteAbierto(ConexionDB::obtenerConexion(), $idEmpCaja) !== null;
 // Mostrar nombre del usuario
 ?>
 
@@ -56,6 +59,10 @@ $usuario=$_SESSION['usuario'];
       </div>
 
       <div class="tarjeta">
+
+    <?php if (!$tieneCajaAbierta): ?>
+      <div class="msg-error">Debes abrir caja en <a href="corte_caja.php">Corte de caja</a> antes de agendar una cita con anticipo.</div>
+    <?php endif; ?>
 
     <!-- mensaje en caso de algun error o mostrar informaicon nesesaria -->
     <?php if (isset($_SESSION['error'])): ?>
@@ -230,7 +237,7 @@ $usuario=$_SESSION['usuario'];
       <div class="acciones-formulario">
         <a class="btn btn-secundario btn-chico" href="citas.php">Cancelar</a>
         <!-- <button type="submit" class="btn btn-chico">Guardar cita</button> -->
-        <button type="button" class="btn btn-chico" id="btnAnticipo">Agendar cita y anticipo</button>
+        <button type="button" class="btn btn-chico" id="btnAnticipo" <?= !$tieneCajaAbierta ? 'disabled' : '' ?>>Agendar cita y anticipo</button>
         
       </div>
     </form>

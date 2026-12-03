@@ -414,6 +414,11 @@
                     $db->rollBack();
                     return false;
                 }
+                $stmtMascota = $db->prepare(
+                    "UPDATE mascotas m INNER JOIN citas c ON c.mascota = m.id_mascota
+                     SET m.ultima_desparasitacion = CURDATE() WHERE c.id_cita = ?"
+                );
+                $stmtMascota->execute([(int)$id_cita]);
                 $db->commit();
                 return true;
             }
