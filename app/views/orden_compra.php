@@ -164,7 +164,7 @@
                                     <div>
                                         <span class="orden-compra-etiqueta">Stock bajo</span>
                                         <h3> <?php echo htmlspecialchars($exis_mini['nombre']); ?> </h3>
-                                        <p> Codigo: <?php echo htmlspecialchars($exis_mini['codigo']); ?> · Existencia: <?php echo htmlspecialchars($exis_mini['existencia']); ?> <?php echo htmlspecialchars($exis_mini['unidad_medida']) ?>; · Minimo: <?php echo htmlspecialchars($exis_mini['existencia_minima']) ?>  <?php echo htmlspecialchars($exis_mini['unidad_medida']); ?></p>
+                                        <p> Código: <?php echo htmlspecialchars($exis_mini['codigo']); ?> · Existencia: <?php echo htmlspecialchars($exis_mini['existencia']); ?> <?php echo htmlspecialchars($exis_mini['unidad_medida']) ?>; · Mínimo: <?php echo htmlspecialchars($exis_mini['existencia_minima']) ?>  <?php echo htmlspecialchars($exis_mini['unidad_medida']); ?></p>
                                     </div>
                                     <a class="btn btn-chico" href= "orden_compra.php?proveedor=<?php echo $id_proveedor; ?>&id=<?php echo (int) $exis_mini['id_producto']; ?>">Agregar</a>
                                 </article>
@@ -242,7 +242,7 @@
                                         <?php } ?>
                                     <?php } else { ?>
                                         <tr>
-                                            <td colspan="6">No hay ningun producto seleccionado para esta orden</td>
+                                            <td colspan="6">No hay ningún producto seleccionado para esta orden</td>
                                         </tr>
                                     <?php
                                         }

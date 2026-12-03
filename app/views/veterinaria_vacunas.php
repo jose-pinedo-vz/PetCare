@@ -180,7 +180,7 @@ if ($modalError === 'eliminar') {
                       <th>Mascota</th>
                       <th>Fecha</th>
                       <th>Vacuna</th>
-                      <th>Proxima aplicacion</th>
+                      <th>Próxima aplicación</th>
                     </tr>
                   </thead>
                   <tbody id="tablaMascotas">
@@ -206,7 +206,7 @@ if ($modalError === 'eliminar') {
             </div>
 
             <div class="tarjeta">   
-                <h2>Historial de desparacitaciones</h2>
+                <h2>Historial de desparasitaciones</h2>
                 <div class="tabla-envoltura"> <!-- Tabla de desparacitaciones -->
                   <table>
                     <thead>
@@ -216,7 +216,7 @@ if ($modalError === 'eliminar') {
                         <th>Tipo</th>
                         <th>Producto</th>
                         <th>Dosis</th>
-                        <th>Proxima aplicacion</th>
+                        <th>Próxima aplicación</th>
                       </tr>
                     </thead>
                     <tbody id="tablaDespara">

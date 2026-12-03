@@ -169,8 +169,8 @@
                     </div>
 
                     <div>
-                        <label class="oculto" for="codigo_postal">Validar codigo postal</label><br>
-                        <button type="button" onclick="codigoPostalProveedores(event)" class="btn" id="validar_codigo_postal">Validar codigo postal</button>
+                        <label class="oculto" for="codigo_postal">Validar código postal</label><br>
+                        <button type="button" onclick="codigoPostalProveedores(event)" class="btn" id="validar_codigo_postal">Validar código postal</button>
                     </div>
 
                     <div>

@@ -282,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     mostrarErroresVacunas([
                         //'Hay vacunas pendientes o vencidas; el sistema permite guardar la reservación.',
                         ...(resultado.errores || []),
-                        'Si quieres tener todas las vacunas vigentes o actualizadas, dirigete al veterinario para que las aplique y actualice el historial de vacunas.'
+                        'Si quieres tener todas las vacunas vigentes o actualizadas, dirígete al veterinario para que las aplique y actualice el historial de vacunas.'
                     ]);
                 }
             }

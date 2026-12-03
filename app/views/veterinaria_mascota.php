@@ -186,7 +186,7 @@ unset($_SESSION['error']);
 
             <div class="Card_cita">
                 <p><strong>Nombre:</strong> <?php echo muestra($detProp, 'nombre') ?></p>
-                <p><strong>Telefono:</strong> <?php echo muestra($detProp, 'telefono') ?></p>
+                <p><strong>Teléfono:</strong> <?php echo muestra($detProp, 'telefono') ?></p>
                 <p><strong>Correo:</strong> <?php echo muestra($detProp, 'correo') ?></p>
             </div>
           </div>

@@ -75,12 +75,12 @@ $citas = extraerCitasHoy();
                         <td><?= htmlspecialchars($c['cliente']) ?></td>
                         <td><?= htmlspecialchars($c['motivo_de_consulta']) ?></td>
                         <td><?= (int)$c['atendido'] ===1 ? 'Atendida': 'Pendiente'?></td>
-                        <td> <a class="btn" href="../controllers/FichaMedicaController.php?id_consulta=<?= urlencode((string)$c['id_consulta']) ?>">Ficha medica</a></td>
+                        <td> <a class="btn" href="../controllers/FichaMedicaController.php?id_consulta=<?= urlencode((string)$c['id_consulta']) ?>">Ficha médica</a></td>
                       </tr>
                     <?php endforeach; ?>
                 <?php } else { ?>
                     <tr>
-                        <td colspan="5" style="text-align: center;">No hay citas para el dia de hoy en este momento</td>
+                        <td colspan="5" style="text-align: center;">No hay citas para el día de hoy en este momento</td>
                     </tr>
                 <?php } ?>
               </tbody>
