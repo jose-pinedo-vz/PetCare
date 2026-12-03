@@ -46,7 +46,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         exit();
     }
 
-    if ((float)$Docies <= 0 || (float)$Docies > 10000)
+    if ((float)$Docies < 0 || (float)$Docies > 10000)
     {
         errorSession("La dosis debe ser mayor a 0 y no mayor a 10000.");
         header("Location: ../views/desparasitacion.php");
@@ -63,7 +63,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         exit();
     }
 
-    $fechaActual = date('Y-m-d');
+    $fechaActual = date('Y-m-d', strtotime('+1 day'));
     if ($ProximaCita < $fechaActual)
     {
         errorSession("Verifique la fecha por favor. Debe ingresar una fecha de hoy en adelante.");

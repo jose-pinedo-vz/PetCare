@@ -102,8 +102,8 @@ function old(string $clave): string
 
            <div>
             <label class="label-campo" for="fecha">Próxima aplicacion:</label>
-            <input type="date" class="campo" id="fecha" name="fecha"
-              min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+2 years')) ?>" value="<?= old('oldFecha') ?>">
+            <input type="date" class="campo" id="fecha" name="fecha" 
+              min="<?= date('Y-m-d', strtotime('+1 day')) ?>" max="<?= date('Y-m-d', strtotime('+2 years')) ?>" value="<?= old('oldFecha') ?>">
           </div>
         </div>
       </fieldset>
