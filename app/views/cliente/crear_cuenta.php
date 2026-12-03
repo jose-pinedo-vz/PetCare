@@ -19,7 +19,7 @@ $paginaActiva = '';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Crear mi cuenta</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css?v=2">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=3">
 </head>
 
 <body>

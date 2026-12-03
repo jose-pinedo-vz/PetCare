@@ -51,6 +51,15 @@ body {
     line-height: 1.5;
     color: var(--color-cafe-oscuro);
     background: var(--color-crema-fondo);
+    /* El pie de pagina se queda abajo aunque haya poco contenido */
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+body > main {
+    flex: 1 0 auto;
+    width: 100%;
 }
 
 h1, h2, h3, h4, p {
@@ -1075,6 +1084,11 @@ img.foto-marcador--subir  { width: 240px; padding: 0; } /* la foto llena todo el
 
   .portada__titulo {
     font-size: 38px;
+  }
+
+  /* Nuestro equipo: en celular la tarjeta ocupa todo el ancho (antes quedaba cargada a la izquierda) */
+  .tarjeta-empleado {
+    max-width: none;
   }
 }
 
