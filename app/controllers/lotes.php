@@ -127,7 +127,7 @@ if ($datos['ubicacion'] === '') {
     $errores[] = 'La ubicación es obligatoria.';
 } elseif (strlen($datos['ubicacion']) > 20) {
     $errores[] = 'La ubicación no puede tener más de 20 caracteres.';
-} elseif (!preg_match('/^(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-Z0-9ñÑ_-]+$/', $datos['ubicacion'])) {
+} elseif (preg_match('/^(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-Z0-9ñÑ_-]+$/', $datos['ubicacion'])) {
     $errores[] = 'La ubicación debe contener al menos una letra, un número y solo se permiten guiones (-) o guiones bajos (_) ejemplos: A-001 o estante-1A.';
 }
 
