@@ -124,7 +124,7 @@ $vacunas = MascotaCliente::vacunas($id);
                     </dd>
 
                     <dt class="bloque-informacion__dato">Última desparasitación</dt>
-                    <dd class="bloque-informacion__valor"><?= datoMascota($mascota, 'ultima_desparasitacion') ?></dd>
+                    <dd class="bloque-informacion__valor"><?= ($mascota['ultima_desparasitacion'] ?? '') !== '' && strtotime((string) $mascota['ultima_desparasitacion']) ? date('d/m/Y', strtotime((string) $mascota['ultima_desparasitacion'])) : 'Sin registrar' ?></dd>
                 </dl>
             </section>
         </div>

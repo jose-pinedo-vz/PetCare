@@ -138,7 +138,7 @@ $maxFecha = CitasCliente::fechaMaxima();
                         echo htmlspecialchars($nombreEmp);
                     ?></dd>
                     <dt class="resumen-cita__dato">Fecha y hora</dt>
-                    <dd class="resumen-cita__valor"><?= $fecha !== '' ? htmlspecialchars($fecha . ($hora !== '' ? ' · ' . $hora : '')) : '—' ?></dd>
+                    <dd class="resumen-cita__valor" id="resumenFecha" data-fecha="<?= $fecha !== '' && strtotime($fecha) ? date('d/m/Y', strtotime($fecha)) : '' ?>"><?= $fecha !== '' && strtotime($fecha) ? date('d/m/Y', strtotime($fecha)) . ($hora !== '' ? ' · ' . htmlspecialchars($hora) : '') : '—' ?></dd>
                     <dt class="resumen-cita__dato">Duración</dt>
                     <dd class="resumen-cita__valor"><?= $srv ? (int)$srv['duracion'] . ' min' : '—' ?></dd>
                 </dl>
@@ -174,6 +174,9 @@ $maxFecha = CitasCliente::fechaMaxima();
             document.querySelectorAll('.selector-horario__hora').forEach(function (x) { x.classList.remove('es-seleccionado'); });
             b.classList.add('es-seleccionado');
             document.getElementById('hora').value = b.dataset.hora;
+            // muestra la hora elegida en el resumen
+            var r = document.getElementById('resumenFecha');
+            if (r.dataset.fecha) r.textContent = r.dataset.fecha + ' · ' + b.dataset.hora;
         });
     });
     document.getElementById('formCita').addEventListener('submit', function (e) {
