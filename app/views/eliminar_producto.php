@@ -1,15 +1,20 @@
 <?php
-// Validar si realmente llegaron los datos por la URL (GET)
-if (!isset($_GET['id']) || !isset($_GET['nombre'])) {
-    // Si alguien entra por la fuerza sin ID, lo mandamos de regreso a la tabla
+require_once __DIR__ . '/../models/Productos.php';
+
+$id_producto = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+if ($id_producto === false || $id_producto === null || $id_producto <= 0) {
     header("Location: inventario.php");
     exit();
 }
 
-// Si sí llegaron, los guardamos con seguridad
-$id_producto = (int) $_GET['id'];
-$nombre = $_GET['nombre'];
-//$imagen = $_GET['imagen'];
+$producto = Productos::obtenerProductoPorId((int) $id_producto);
+if ($producto === null) {
+    header("Location: inventario.php");
+    exit();
+}
+
+$nombre = (string) $producto['nombre'];
+$codigo = (string) $producto['codigo'];
 ?>
 
 <!DOCTYPE html>
@@ -35,12 +40,12 @@ $nombre = $_GET['nombre'];
       </div>
       <form action="../controllers/eliminar_producto.php" method="POST">
 
-      <input type="hidden" id="id_proveedor" name="id_proveedor" value="<?= (int)$id_producto ?>">
+      <input type="hidden" id="id_producto" name="id_producto" value="<?= (int)$id_producto ?>">
 
       <div class="tarjeta">
         <div class="confirmacion">
           <p>¿Está seguro de que desea eliminar este producto?
-            <strong><?= htmlspecialchars((string)$nombre) . ' (ID: ' . htmlspecialchars((string)$id_producto) . ')' ?></strong>
+            <strong><?= htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') ?> — Código: <?= htmlspecialchars($codigo, ENT_QUOTES, 'UTF-8') ?></strong>
             Esta acción no se puede deshacer.
           </p>
 

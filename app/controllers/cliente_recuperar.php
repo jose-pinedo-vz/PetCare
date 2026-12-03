@@ -60,16 +60,40 @@ header('Location: ' . VISTA_RECUPERAR);
 exit;
 
 
+// Usa app/config/correo.local.php; si no existe, el config_correo.php del proyecto (el de hotel y proveedores)
+function cargarConfigCorreo(): ?array
+{
+    $local = __DIR__ . '/../config/correo.local.php';
+    if (file_exists($local)) {
+        $config = require $local;
+        if (is_array($config)) {
+            return $config;
+        }
+    }
+
+    $comun = __DIR__ . '/../../config_correo.php';
+    if (file_exists($comun)) {
+        $c = require $comun;
+        if (is_array($c)) {
+            return [
+                'host' => $c['host'] ?? '',
+                'puerto' => $c['port'] ?? 587,
+                'cifrado' => 'tls',
+                'usuario' => $c['username'] ?? '',
+                'password' => $c['password'] ?? '',
+                'remitente_correo' => $c['username'] ?? '',
+                'remitente_nombre' => $c['from_name'] ?? 'Veterinaria PetCare',
+            ];
+        }
+    }
+    return null;
+}
+
 function enviarCorreoRecuperacion(array $cliente, string $correo, string $token): void
 {
-    $rutaConfig = __DIR__ . '/../config/correo.local.php';
-    if (!file_exists($rutaConfig)) {
-        error_log('Falta app/config/correo.local.php');
-        return;
-    }
-    $config = require $rutaConfig;
-    if (!is_array($config)) {
-        error_log('Falta app/config/correo.local.php');
+    $config = cargarConfigCorreo();
+    if ($config === null) {
+        error_log('Falta app/config/correo.local.php o config_correo.php');
         return;
     }
 
@@ -103,13 +127,24 @@ function enviarCorreoRecuperacion(array $cliente, string $correo, string $token)
         $mail->setFrom((string) ($config['remitente_correo'] ?? ''), (string) ($config['remitente_nombre'] ?? 'PetCare'));
         $mail->addAddress($correo, (string) $cliente['nombre']);
         $mail->isHTML(true);
-        $mail->Subject = 'Recuperación de contraseña - PetCare';
         $enlaceHtml = htmlspecialchars($enlace, ENT_QUOTES, 'UTF-8');
-        $mail->Body = 'Hola, <b>' . htmlspecialchars((string) $cliente['nombre'], ENT_QUOTES, 'UTF-8') . '</b>.<br>'
-            . 'Solicitaste restablecer tu contraseña de PetCare. Haz clic en el siguiente enlace para cambiarla (expira en 1 hora):<br><br>'
-            . '<a href="' . $enlaceHtml . '">' . $enlaceHtml . '</a><br><br>'
-            . 'Si no fuiste tú, ignora este correo; tu contraseña no cambiará.';
-        $mail->AltBody = 'Para restablecer tu contraseña de PetCare abre este enlace (expira en 1 hora): ' . $enlace;
+        $saludo = 'Hola, <b>' . htmlspecialchars((string) $cliente['nombre'], ENT_QUOTES, 'UTF-8') . '</b>.<br>';
+        if (trim((string) ($cliente['usuario'] ?? '')) === '') {
+            // Ficha creada en sucursal: el enlace sirve para activar la cuenta
+            $mail->Subject = 'Activa tu cuenta - PetCare';
+            $mail->Body = $saludo
+                . 'Ya estás registrado en nuestra sucursal. Para entrar al portal y ver a tus mascotas, abre este enlace y elige tu usuario y contraseña (expira en 1 hora):<br><br>'
+                . '<a href="' . $enlaceHtml . '">' . $enlaceHtml . '</a><br><br>'
+                . 'Si no fuiste tú, ignora este correo.';
+            $mail->AltBody = 'Para activar tu cuenta de PetCare abre este enlace (expira en 1 hora): ' . $enlace;
+        } else {
+            $mail->Subject = 'Recuperación de contraseña - PetCare';
+            $mail->Body = $saludo
+                . 'Solicitaste restablecer tu contraseña de PetCare. Haz clic en el siguiente enlace para cambiarla (expira en 1 hora):<br><br>'
+                . '<a href="' . $enlaceHtml . '">' . $enlaceHtml . '</a><br><br>'
+                . 'Si no fuiste tú, ignora este correo; tu contraseña no cambiará.';
+            $mail->AltBody = 'Para restablecer tu contraseña de PetCare abre este enlace (expira en 1 hora): ' . $enlace;
+        }
 
         // Primero se conecta con la verificacion SSL activada
         $conectado = false;

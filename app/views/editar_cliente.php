@@ -83,25 +83,25 @@ if (isset($_SESSION['oldnombre_clientes'])) {
         <legend> Datos personales</legend>
         <div class="grid-formulario">
           <div>
-            <label class="label-campo" for="nombre">Nombre:</label>
+            <label class="label-campo" for="nombre">Nombre*:</label>
             <input type="text" class="campo" id="nombre" name="nombre" maxlength="50" required 
               value="<?php echo htmlspecialchars($cliente['nombre']); ?>">
           </div>
 
           <div>
-            <label class="label-campo" for="apellido">Apellido:</label>
+            <label class="label-campo" for="apellido">Apellido*:</label>
             <input type="text" class="campo" id="apellido" name="apellido" maxlength="100" required 
               value="<?php echo htmlspecialchars($cliente['apellido']); ?>">
           </div>
 
           <div>
-            <label class="label-campo" for="fecha_nacimiento">Fecha de nacimiento:</label>
+            <label class="label-campo" for="fecha_nacimiento">Fecha de nacimiento*:</label>
             <input type="date" class="campo" id="fecha_nacimiento" name="fecha_nacimiento" 
               value="<?php echo htmlspecialchars($cliente['fecha_nacimiento'] ?? ''); ?>">
           </div>
 
           <div>
-            <label class="label-campo" for="sexo">Sexo:</label>
+            <label class="label-campo" for="sexo">Sexo*:</label>
             <select class="campo" id="sexo" name="sexo">
               <option value="">Selecciona una opción...</option>
               <option value="Femenino" <?php echo ($cliente['sexo'] === 'Femenino') ? 'selected' : ''; ?>>Femenino</option>
@@ -111,7 +111,7 @@ if (isset($_SESSION['oldnombre_clientes'])) {
           </div>
 
           <div>
-            <label class="label-campo" for="rfc">RFC:</label>
+            <label class="label-campo" for="rfc">RFC*:</label>
             <input type="text" class="campo" id="rfc" name="rfc" maxlength="13" 
               value="<?php echo htmlspecialchars($cliente['rfc'] ?? ''); ?>">
           </div>
@@ -122,7 +122,7 @@ if (isset($_SESSION['oldnombre_clientes'])) {
         <legend> Datos de contacto</legend>
         <div class="grid-formulario">
           <div>
-            <label class="label-campo" for="telefono">Teléfono:</label>
+            <label class="label-campo" for="telefono">Teléfono*:</label>
             <input type="tel" class="campo" id="telefono" name="telefono" maxlength="15" required 
               value="<?php echo htmlspecialchars($cliente['telefono']); ?>">
           </div>
@@ -134,7 +134,7 @@ if (isset($_SESSION['oldnombre_clientes'])) {
           </div>
 
           <div class="campo-completo">
-            <label class="label-campo" for="correo">Correo electrónico:</label>
+            <label class="label-campo" for="correo">Correo electrónico*:</label>
             <input type="email" class="campo" id="correo" name="correo" maxlength="100" required 
               value="<?php echo htmlspecialchars($cliente['correo']); ?>">
           </div>
@@ -145,24 +145,24 @@ if (isset($_SESSION['oldnombre_clientes'])) {
         <legend> Dirección / Domicilio</legend>
         <div class="grid-formulario">
           <div>
-            <label class="label-campo" for="codigo_postal">Código postal:</label>
+            <label class="label-campo" for="codigo_postal">Código postal*:</label>
             <input type="text" class="campo" id="codigo_postal" name="codigo_postal" maxlength="10" required 
               value="<?php echo htmlspecialchars($cliente['codigo_postal']); ?>">
           </div>
 
           <div>
-            <label class="oculto" for="codigo_postal">Validar codigo postal</label><br>
-            <button type="button" onclick="codigoPostal(event)" class="btn" id="validar_codigo_postal">Validar codigo postal</button>
+            <label class="oculto" for="codigo_postal">Validar código postal</label><br>
+            <button type="button" onclick="codigoPostal(event)" class="btn" id="validar_codigo_postal">Validar código postal</button>
           </div>
 
           <div>
-            <label class="label-campo" for="calle">Calle:</label>
+            <label class="label-campo" for="calle">Calle*:</label>
             <input type="text" class="campo" id="calle" name="calle" maxlength="100" required 
               value="<?php echo htmlspecialchars($cliente['calle']); ?>">
           </div>
 
           <div>
-            <label class="label-campo" for="numero_exterior">Número exterior:</label>
+            <label class="label-campo" for="numero_exterior">Número exterior*:</label>
             <input type="text" class="campo" id="numero_exterior" name="numero_exterior" maxlength="15" required 
               value="<?php echo htmlspecialchars($cliente['numero_exterior']); ?>">
           </div>
@@ -174,20 +174,20 @@ if (isset($_SESSION['oldnombre_clientes'])) {
           </div>
 
           <div>
-            <label class="label-campo" for="colonia">Colonia:</label>
+            <label class="label-campo" for="colonia">Colonia*:</label>
             <select class="campo" id="colonia" name="colonia" maxlength="60" required>
               <option value="<?php echo htmlspecialchars($cliente['colonia']); ?>"><?php echo htmlspecialchars($cliente['colonia']); ?></option>
             </select>
           </div>
 
           <div>
-            <label class="label-campo" for="ciudad">Ciudad:</label>
+            <label class="label-campo" for="ciudad">Ciudad*:</label>
             <input type="text" class="campo" id="ciudad" name="ciudad" maxlength="60" required 
               value="<?php echo htmlspecialchars($cliente['ciudad']); ?>">
           </div>
 
           <div>
-            <label class="label-campo" for="estado">Estado:</label>
+            <label class="label-campo" for="estado">Estado*:</label>
             <input type="text" class="campo" id="estado" name="estado" maxlength="60" required 
               value="<?php echo htmlspecialchars($cliente['estado']); ?>">
           </div>
@@ -198,13 +198,13 @@ if (isset($_SESSION['oldnombre_clientes'])) {
         <legend> Contactos de Emergencia</legend>
         <div class="grid-formulario">
           <div>
-            <label class="label-campo" for="contacto_emergencia">Nombre contacto de emergencia:</label>
+            <label class="label-campo" for="contacto_emergencia">Nombre contacto de emergencia*:</label>
             <input type="text" class="campo" id="contacto_emergencia" name="contacto_emergencia" maxlength="100" required 
               value="<?php echo htmlspecialchars($cliente['contacto_emergencia']); ?>">
           </div>
 
           <div>
-            <label class="label-campo" for="telefono_emergencia">Teléfono de emergencia:</label>
+            <label class="label-campo" for="telefono_emergencia">Teléfono de emergencia*:</label>
             <input type="tel" class="campo" id="telefono_emergencia" name="telefono_emergencia" maxlength="15" required 
               value="<?php echo htmlspecialchars($cliente['telefono_emergencia']); ?>">
           </div>

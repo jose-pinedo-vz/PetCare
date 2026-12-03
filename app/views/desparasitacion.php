@@ -39,14 +39,14 @@ function old(string $clave): string
 
 
   <main>
-      <div class="migaja"><a href="citas.php" class="link-tenue">Gestión de citas</a> / ficha veterinaria</div>
+      <div class="migaja"><a href="citas.php" class="link-tenue">Gestión de citas</a> / Desparasitación</div>
       <div class="encabezado-pagina">
         <h1>Desparasitación</h1>
       </div>
 
       <?php if (isset($_SESSION['error'])): ?>
         <div class="msg-error">
-          <?php echo htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?>
+          <?php echo nl2br(htmlspecialchars($_SESSION['error'])); unset($_SESSION['error']); ?>
         </div>
       <?php endif; ?>
 
@@ -81,29 +81,25 @@ function old(string $clave): string
           
           <div>
             <label class="label-campo" for="ProductoUtilizado">Producto utilizado *:</label>
-            <select class="campo" name="ProductoUtilizado" id="ProductoUtilizado" required>
-
-              <?php if (!empty($_SESSION['oldProductoUtilizado'])) { ?>
-                <option value="<?php echo htmlspecialchars((string)($_SESSION['oldProductoUtilizado'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldProductoUtilizado'] ?? '')); unset($_SESSION['oldProductoUtilizado']); ?></option>
-              <?php } else { ?> <option value="">Selecciona un producto</option> <?php }?> 
-
-              
+            <select class="campo" name="ProductoUtilizado" id="ProductoUtilizado" data-old="<?= old('oldProductoUtilizado') ?>" required>
+              <option value="">Selecciona un producto</option>
             </select>
+            <div class="msg-error" id="avisoSinProductos" hidden>No hay productos activos con existencia en la categoría Desparasitante. Registra o surte uno en Inventario para poder terminar la consulta.</div>
           </div>
       </fieldset>
 
       <fieldset>
         <div class="grid-formulario">
           <div>
-            <label class="label-campo" for="Dicis">Docis (mg por kg) *:</label>
-            <input type="number" class="campo" id="Dicis" name="Dicis" min="0" max="1000" step="0.1"
+            <label class="label-campo" for="Dicis">Dosis (mg por kg) *:</label>
+            <input type="number" class="campo" id="Dicis" name="Dicis" min="0.1" max="1000" step="0.1"
               placeholder="Ej. 10.5" required value="<?= old('oldDicis') ?>">
           </div>
 
            <div>
             <label class="label-campo" for="fecha">Próxima aplicacion:</label>
-            <input type="date" class="campo" id="fecha" name="fecha"
-              min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+2 years')) ?>" value="<?= old('oldFecha') ?>">
+            <input type="date" class="campo" id="fecha" name="fecha" 
+              min="<?= date('Y-m-d', strtotime('+1 day')) ?>" max="<?= date('Y-m-d', strtotime('+2 years')) ?>" value="<?= old('oldFecha') ?>">
           </div>
         </div>
       </fieldset>

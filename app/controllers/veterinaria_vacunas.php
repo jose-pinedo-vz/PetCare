@@ -30,23 +30,11 @@ function veterinarioActual(): int {
 }
 
 function listado_HistorialVacunas(): array {
-    $idVeterinario = veterinarioActual();
-
-    if ($idVeterinario <= 0) {
-        return [];
-    }
-
-    return Veterinaria::historialVacunas($idVeterinario);
+    return Veterinaria::historialVacunas(veterinarioActual());
 }
 
 function listado_HistorialDesparasitaciones(): array {
-    $idVeterinario = veterinarioActual();
-
-    if ($idVeterinario <= 0) {
-        return [];
-    }
-
-    return Veterinaria::historialDesparasitaciones($idVeterinario);
+    return Veterinaria::historialDesparasitaciones(veterinarioActual());
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

@@ -9,10 +9,11 @@ if (empty($_SESSION['csrf_categoria'])) {
 
 $erroresCategoria = isset($erroresCategoria) && is_array($erroresCategoria)
     ? $erroresCategoria
-    : (is_array($_SESSION['errores_categoria'] ?? null) ? $_SESSION['errores_categoria'] : []);
+    : [];
 $oldCategoria = isset($oldCategoria) && is_array($oldCategoria)
     ? $oldCategoria
-    : (is_array($_SESSION['old_categoria'] ?? null) ? $_SESSION['old_categoria'] : []);
+    : [];
+unset($_SESSION['errores_categoria'], $_SESSION['old_categoria']);
 ?>
 <dialog class="categoria-dialog" id="modal-nueva-categoria" aria-labelledby="titulo-modal-categoria" data-csrf="<?= htmlspecialchars($_SESSION['csrf_categoria'], ENT_QUOTES, 'UTF-8') ?>">
   <div class="categoria-dialog-encabezado">

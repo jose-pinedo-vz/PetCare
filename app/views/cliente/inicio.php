@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . '/../../models/Publico.php';
+require_once __DIR__ . '/../layout/iconos.php';
 $serviciosInicio = array_slice(Publico::servicios(), 0, 4);
 $equipoInicio = array_slice(Publico::equipo(), 0, 3);
 $paginaActiva = 'inicio';
@@ -11,7 +12,7 @@ $paginaActiva = 'inicio';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PetCare | Inicio</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -29,9 +30,13 @@ $paginaActiva = 'inicio';
                 </div>
             </div>
 
-            <div class="foto-marcador foto-marcador--hero">
-                <p>Foto del negocio o de una mascota</p>
-            </div>
+            <?php if (file_exists(__DIR__ . '/../img/portada.jpg')): ?>
+                <img class="portada__foto" src="../img/portada.jpg" alt="Mascotas en Veterinaria PetCare">
+            <?php else: ?>
+                <div class="foto-marcador foto-marcador--hero">
+                    <p>Foto del negocio o de una mascota</p>
+                </div>
+            <?php endif; ?>
         </section>
 
         <section class="seccion-inicio">
@@ -40,25 +45,25 @@ $paginaActiva = 'inicio';
 
             <div class="rejilla-tarjetas">
                 <a class="tarjeta tarjeta-acceso" href="agendar_cita.php">
-                    <span class="tarjeta-acceso__icono" aria-hidden="true"></span>
+                    <span class="tarjeta-acceso__icono"><?= icono('calendar-plus') ?></span>
                     <h3 class="tarjeta-acceso__titulo">Agendar una cita</h3>
                     <p class="tarjeta-acceso__texto">Elige el servicio, el día y el horario.</p>
                 </a>
 
                 <a class="tarjeta tarjeta-acceso" href="registrar_mascota.php">
-                    <span class="tarjeta-acceso__icono" aria-hidden="true"></span>
+                    <span class="tarjeta-acceso__icono"><?= icono('paw-print') ?></span>
                     <h3 class="tarjeta-acceso__titulo">Registrar mi mascota</h3>
                     <p class="tarjeta-acceso__texto">Guarda sus datos básicos para agilizar tu visita.</p>
                 </a>
 
                 <a class="tarjeta tarjeta-acceso" href="servicios.php">
-                    <span class="tarjeta-acceso__icono" aria-hidden="true"></span>
+                    <span class="tarjeta-acceso__icono"><?= icono('clipboard-list') ?></span>
                     <h3 class="tarjeta-acceso__titulo">Ver servicios</h3>
                     <p class="tarjeta-acceso__texto">Conoce duración y precio de cada uno.</p>
                 </a>
 
                 <a class="tarjeta tarjeta-acceso" href="#equipo">
-                    <span class="tarjeta-acceso__icono" aria-hidden="true"></span>
+                    <span class="tarjeta-acceso__icono"><?= icono('users') ?></span>
                     <h3 class="tarjeta-acceso__titulo">Conocer al equipo</h3>
                     <p class="tarjeta-acceso__texto">Veterinarios y estilistas que cuidan a tu mascota.</p>
                 </a>
@@ -72,7 +77,6 @@ $paginaActiva = 'inicio';
             <div class="rejilla-tarjetas">
                 <?php foreach ($serviciosInicio as $srv): ?>
                 <article class="tarjeta tarjeta-servicio-mini">
-                    <div class="foto-marcador foto-marcador--servicio"><?= htmlspecialchars($srv['nombre']) ?></div>
                     <h3 class="tarjeta-servicio-mini__titulo"><?= htmlspecialchars($srv['nombre']) ?></h3>
                     <p class="tarjeta-servicio-mini__texto"><?= htmlspecialchars((string)($srv['descripcion'] ?? '')) ?></p>
                     <p class="tarjeta-servicio-mini__precio"><?= (int)$srv['duracion'] ?> min · $<?= number_format((float)$srv['precio'], 2) ?></p>
@@ -97,7 +101,7 @@ $paginaActiva = 'inicio';
             <div class="rejilla-tarjetas">
                 <?php foreach ($equipoInicio as $em): ?>
                 <article class="tarjeta tarjeta-persona-mini">
-                    <div class="foto-marcador foto-marcador--avatar"><?= htmlspecialchars(mb_substr($em['nombre'], 0, 1)) ?></div>
+                    <div class="avatar-puesto"><?= iconoPuesto((string)$em['puesto']) ?></div>
                     <h3><?= htmlspecialchars($em['nombre'] . ' ' . $em['apellido']) ?></h3>
                     <p><?= htmlspecialchars($em['puesto']) ?><?= !empty($em['especialidad']) ? ' · ' . htmlspecialchars($em['especialidad']) : '' ?></p>
                 </article>

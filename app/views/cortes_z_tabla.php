@@ -18,7 +18,8 @@
                     <td><?= $cerrado ? $moneda($corte['efectivo_contado']) : '—' ?></td>
                     <td><?= $cerrado ? $monedaConSigno($corte['diferencia']) : '—' ?></td>
                     <td><span class="corte-estado <?= $cerrado ? 'cerrado' : 'abierto' ?>"><?= htmlspecialchars(ucfirst($corte['estado'])) ?></span></td>
-                    <td><a class="btn-secundario btn-chico" href="corte_caja.php?panel=historial&periodo=<?= rawurlencode(date('Y-m', strtotime($corte['apertura']))) ?>&detalle=<?= (int)$corte['id'] ?>">Ver</a></td>
+                    <?php // Ver conserva los filtros que se estaban usando ?>
+                    <td><a class="btn-secundario btn-chico" href="corte_caja.php?<?= htmlspecialchars(http_build_query(array_merge(array_intersect_key($_GET, array_flip(['periodo', 'estado', 'empleado', 'empleado_mensual'])), ['panel' => 'historial', 'periodo' => $_GET['periodo'] ?? date('Y-m', strtotime($corte['apertura'])), 'detalle' => (int)$corte['id']]))) ?>">Ver</a></td>
                 </tr>
             <?php endforeach; ?>
             <?php if (!$historialCortes): ?>

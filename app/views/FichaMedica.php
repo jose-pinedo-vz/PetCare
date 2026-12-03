@@ -35,7 +35,9 @@ if ($mascotaVieja === '' && !empty($Datosconsulta['mascota'])) {
     $mascotaVieja = (string)$Datosconsulta['mascota'];
 }
 $veterinarioViejo = old('oldid_veterinario');
-if ($veterinarioViejo === '' && $idVeterinario > 0) {
+if ($veterinarioViejo === '' && !empty($Datosconsulta['empleado'])) {
+    $veterinarioViejo = (string)$Datosconsulta['empleado'];
+} elseif ($veterinarioViejo === '' && $idVeterinario > 0) {
     $veterinarioViejo = (string)$idVeterinario;
 }
 $vacunasViejas = $_SESSION['oldVacunas'] ?? [];
@@ -294,7 +296,7 @@ $vacunasViejasStr = is_array($vacunasViejas) ? array_map('strval', $vacunasVieja
                   <div>
                     <label class="label-campo" for="vacuna_proxima_<?= $idVac ?>">Próxima aplicación:</label>
                     <input type="date" class="campo" id="vacuna_proxima_<?= $idVac ?>" name="vacunas_proxima[<?= $idVac ?>]"
-                      min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+5 years')) ?>"
+                      min="<?= date('Y-m-d', strtotime('+1 day')) ?>" max="<?= date('Y-m-d', strtotime('+5 years')) ?>"
                       value="<?= htmlspecialchars($fechaProx) ?>" disabled>
                   </div>
                   <div>

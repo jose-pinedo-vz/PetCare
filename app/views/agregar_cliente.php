@@ -134,15 +134,15 @@ $usuario=$_SESSION['usuario'];
         <div class="grid-formulario">
 
           <div>
-            <label class="label-campo" for="codigo_postal">Código postal:</label>
+            <label class="label-campo" for="codigo_postal">Código postal*:</label>
             <input type="text" class="campo" id="codigo_postal" name="codigo_postal" maxlength="10" required
 
               value="<?php echo htmlspecialchars((string)($_SESSION['oldCodigoPostal_clientes'] ?? '')); unset($_SESSION['oldCodigoPostal_clientes']); ?>">
           </div>
 
           <div>
-            <label class="oculto" for="codigo_postal">Validar codigo postal</label><br>
-            <button type="button" onclick="codigoPostal(event)" class="btn" id="validar_codigo_postal">Validar codigo postal</button>
+            <label class="oculto" for="codigo_postal">Validar código postal</label><br>
+            <button type="button" onclick="codigoPostal(event)" class="btn" id="validar_codigo_postal">Validar código postal</button>
           </div>
 
           <div>
@@ -181,7 +181,7 @@ $usuario=$_SESSION['usuario'];
               <?php
               } else
               { ?>
-                <option value="">Valide su codigo postal...</option>
+                <option value="">Valide su código postal...</option>
               <?php } ?>
 
             </select>

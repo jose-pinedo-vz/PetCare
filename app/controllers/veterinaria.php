@@ -35,6 +35,8 @@ function extraerDatosMascota(): array {
     $edad = '';
     $vacunas = [];
     $imagenes = [];
+    $fichas = [];
+    $desparasitacion = ['fecha' => '', 'producto' => '', 'proxima' => ''];
 
     if ($idMascota > 0) {
         $detMascotas = Veterinaria::obtenerNombreMascota($idMascota);
@@ -47,6 +49,19 @@ function extraerDatosMascota(): array {
             $edad = calcularEdad((string) ($detMascotas['edad'] ?? ''));
             $vacunas = Veterinaria::historialVacunasMascota($idMascota);
             $imagenes = Veterinaria::historialImagenesMascota($idMascota);
+            $fichas = Veterinaria::historialFichasMascota($idMascota);
+
+            $desparasitacion['fecha'] = (string) ($detMascotas['ultima_desparasitacion'] ?? '');
+
+            $ultimaDesServicio = Veterinaria::ultimaDesparasitacionMascota($idMascota);
+
+            if ($ultimaDesServicio && ($desparasitacion['fecha'] === '' || $ultimaDesServicio['fecha'] >= $desparasitacion['fecha'])) {
+                $desparasitacion = [
+                    'fecha' => $ultimaDesServicio['fecha'],
+                    'producto' => (string) ($ultimaDesServicio['producto_utilizado'] ?? ''),
+                    'proxima' => (string) ($ultimaDesServicio['proxima_aplicacion'] ?? '') 
+                ];
+            }
         }
     } 
 
@@ -57,7 +72,9 @@ function extraerDatosMascota(): array {
         'detProp' => $detProp,
         'edad' => $edad,
         'vacunas' => $vacunas,
-        'imagenes' => $imagenes
+        'imagenes' => $imagenes,
+        'fichas' => $fichas,
+        'desparasitacion' => $desparasitacion
     ];
 }
 

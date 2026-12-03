@@ -4,7 +4,8 @@ require_once __DIR__ . '/conexion_db.php';
 
 class CitasCliente
 {
-    public const HORAS = ['09:00', '10:00', '11:00', '12:00', '13:00', '15:00', '16:00', '17:00'];
+    // Mismo horario que el panel de citas: 9 a 13 y 16 a 18
+    public const HORAS = ['09:00', '10:00', '11:00', '12:00', '13:00', '16:00', '17:00', '18:00'];
 
     private static ?bool $conHora = null;
 
@@ -137,13 +138,46 @@ class CitasCliente
         return $ocupadas;
     }
 
+    // true si el cliente o la mascota ya tienen otra cita que se encima con ese horario
+    public static function clienteOcupado(int $idCliente, int $idMascota, int $idServicio, string $fecha, string $hora, int $excluirCita = 0): bool
+    {
+        $db = ConexionDB::obtenerConexion();
+        $srv = self::servicio($idServicio);
+        $dur = $srv && (int)$srv['duracion'] > 0 ? (int)$srv['duracion'] : 60;
+        $s = $db->prepare(
+            "SELECT DATE_FORMAT(" . self::momento($db, 'c') . ", '%H:%i') AS inicio, c.duracion_estimada FROM citas c
+             WHERE (c.mascota = ? OR c.cliente = ?) AND DATE(c.fecha) = ? AND c.id_cita <> ?
+               AND LOWER(c.estado_cita) NOT IN ('cancelada', 'cancelado')"
+        );
+        $s->execute([$idMascota, $idCliente, $fecha, $excluirCita]);
+        $ini = self::aMinutos($hora);
+        foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $ci = self::aMinutos($r['inicio']);
+            $cf = $ci + ((int)$r['duracion_estimada'] > 0 ? (int)$r['duracion_estimada'] : 60);
+            if ($ini < $cf && $ci < $ini + $dur) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static function aMinutos(string $hhmm): int
     {
         [$h, $m] = array_map('intval', explode(':', substr($hhmm, 0, 5)));
         return $h * 60 + $m;
     }
 
-    // Valida fecha/hora: futura, dentro de horario y libre. Devuelve mensaje de error o ''
+    public static function fechaMinima(): string
+    {
+        return (new DateTime('tomorrow', new DateTimeZone('America/Mexico_City')))->format('Y-m-d');
+    }
+
+    public static function fechaMaxima(): string
+    {
+        return (new DateTime('+1 year', new DateTimeZone('America/Mexico_City')))->format('Y-m-d');
+    }
+
+    // Valida fecha/hora: desde mañana, dentro de horario y libre. Devuelve mensaje de error o ''
     public static function validarHorario(int $idServicio, string $fecha, string $hora, int $excluirCita = 0, int $idEmpleado = 0): string
     {
         $d = DateTime::createFromFormat('Y-m-d', $fecha);
@@ -153,13 +187,12 @@ class CitasCliente
         if (!in_array($hora, self::HORAS, true)) {
             return 'Elige una hora disponible.';
         }
-        $zona = new DateTimeZone('America/Mexico_City');
-        $cuando = new DateTime("$fecha $hora:00", $zona);
-        if ($cuando <= new DateTime('now', $zona)) {
-            return 'La cita debe ser en una fecha y hora futuras.';
+        // Igual que el panel de citas: desde mañana y hasta un año
+        if ($fecha < self::fechaMinima()) {
+            return 'La cita se tiene que agendar con mínimo un día de anticipación.';
         }
-        if ($cuando > (new DateTime('now', $zona))->modify('+6 months')) {
-            return 'Solo se agenda con máximo 6 meses de anticipación.';
+        if ($fecha > self::fechaMaxima()) {
+            return 'La fecha no puede ser mayor a un año en adelante.';
         }
         if (in_array($hora, self::horasOcupadas($idServicio, $fecha, $excluirCita, $idEmpleado), true)) {
             return 'Ese empleado ya tiene una cita que se encima con ese horario, elige otra hora.';
@@ -187,7 +220,14 @@ class CitasCliente
             if ($err !== '') {
                 return ['ok' => false, 'error' => $err];
             }
-            $motivo = mb_substr(trim($motivo), 0, 250);
+            if (self::clienteOcupado($idCliente, $idMascota, $idServicio, $fecha, $hora)) {
+                return ['ok' => false, 'error' => 'Tú o tu mascota ya tienen otra cita que se encima con ese horario, elige otra hora.'];
+            }
+            // Motivo de 5 a 250 caracteres, como en el panel de citas
+            $motivo = trim($motivo);
+            if (mb_strlen($motivo) < 5 || mb_strlen($motivo) > 250) {
+                return ['ok' => false, 'error' => 'El motivo debe tener entre 5 y 250 caracteres.'];
+            }
             $datos = [
                 $idCliente, $idMascota, $idServicio, $idEmpleado,
                 (int)$srv['duracion'], $motivo
@@ -217,7 +257,7 @@ class CitasCliente
 
     private static function sel(PDO $db): string
     {
-        return "SELECT c.id_cita, " . self::momento($db) . " AS fecha, c.duracion_estimada, c.estado_cita, c.observacion,
+        return "SELECT c.id_cita, " . self::momento($db) . " AS fecha, c.duracion_estimada, c.estado_cita, c.estado, c.observacion,
                    s.id_servicio, s.nombre AS servicio, s.precio, m.nombre AS mascota,
                    CONCAT(e.nombre, ' ', e.apellido) AS empleado
             FROM citas c
@@ -288,6 +328,11 @@ class CitasCliente
         $err = self::validarHorario((int)$c['id_servicio'], $fecha, $hora, $idCita);
         if ($err !== '') {
             return $err;
+        }
+        $m = ConexionDB::obtenerConexion()->prepare("SELECT mascota FROM citas WHERE id_cita = ?");
+        $m->execute([$idCita]);
+        if (self::clienteOcupado($idCliente, (int)$m->fetchColumn(), (int)$c['id_servicio'], $fecha, $hora, $idCita)) {
+            return 'Tú o tu mascota ya tienen otra cita que se encima con ese horario, elige otra hora.';
         }
         $db = ConexionDB::obtenerConexion();
         if (self::conHora($db)) {

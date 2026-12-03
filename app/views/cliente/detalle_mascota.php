@@ -9,6 +9,7 @@ if (empty($_SESSION['id_cliente'])) {
 $paginaActiva = 'mascotas';
 
 require_once __DIR__ . '/../../models/Mascota.php';
+require_once __DIR__ . '/../../models/MascotaCliente.php';
 
 $idMascota = (int) ($_GET['id_mascota'] ?? 0);
 $mascota = Mascota::obtenerPorId($idMascota);
@@ -27,6 +28,7 @@ function datoMascota(array $mascota, string $campo, string $siVacio = 'Sin regis
 $id     = (int) $mascota['id_mascota'];
 $nombre = htmlspecialchars($mascota['nombre']);
 $foto   = rutaFotoMascota($mascota['fotografia']);
+$vacunas = MascotaCliente::vacunas($id);
 
 
 ?>
@@ -36,7 +38,7 @@ $foto   = rutaFotoMascota($mascota['fotografia']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $nombre ?> · Mis mascotas</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -108,10 +110,21 @@ $foto   = rutaFotoMascota($mascota['fotografia']);
                     <dd class="bloque-informacion__valor"><?= datoMascota($mascota, 'observaciones', 'Ninguna') ?></dd>
 
                     <dt class="bloque-informacion__dato">Vacunas</dt>
-                    <dd class="bloque-informacion__valor"><?= datoMascota($mascota, 'vacunas', 'Ninguna') ?></dd>
+                    <dd class="bloque-informacion__valor">
+                        <?php if ($vacunas): ?>
+                            <?php foreach ($vacunas as $v): ?>
+                                <?= htmlspecialchars($v['nombre']) ?>
+                                <?php if (!empty($v['fecha_aplicacion'])): ?> · aplicada el <?= date('d/m/Y', strtotime($v['fecha_aplicacion'])) ?><?php endif; ?>
+                                <?php if (!empty($v['fecha_proxima'])): ?> · próxima el <?= date('d/m/Y', strtotime($v['fecha_proxima'])) ?><?php endif; ?>
+                                <br>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <?= datoMascota($mascota, 'vacunas', 'Ninguna') ?>
+                        <?php endif; ?>
+                    </dd>
 
                     <dt class="bloque-informacion__dato">Última desparasitación</dt>
-                    <dd class="bloque-informacion__valor"><?= datoMascota($mascota, 'ultima_desparasitacion') ?></dd>
+                    <dd class="bloque-informacion__valor"><?= ($mascota['ultima_desparasitacion'] ?? '') !== '' && strtotime((string) $mascota['ultima_desparasitacion']) ? date('d/m/Y', strtotime((string) $mascota['ultima_desparasitacion'])) : 'Sin registrar' ?></dd>
                 </dl>
             </section>
         </div>

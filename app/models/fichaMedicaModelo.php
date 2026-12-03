@@ -127,7 +127,7 @@ class FichaMedica
     public function datosConsulta(int $idConsulta): ?array
     {
         $db=ConexionDB::obtenerConexion();
-        $stmt=$db->prepare("SELECT c.id_cita, c.cliente, c.mascota, c.servicio, s.categoria AS categoria_servicio, s.nombre AS nombre_servicio
+        $stmt=$db->prepare("SELECT c.id_cita, c.cliente, c.mascota, c.servicio, c.empleado, s.categoria AS categoria_servicio, s.nombre AS nombre_servicio
                             FROM citas c
                             LEFT JOIN servicios s ON s.id_servicio = c.servicio
                             WHERE c.id_cita = :consulta AND c.atendido = 0");

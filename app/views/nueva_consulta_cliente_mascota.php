@@ -20,5 +20,11 @@ if ($cliente) {
     }
 }
 
+// Servicio elegido desde Servicios
+$servicio = filter_input(INPUT_GET, 'idServicio', FILTER_VALIDATE_INT);
+if ($servicio) {
+    $_SESSION['oldServicio'] = $servicio;
+}
+
 header('Location: agendarCita.php');
 exit();

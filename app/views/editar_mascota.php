@@ -110,12 +110,14 @@ foreach ($veterinarios as $registroVeterinario) {
   }
 }
 
+$normalizar = static fn(string $t): string => strtr(mb_strtolower(trim($t)), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
 $especieActual = (string)($old['especie'] ?? $mascota['especie'] ?? '');
 $razaAnterior = (string) ($old['raza'] ?? $mascota['raza'] ?? '');
 $especieIdAnterior = '';
 foreach ($especies as $registroEspecie) {
-  if ((string) $registroEspecie['especie'] === $especieActual) {
+  if ($normalizar((string) $registroEspecie['especie']) === $normalizar($especieActual)) {
     $especieIdAnterior = (string) $registroEspecie['id'];
+    $especieActual = (string) $registroEspecie['especie'];
     break;
   }
 }
@@ -268,7 +270,7 @@ foreach ($especies as $registroEspecie) {
 
           <div>
             <label class="label-campo" for="peso">Peso (kg) *:</label>
-            <input type="number" step="0.01" class="campo" id="peso" name="peso" value="<?= dato($old, $mascota, 'peso') ?>">
+            <input type="number" step="0.01" min="0.01" max="100" class="campo" id="peso" name="peso" value="<?= dato($old, $mascota, 'peso') ?>">
           </div>
 
           <div>
@@ -411,7 +413,7 @@ foreach ($especies as $registroEspecie) {
                 ?>
                 <div class="tarjeta-vacuna">
                     <span class="titulo-vacuna"><?php echo $escapar($catVac['nombre']) ?> </span>
-                    <small class="nota-campo">Aplicada en la clinica <?php echo $info['fecha_clinica'] !== '' ? ' el ' . formatearFechaEsp($escapar($info['fecha_clinica'])) : '' ?></small>
+                    <small class="nota-campo">Aplicada en la clínica <?php echo $info['fecha_clinica'] !== '' ? ' el ' . formatearFechaEsp($escapar($info['fecha_clinica'])) : '' ?></small>
                 </div>
                 <?php endforeach; ?>
         

@@ -1,6 +1,8 @@
 <?php
 
     require_once __DIR__ . '/../models/Cliente.php';
+    require_once __DIR__ . '/../models/Cliente.php';
+
 
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Location: ../views/clientes.php');
@@ -14,6 +16,7 @@
         exit;
     }else{
         Cliente::eliminar($id);
+        // eliminarMascotasPorCliente($id);
     }
 
     header('Location: ../views/clientes.php');

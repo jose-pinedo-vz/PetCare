@@ -44,9 +44,7 @@ $unidad_lotes = 0;
 $lotes_vencidos = 0;
 foreach ($lotes as $lote){
     $cantidadLote = (int) $lote['cantidad'];
-    if ($cantidadLote <= 0) {
-        $lotes_vencidos++;
-    } elseif (!empty($lote['fecha_caducidad'])) {
+    if ($cantidadLote > 0 && !empty($lote['fecha_caducidad'])) {
         $fechaCaducidad = new DateTimeImmutable($lote['fecha_caducidad']);
         $diasRestantes = (int) $hoy->diff($fechaCaducidad)->format('%r%a');
 
@@ -121,6 +119,7 @@ foreach ($lotes as $lote){
 						<option value="vigente">Vigentes</option>
 						<option value="proximo">Por caducar</option>
 						<option value="vencido">Vencidos</option>
+						<option value="agotado">Agotados</option>
 					</select>
 					<button class="btn" id="abrir-formulario-lote" type="button">+ Registrar lote</button>
 				</div>
@@ -134,11 +133,14 @@ foreach ($lotes as $lote){
 
 					<?php foreach ($lotes as $lote):
 						$cantidadLote = (int) $lote['cantidad'];
-						if (!empty($lote['fecha_caducidad'])) {
+						if ($cantidadLote <= 0) {
+							$estado = 'agotado';
+							$textoEstado = 'Agotado';
+						} elseif (!empty($lote['fecha_caducidad'])) {
 							$fechaCaducidad = new DateTimeImmutable($lote['fecha_caducidad']);
 							$diasRestantes = (int) $hoy->diff($fechaCaducidad)->format('%r%a');
 
-							if ($diasRestantes < 0 || $cantidadLote <= 0) {
+							if ($diasRestantes < 0) {
 								$estado = 'vencido';
 								$textoEstado = 'Vencido';
 							} elseif ($diasRestantes <= 15) {
@@ -149,8 +151,8 @@ foreach ($lotes as $lote){
 								$textoEstado = 'Vigente';
 							}
 						} else {
-							$estado = $cantidadLote <= 0 ? 'vencido' : 'vigente';
-							$textoEstado = $cantidadLote <= 0 ? 'Vencido' : 'Vigente';
+							$estado = 'vigente';
+							$textoEstado = 'Vigente';
 						}
 
 						$escapar = static fn($valor) => htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
@@ -260,6 +262,9 @@ foreach ($lotes as $lote){
 							<li
 								data-id="<?= (int) $producto['id_producto'] ?>"
 								data-proveedor="<?= $escapar($producto['proveedor']) ?>"
+								data-existencia-maxima="<?= (int) $producto['existencia_maxima'] ?>"
+								data-precio-compra="<?= $escapar($producto['precio_compra_lote'] ?? '') ?>"
+								data-ubicacion="<?= $escapar($producto['ubicacion_previa'] ?? '') ?>"
 							>
 								<?= $escapar('Id: ' . $producto['id_producto'] . ' - ' . $producto['codigo'] . ' - ' . $producto['nombre']) ?>
 							</li>
@@ -280,12 +285,12 @@ foreach ($lotes as $lote){
 					<input class="campo" id="lote-precio" name="precio_compra" type="number" min="0.01" step="0.01" value="<?= $escapar($loteAnterior['precio_compra'] ?? '') ?>" required>
 				</div>
 				<div class="lote-campo">
-					<label for="lote-ubicacion">Ubicación estanteria</label>
+					<label for="lote-ubicacion">Ubicación estantería</label>
 					<input class="campo" id="lote-ubicacion" name="ubicacion" type="text" maxlength="20" value="<?= $escapar($loteAnterior['ubicacion'] ?? '') ?>" required>
 				</div>
 				<div class="lote-campo">
 					<label for="lote-cantidad">Cantidad</label>
-					<input class="campo" id="lote-cantidad" name="cantidad" type="number" min="0" step="1" value="<?= $escapar($loteAnterior['cantidad'] ?? '') ?>" required>
+					<input class="campo" id="lote-cantidad" name="cantidad" type="number" min="1" step="1" value="<?= $escapar($loteAnterior['cantidad'] ?? '') ?>" required>
 				</div>
 			</div>
 			<div class="lote-dialog-acciones">

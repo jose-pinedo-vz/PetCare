@@ -30,6 +30,7 @@ function estraerDatosConsultas(): array
         $resultados[] = [
             'id_consulta' => (int)$cita['id_cita'],         
             'nombre' => $cita['nombre'] . ' ' . $cita['apellido'],
+            'mascota' => $cita['nombre_mascota'] ?? 'Sin mascota',
             'fecha' => $cita['fecha'],
             'motivo' => $cita['observacion'],           
             'estado_cita' => $cita['estado_cita'],
@@ -116,7 +117,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
     {
         if ($numeroTarjeta === '' || $vencimiento === "" || $cvv === '' || $titular === '')
         {
-            errorSession("La tarjeta no existe y hoy un valor mal.");
+            errorSession("Completa los datos de la tarjeta.");
             exit(); 
         }
     }
@@ -202,7 +203,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
 
     // echo "hola " . $fecha . "<br>". $horaLimpia . "<br>";
 
-    $HayMasHoras = $consultasCitas->hayMasCitas((int)$responsable, $fechaHoraFinal, (int)$mascota, (int)$claveCliente);
+    //$HayMasHoras = $consultasCitas->hayMasCitas((int)$responsable, $fechaHoraFinal, (int)$mascota, (int)$claveCliente, (int)$duracino);
+    $HayMasHoras = $consultasCitas->hayMasCitas((int)$responsable, $fechaHoraFinal, (int)$mascota, (int)$claveCliente, null, (int)$duracion);
+    //$HayMasHoras = $consultasCitas->hayMasCitas((int)$responsable, $fechaHoraFinal, (int)$mascota, (int)$claveCliente, (int)$duracino);
     if ($HayMasHoras === true)
     {
         errorSession("Ya hay una consulta registrada para este horario (el responsable, el cliente o la mascota ya tienen cita a esta hora).");
@@ -506,7 +509,8 @@ function actualizarConsulta($idConsulta, $nuevaFecha, $responsable, $nuevoHorari
     $manana = date('Y-m-d', strtotime('+1 day'));
     if ($nuevaFecha < $manana)
     {
-        erroresDeReprogramarCitas("La cita se tiene que agendar con mínimo un día de anticipación.");
+        //erroresDeReprogramarCitas("La cita se tiene que agendar con mínimo un día de anticipación.");
+        erroresDeReprogramarCitas("La cita se tiene que agendar con mínimo un día de anticipación.", $nuevaFecha, $responsable, $nuevoHorario, $idConsulta);
     }
 
     $objetoHora = DateTime::createFromFormat('g:i A', $nuevoHorario);
@@ -536,7 +540,8 @@ function actualizarConsulta($idConsulta, $nuevaFecha, $responsable, $nuevoHorari
     $citaDetalle = ConexionesClientes::obtenerDetalleCita((int)$idConsulta);
     $idMascota = $citaDetalle ? (int)$citaDetalle['mascota'] : null;
     $idCliente = $citaDetalle ? (int)$citaDetalle['cliente'] : null;
-    $HayMasHoras = $consultasCitas->hayMasCitas((int)($citaDetalle['empleado'] ?? 0), $fechaHoraFinal, $idMascota, $idCliente, (int)$idConsulta);
+    //$HayMasHoras = $consultasCitas->hayMasCitas((int)($citaDetalle['empleado'] ?? 0), $fechaHoraFinal, $idMascota, $idCliente, (int)$idConsulta);
+    $HayMasHoras = $consultasCitas->hayMasCitas((int)($citaDetalle['empleado'] ?? 0), $fechaHoraFinal, $idMascota, $idCliente, (int)$idConsulta, (int)($citaDetalle['duracion_estimada'] ?? 60));
     //$HayMasHoras = $consultasCitas->hayMasCitas((int)$responsable, $fechaHoraFinal, $idMascota, $idCliente, (int)$idConsulta);
     if ($HayMasHoras)
     {
@@ -610,6 +615,13 @@ if ($accion === "mostrarCliente")
     //$id = (int)$_GET['id_Servicio'] ?? '';
     echo json_encode(ConexionesClientes::idConCliente());
     exit();
+}
+
+
+
+function obtenerdatoscita(int $idCita)
+{
+    return ConexionesClientes::obtenerDetalleCita($idCita);
 }
 
 ?>

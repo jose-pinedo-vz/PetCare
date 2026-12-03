@@ -23,7 +23,52 @@ $categorias = Categoria::obtenerCategoriasActivas();
 require_once __DIR__ . '/../models/Productos.php';
 $id_producto = (int)($_GET['id'] ?? $old['id'] ?? 0);
 $producto = Productos::obtenerProductoPorId((int)($id_producto));
+if ($producto === null) {
+    header("Location: inventario.php");
+    exit();
+}
+
 $precioCompraLote = Productos::obtenerPrecioCompra($id_producto);
+$idCategoriaSeleccionada = (int) ($old['id_categoria'] ?? $producto['id_categoria'] ?? 0);
+if (
+    $idCategoriaSeleccionada > 0
+    && !in_array(
+        $idCategoriaSeleccionada,
+        array_map(static fn ($categoria): int => (int) $categoria['id_categoria'], $categorias),
+        true
+    )
+) {
+    $categoriaSeleccionada = Categoria::obtenerCategoriaPorId($idCategoriaSeleccionada);
+    if ($categoriaSeleccionada !== null) {
+        $categorias[] = $categoriaSeleccionada;
+    }
+}
+$idProveedorSeleccionado = (int) ($old['id_proveedor'] ?? $producto['id_proveedor'] ?? 0);
+if (
+    $idProveedorSeleccionado > 0
+    && !in_array(
+        $idProveedorSeleccionado,
+        array_map(static fn ($proveedor): int => (int) $proveedor['id_proveedor'], $proveedor),
+        true
+    )
+) {
+    $proveedorSeleccionado = obtenerProveedorPorId($idProveedorSeleccionado);
+    if ($proveedorSeleccionado !== null) {
+        $proveedor[] = $proveedorSeleccionado;
+    }
+}
+$imagenesPendientes = $_SESSION['imagen_producto_pendiente_editar'] ?? [];
+$imagenPendiente = !empty($errores) && is_array($imagenesPendientes)
+    ? ($imagenesPendientes[$id_producto] ?? '')
+    : '';
+if (empty($errores)
+    && is_array($_SESSION['imagen_producto_pendiente_editar'] ?? null)
+    && isset($_SESSION['imagen_producto_pendiente_editar'][$id_producto])) {
+    unset($_SESSION['imagen_producto_pendiente_editar'][$id_producto]);
+}
+$imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
+    ? $imagenPendiente
+    : (is_string($old['imagen'] ?? null) ? $old['imagen'] : ($producto['imagen'] ?? ''));
 
 
 ?>
@@ -190,7 +235,10 @@ $precioCompraLote = Productos::obtenerPrecioCompra($id_producto);
           <label class="label-campo" for="imagen">Imagen del producto:</label>
           <input
           type="file" class="campo" id="imagen" name="imagen" accept="image/*">
-          <img id="preview-crop" alt="Vista previa recortada (cuadrado)">
+          <img id="preview-crop"
+              alt="Vista previa recortada (cuadrado)"
+              src="<?= $imagenProducto !== '' ? htmlspecialchars('../../' . ltrim($imagenProducto, '/')) : '' ?>"
+              style="<?= $imagenProducto !== '' ? 'display: block;' : '' ?>">
         </div>
 
         <div id="modal-crop">

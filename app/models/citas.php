@@ -87,10 +87,13 @@
         public function datosCitas():array
         {
             // $query2 = "SELECT nombre, apellido FROM clientes WHERE id_cliente = ?"
-            $query = "SELECT c.id_cita, c.cliente, c.fecha, c.observacion, cl.nombre, cl.apellido, c.atendido, c.estado_cita, c.servicio, c.empleado, c.estado
+            $query = "SELECT c.id_cita, c.cliente, c.fecha, c.observacion, cl.nombre, cl.apellido, c.atendido, c.estado_cita, c.servicio, c.empleado, c.estado, 
+                c.mascota, m.nombre AS nombre_mascota
               FROM citas c
-              INNER JOIN clientes cl ON c.cliente = cl.id_cliente WHERE c.estado_cita IN ('pendiente', 'atendida', 'cancelada')
-              ORDER BY fecha ASC";
+              INNER JOIN clientes cl ON c.cliente = cl.id_cliente
+              LEFT JOIN mascotas m ON c.mascota = m.id_mascota
+              WHERE c.estado_cita IN ('pendiente', 'atendida', 'cancelada')
+              ORDER BY c.fecha ASC";
 
             $db = ConexionDB::obtenerConexion();
             $stml = $db->prepare($query);
@@ -278,7 +281,7 @@
 
         public static function obtenerDetalleCita(int $cita)
         {
-            $query = "SELECT id_cita, cliente, mascota, empleado, fecha, servicio FROM citas WHERE id_cita = ?";
+            $query = "SELECT id_cita, cliente, mascota, empleado, fecha, servicio, duracion_estimada FROM citas WHERE id_cita = ?";
             $db = ConexionDB::obtenerConexion();
             $stml = $db->prepare($query);
             $stml->execute([$cita]);
@@ -351,24 +354,79 @@
         {
             try
             {
+                $db = ConexionDB::obtenerConexion();
+                $db->beginTransaction();
+
+                $idProducto = (int)$ProductoUtilizado;
+                $stmtProd = $db->prepare("SELECT id_producto FROM productos WHERE id_producto = ? AND estado = 1");
+                $stmtProd->execute([$idProducto]);
+                if (!$stmtProd->fetchColumn()) {
+                    $db->rollBack();
+                    return false;
+                }
+
+                $stmtLotes = $db->prepare(
+                    "SELECT lote, cantidad FROM lote_productos
+                     WHERE id_producto = ? AND cantidad > 0
+                       AND (fecha_caducidad IS NULL OR fecha_caducidad >= CURDATE())
+                     ORDER BY fecha_caducidad IS NULL, fecha_caducidad ASC, lote ASC
+                     FOR UPDATE"
+                );
+                $stmtLotes->execute([$idProducto]);
+                $lotes = $stmtLotes->fetchAll(PDO::FETCH_ASSOC);
+
+                $stockTotal = 0;
+                foreach ($lotes as $lt) {
+                    $stockTotal += (int)$lt['cantidad'];
+                }
+                if ($stockTotal < 1) {
+                    $db->rollBack();
+                    return false;
+                }
+
+                $loteUsado = $lotes[0]['lote'];
+                $stmtDesc = $db->prepare("UPDATE lote_productos SET cantidad = cantidad - 1 WHERE id_producto = ? AND lote = ?");
+                $stmtDesc->execute([$idProducto, $loteUsado]);
+
+                $idVet = (!empty($empleado) && (int)$empleado > 0) ? (int)$empleado : 1;
+                $stmtMov = $db->prepare(
+                    "INSERT INTO movimientos_inventario
+                     (producto, fecha, tipo_movimiento, cantidad, existencia_anterior, existencia_posterior, motivo, empleado_responsable, numero_factura, observaciones, venta_origen)
+                     VALUES (?, CURDATE(), 'salida', 1, ?, ?, 'Desparasitación', ?, ?, ?, NULL)"
+                );
+                $stmtMov->execute([$idProducto, $stockTotal, $stockTotal - 1, $idVet, 'CITA-' . (int)$id_cita, 'Lote ' . $loteUsado]);
+
                 $query = "INSERT INTO servicio_desparasitacion (id_cita, tipo, producto_utilizado, proxima_aplicacion, dosis, veterinario, observaciones) 
                   VALUES (?, ?, ?, ?, ?, ?, ?)";
-                $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 $fechaProxima = (!empty($ProximaCita)) ? $ProximaCita : date('Y-m-d', strtotime('+3 months'));
-                $idVet = (!empty($empleado) && (int)$empleado > 0) ? (int)$empleado : 1;
-                return $stml->execute([
+                $ok = $stml->execute([
                     (int)$id_cita,
                     $TipoDesparacitacion,
-                    (int)$ProductoUtilizado,
+                    $idProducto,
                     $fechaProxima,
                     (float)$Docies,
                     $idVet,
                     ($Observaciones !== '' && $Observaciones !== null) ? $Observaciones : ''
                 ]);
+
+                if (!$ok) {
+                    $db->rollBack();
+                    return false;
+                }
+                $stmtMascota = $db->prepare(
+                    "UPDATE mascotas m INNER JOIN citas c ON c.mascota = m.id_mascota
+                     SET m.ultima_desparasitacion = CURDATE() WHERE c.id_cita = ?"
+                );
+                $stmtMascota->execute([(int)$id_cita]);
+                $db->commit();
+                return true;
             }
             catch (Exception $e)
             {
+                if (isset($db) && $db->inTransaction()) {
+                    $db->rollBack();
+                }
                 return false;
             }
         }
@@ -498,10 +556,13 @@
             }
         }
 
-        public function hayMasCitas($idResponsable, $fecha, $idMascota = null, $idCliente = null, $excluirIdCita = null)
+        public function hayMasCitas($idResponsable, $fecha, $idMascota = null, $idCliente = null, $excluirIdCita = null, $duracion = 60)
         {
             try
             {
+                if ($duracion <= 0) { $duracion = 60; }
+
+
                 $condiciones = ["empleado = ?"];
                 $params = [$idResponsable];
                 if (!empty($idMascota)) {
@@ -512,7 +573,13 @@
                     $condiciones[] = "cliente = ?";
                     $params[] = $idCliente;
                 }
-                $query = "SELECT * FROM citas WHERE (" . implode(" OR ", $condiciones) . ") AND fecha = ? AND estado_cita != 'cancelada'";
+                $query = "SELECT 1 FROM citas
+                  WHERE (" . implode(" OR ", $condiciones) . ")
+                        AND estado_cita != 'cancelada'
+                        AND fecha < DATE_ADD(?, INTERVAL ? MINUTE)
+                        AND DATE_ADD(fecha, INTERVAL IF(duracion_estimada > 0, duracion_estimada, 60) MINUTE) > ?";
+                $params[] = $fecha;
+                $params[] = (int)$duracion;
                 $params[] = $fecha;
                 if (!empty($excluirIdCita)) {
                     $query .= " AND id_cita != ?";
@@ -573,11 +640,16 @@
         {
             try
             {
-                $conexion = ConexionDB::obtenerConexion();   // FALTABA
+                $conexion = ConexionDB::obtenerConexion();
                 $query = "SELECT p.id_producto, p.nombre
                         FROM productos p
                         INNER JOIN categoria_productos c ON p.id_categoria = c.id_categoria
-                        WHERE c.nombre = 'Desparasitante' AND c.estado = 'Activo'";
+                        WHERE c.nombre = 'Desparasitante' AND c.estado = 'Activo' AND p.estado = 1
+                          AND EXISTS (
+                              SELECT 1 FROM lote_productos l
+                              WHERE l.id_producto = p.id_producto AND l.cantidad > 0
+                                AND (l.fecha_caducidad IS NULL OR l.fecha_caducidad >= CURDATE())
+                          )";
                 $stml = $conexion->prepare($query);
                 $stml->execute();
                 return $stml->fetchAll(PDO::FETCH_ASSOC);

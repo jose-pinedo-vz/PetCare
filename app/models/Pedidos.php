@@ -84,7 +84,13 @@ class Pedidos
                        (
                            SELECT MAX(lp.precio_compra) FROM lote_productos lp
                            WHERE lp.id_producto = p.id_producto
-                       ) AS precio_compra_lote
+                       ) AS precio_compra_lote,
+                       (
+                           SELECT lp.ubicacion FROM lote_productos lp
+                           WHERE lp.id_producto = p.id_producto
+                           ORDER BY lp.lote DESC
+                           LIMIT 1
+                       ) AS ubicacion_lote
                 FROM detalle_orden_compra d
                 INNER JOIN productos p ON p.id_producto = d.id_producto
                 LEFT JOIN recepciones_detalle_orden r ON r.id_detalle = d.id_detalle

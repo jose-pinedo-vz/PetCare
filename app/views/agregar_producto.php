@@ -13,12 +13,14 @@ if (empty($_SESSION['csrf_categoria'])) {
     // Obtener errores y datos enviados previamente (si existen)
     $errores = $_SESSION['errores'] ?? [];
     $old     = $_SESSION['old'] ?? [];
-    $erroresCategoria = is_array($_SESSION['errores_categoria'] ?? null)
-        ? $_SESSION['errores_categoria']
-        : [];
-    $oldCategoria = is_array($_SESSION['old_categoria'] ?? null)
-        ? $_SESSION['old_categoria']
-        : [];
+    $erroresCategoria = [];
+    $oldCategoria = [];
+    $imagenPendiente = !empty($errores) && is_string($_SESSION['imagen_producto_pendiente'] ?? null)
+        ? $_SESSION['imagen_producto_pendiente']
+        : '';
+    if (empty($errores)) {
+        unset($_SESSION['imagen_producto_pendiente']);
+    }
 
     // Limpiar la sesión para que las alertas no reaparezcan al recargar
     unset(
@@ -186,9 +188,11 @@ if (empty($_SESSION['csrf_categoria'])) {
 
         <div class="campo-completo-sep">
           <label class="label-campo" for="imagen">Imagen del producto:</label>
-          <input type="file" class="campo" id="imagen" name="imagen" accept="image/*" required>
+          <input type="file" class="campo" id="imagen" name="imagen" accept="image/*" <?= $imagenPendiente === '' ? 'required' : '' ?>>
           <img id="preview-crop"
-              alt="Vista previa recortada (cuadrado)">
+              alt="Vista previa recortada (cuadrado)"
+              src="<?= $imagenPendiente !== '' ? htmlspecialchars('../../' . $imagenPendiente) : '' ?>"
+              style="<?= $imagenPendiente !== '' ? 'display: block;' : '' ?>">
           <p class="nota-campo">Al elegir una foto se abrirá el cuadrado de recorte.</p>
         </div>
 

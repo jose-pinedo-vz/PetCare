@@ -129,6 +129,33 @@ function obtenerVacunas(): array{
     }
 }
 
+function ultimaDesparasitacionMascota(int $id_mascota): array {
+    try {
+        $conexion = ConexionDB::obtenerConexion();
+        $sql = "
+            SELECT DATE(sd.fecha_actual) AS fecha, p.nombre AS producto_utilizado, sd.proxima_aplicacion
+            FROM servicio_desparasitacion sd, citas c, productos p
+            WHERE sd.id_cita = c.id_cita AND sd.producto_utilizado = p.id_producto AND c.mascota = ?
+            ORDER BY sd.fecha_actual DESC, sd.id_desparasitacion DESC
+            LIMIT 1          
+        ";
+        $consulta = $conexion -> prepare($sql);
+        $consulta -> execute([$id_mascota]);
+
+        $resultado = $consulta -> fetch(PDO::FETCH_ASSOC);
+
+        if (!$resultado) {
+            return [];
+        }
+
+        return $resultado;
+
+    } catch (Exception $error) {
+        error_log("Error al obtener la desparasitacion de la mascota " . $error -> getMessage());
+        return [];
+    }
+}
+
 function historialVacunasMascota(int $id_mascota): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
@@ -172,7 +199,7 @@ function historialImagenesMascota(int $id_mascota): array {
     }
 }
 
-function historialVacunas(int $idVeterinario): array {
+function historialVacunas(int $idVeterinario = 0): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
 
@@ -188,19 +215,12 @@ function historialVacunas(int $idVeterinario): array {
                 ON v.id_mascota = m.id_mascota
             INNER JOIN lista_vacunas lv
                 ON v.vacuna_puesta = lv.id
-            WHERE v.veterinario = ?
-            ORDER BY v.fecha_aplicacion DESC
-
+            " . ($idVeterinario > 0 ? "WHERE v.veterinario = ?" : "") . "
+            ORDER BY v.fecha_aplicacion DESC, v.id_vacuna DESC
         ";
-            /* SELECT m.id_mascota, m.nombre AS mascota, lv.nombre AS tipo_vacunas, */
-            /*        v.fecha_aplicacion, v.lote, v.fecha_proxima */
-            /* FROM vacunas v, mascotas m, lista_vacunas lv */
-            /* WHERE v.id_mascota = m.id_mascota AND v.vacuna_puesta = lv.id AND m.esta_activo = 1 AND v.fecha_proxima IS NOT NULL */
-            /* ORDER BY v.fecha_aplicacion IS NULL, v.fecha_aplicacion DESC, v.id_vacuna DESC */
-            /* LIMIT 100 */
 
         $consulta = $conexion->prepare($sql);
-        $consulta->execute([$idVeterinario]);
+        $consulta->execute($idVeterinario > 0 ? [$idVeterinario] : []);
 
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
 
@@ -210,16 +230,16 @@ function historialVacunas(int $idVeterinario): array {
     }
 }
 
-function historialDesparasitaciones(int $idVeterinario): array {
+function historialDesparasitaciones(int $idVeterinario = 0): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
 
         $sql = "
             SELECT m.id_mascota,
                    m.nombre AS mascota,
-                   c.fecha,
+                   DATE(d.fecha_actual) AS fecha,
                    d.tipo,
-                   d.producto_utilizado,
+                   COALESCE(p.nombre, d.producto_utilizado) AS producto_utilizado,
                    d.dosis,
                    d.proxima_aplicacion
             FROM servicio_desparasitacion d
@@ -227,15 +247,36 @@ function historialDesparasitaciones(int $idVeterinario): array {
                 ON d.id_cita = c.id_cita
             INNER JOIN mascotas m
                 ON c.mascota = m.id_mascota
-            WHERE d.veterinario = ?
-            ORDER BY c.fecha DESC
+            LEFT JOIN productos p
+                ON d.producto_utilizado = p.id_producto
+            " . ($idVeterinario > 0 ? "WHERE d.veterinario = ?" : "") . "
+            ORDER BY d.fecha_actual DESC, d.id_desparasitacion DESC
         ";
 
         $consulta = $conexion->prepare($sql);
-        $consulta->execute([$idVeterinario]);
+        $consulta->execute($idVeterinario > 0 ? [$idVeterinario] : []);
 
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
 
+    } catch (Exception $error) {
+        error_log($error->getMessage());
+        return [];
+    }
+}
+
+function historialFichasMascota(int $id_mascota): array {
+    try {
+        $conexion = ConexionDB::obtenerConexion();
+        $sql = "
+            SELECT f.*, CONCAT(e.nombre, ' ', e.apellido) AS veterinario
+            FROM ficha_medica f
+            LEFT JOIN empleados e ON f.id_veterinario = e.id_empleado
+            WHERE f.id_mascota = ?
+            ORDER BY f.fecha DESC, f.id_ficha DESC
+        ";
+        $consulta = $conexion->prepare($sql);
+        $consulta->execute([$id_mascota]);
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
     } catch (Exception $error) {
         error_log($error->getMessage());
         return [];
@@ -506,6 +547,10 @@ class Veterinaria {
         return obtenerVacunas();
     }
 
+    public static function ultimaDesparasitacionMascota(int $id_mascota): array {
+        return ultimaDesparasitacionMascota($id_mascota);
+    }
+
     public static function historialVacunasMascota(int $id_mascota): array {
         return historialVacunasMascota($id_mascota);
     }
@@ -514,7 +559,7 @@ class Veterinaria {
         return historialImagenesMascota($id_mascota);
     }
 
-    public static function historialVacunas(int $idVeterinario): array {
+    public static function historialVacunas(int $idVeterinario = 0): array {
         return historialVacunas($idVeterinario);
     }
 
@@ -542,8 +587,12 @@ class Veterinaria {
         return obtenerIdVeterinario($idUsuario);
     }
 
-    public static function historialDesparasitaciones(int $idVeterinario): array {
+    public static function historialDesparasitaciones(int $idVeterinario = 0): array {
         return historialDesparasitaciones($idVeterinario);
+    }
+
+    public static function historialFichasMascota(int $id_mascota): array {
+        return historialFichasMascota($id_mascota);
     }
 
     public static function generarCodigoVeterinario(int $id): string {

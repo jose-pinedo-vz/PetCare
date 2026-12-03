@@ -7,6 +7,9 @@ config.php
 .env.*
 !.env.example
 
+cookies.txt
+login.out
+
 # ==========================================
 # EDITORES DE CÓDIGO E IDEs
 # (Configuraciones personales de VS Code, Zed, PHPStorm, etc.)
@@ -69,3 +72,6 @@ config_correo.php
 
 # Credenciales SMTP locales del cliente (recuperar contrasena)
 app/config/correo.local.php
+
+# archivos pptx
+*.pptx

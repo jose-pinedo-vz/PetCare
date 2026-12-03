@@ -27,10 +27,7 @@
     }
     $fondoInicialDetalle = (float)($detalleCorte['fondo_inicial'] ?? 0);
     $efectivoEsperadoAntesResguardo = (float)$detalleCorte['efectivo_esperado'] + $resguardosManualesDetalle;
-    $efectivoRestanteDetalle = (float)$detalleCorte['efectivo_contado'];
-    if ($resguardosAutomaticosDetalle > 0) {
-        $efectivoRestanteDetalle = $fondoInicialDetalle;
-    }
+    $efectivoRestanteDetalle = round((float)$detalleCorte['efectivo_contado'] - $resguardosAutomaticosDetalle, 2);
     ?>
     <div class="corte-detalle-modal">
         <?php if ($detalleCorte['tipo'] === 'mensual'): ?>
@@ -55,7 +52,7 @@
             <div><span>Efectivo esperado antes de resguardo</span><strong><?= $moneda($efectivoEsperadoAntesResguardo) ?></strong></div>
             <div><span>Efectivo contado en arqueo</span><strong><?= $moneda($detalleCorte['efectivo_contado']) ?></strong></div>
             <div><span>Diferencia en arqueo</span><strong><?= $monedaConSigno($detalleCorte['diferencia']) ?></strong></div>
-            <div><span>Efectivo restante en caja (nuevo fondo)</span><strong><?= $moneda($efectivoRestanteDetalle) ?></strong></div>
+            <div><span>Efectivo restante después del resguardo</span><strong><?= $moneda($efectivoRestanteDetalle) ?></strong></div>
 
             <div class="corte-detalle-seccion">Cobros del corte</div>
             <div><span>Pagos en efectivo</span><strong><?= $moneda($detalleCorte['total_efectivo']) ?></strong></div>
@@ -69,11 +66,12 @@
             <div><span>Nómina</span><strong><?= $moneda($nominasDetalle) ?></strong></div>
             <div><span>Retiro manual a resguardo</span><strong><?= $moneda($resguardosManualesDetalle) ?></strong></div>
         <?php else: ?>
-            <div><span>Arqueo</span><strong>Pendiente de declaración</strong></div>
+            <?php // Si el arqueo ya se declaro en esta sesion, falta solo confirmar el cierre ?>
+            <div><span>Arqueo</span><strong><?= CorteCaja::arqueoPendiente((int)$detalleCorte['id']) ? 'Declarado, falta confirmar el cierre' : 'Pendiente de declaración' ?></strong></div>
         <?php endif; ?>
     </div>
     <?php if ($detalleCorte['estado'] === 'cerrado'): ?>
-        <p class="corte-dialog-nota">El resguardo separa únicamente el excedente tras el arqueo y reduce el efectivo físico que queda en caja; no es un gasto ni una pérdida del negocio, y el fondo inicial no cuenta como ganancia del corte.</p>
+        <p class="corte-dialog-nota">El sobrante del arqueo se envía a resguardo; sobrantes y faltantes se registran como diferencias, no como ventas. El fondo inicial tampoco cuenta como venta del corte.</p>
     <?php endif; ?>
     <?php if (($detalleCorte['tipo'] === 'mensual' || $detalleCorte['estado'] === 'cerrado') && $detalleCorte['observaciones']): ?>
         <p class="corte-dialog-nota"><strong>Observaciones:</strong> <?= nl2br(htmlspecialchars($detalleCorte['observaciones'])) ?></p>
@@ -102,7 +100,7 @@
         <p class="corte-dialog-nota">El detalle de movimientos estará disponible después de cerrar el corte.</p>
     <?php endif; ?>
     <div class="corte-dialog-acciones">
-        <a class="btn-secundario" href="corte_caja.php?panel=historial&periodo=<?= rawurlencode($periodo) ?>">Cerrar</a>
+        <a class="btn-secundario" href="corte_caja.php?<?= htmlspecialchars(http_build_query(array_merge(array_intersect_key($_GET, array_flip(['estado', 'empleado', 'empleado_mensual'])), ['panel' => $_GET['panel'] ?? 'historial', 'periodo' => $periodo]))) ?>">Cerrar</a>
         <?php if ($detalleCorte['tipo'] === 'diario' && $detalleCorte['estado'] === 'cerrado'): ?>
             <a class="btn" href="../controllers/pdf_corte_caja.php?id=<?= (int)$detalleCorte['id'] ?>" target="_blank" rel="noopener">Ver / imprimir PDF</a>
         <?php elseif ($detalleCorte['tipo'] === 'mensual'): ?>

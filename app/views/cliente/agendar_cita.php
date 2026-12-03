@@ -30,7 +30,9 @@ if (!CitasCliente::empleadoPuedeDarServicio($idServicio, $idEmpleado)) {
     $idEmpleado = 0; // el empleado elegido no corresponde a este servicio
 }
 $ocupadas = ($srv && $idEmpleado && $fecha !== '') ? CitasCliente::horasOcupadas($idServicio, $fecha, 0, $idEmpleado) : [];
-$minFecha = date('Y-m-d');
+// Desde mañana y hasta un año, como en el panel de citas
+$minFecha = CitasCliente::fechaMinima();
+$maxFecha = CitasCliente::fechaMaxima();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -38,7 +40,7 @@ $minFecha = date('Y-m-d');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Agendar cita</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -92,7 +94,7 @@ $minFecha = date('Y-m-d');
 
                         <div class="campo campo--ancho-completo">
                             <label class="campo__etiqueta" for="fecha">Fecha <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="date" id="fecha" name="fecha" required min="<?= $minFecha ?>" max="<?= date('Y-m-d', strtotime('+6 months')) ?>" value="<?= htmlspecialchars($fecha) ?>" onchange="recargar()">
+                            <input class="campo__entrada" type="date" id="fecha" name="fecha" required min="<?= $minFecha ?>" max="<?= $maxFecha ?>" value="<?= htmlspecialchars($fecha) ?>" onchange="recargar()">
                         </div>
                     </div>
 
@@ -102,7 +104,7 @@ $minFecha = date('Y-m-d');
                     <?php else: ?>
                     <div class="selector-horario">
                         <?php foreach (CitasCliente::HORAS as $h):
-                            $oc = in_array($h, $ocupadas, true) || ($fecha === $minFecha && $h <= date('H:i'));
+                            $oc = in_array($h, $ocupadas, true);
                         ?>
                             <button class="selector-horario__hora<?= $oc ? ' es-ocupado' : '' ?><?= $hora === $h ? ' es-seleccionado' : '' ?>" type="button" data-hora="<?= $h ?>" <?= $oc ? 'disabled' : '' ?>><?= $h ?></button>
                         <?php endforeach; ?>
@@ -112,8 +114,8 @@ $minFecha = date('Y-m-d');
 
                     <div class="formulario-rejilla">
                         <div class="campo campo--ancho-completo">
-                            <label class="campo__etiqueta" for="motivo">Motivo o comentarios</label>
-                            <textarea class="campo__entrada" id="motivo" name="motivo" rows="3" maxlength="250"><?= $v('motivo') ?></textarea>
+                            <label class="campo__etiqueta" for="motivo">Motivo o comentarios <span class="campo__obligatorio">*</span></label>
+                            <textarea class="campo__entrada" id="motivo" name="motivo" rows="3" minlength="5" maxlength="250" required><?= $v('motivo') ?></textarea>
                         </div>
                     </div>
 
@@ -136,7 +138,7 @@ $minFecha = date('Y-m-d');
                         echo htmlspecialchars($nombreEmp);
                     ?></dd>
                     <dt class="resumen-cita__dato">Fecha y hora</dt>
-                    <dd class="resumen-cita__valor"><?= $fecha !== '' ? htmlspecialchars($fecha . ($hora !== '' ? ' · ' . $hora : '')) : '—' ?></dd>
+                    <dd class="resumen-cita__valor" id="resumenFecha" data-fecha="<?= $fecha !== '' && strtotime($fecha) ? date('d/m/Y', strtotime($fecha)) : '' ?>"><?= $fecha !== '' && strtotime($fecha) ? date('d/m/Y', strtotime($fecha)) . ($hora !== '' ? ' · ' . htmlspecialchars($hora) : '') : '—' ?></dd>
                     <dt class="resumen-cita__dato">Duración</dt>
                     <dd class="resumen-cita__valor"><?= $srv ? (int)$srv['duracion'] . ' min' : '—' ?></dd>
                 </dl>
@@ -172,6 +174,9 @@ $minFecha = date('Y-m-d');
             document.querySelectorAll('.selector-horario__hora').forEach(function (x) { x.classList.remove('es-seleccionado'); });
             b.classList.add('es-seleccionado');
             document.getElementById('hora').value = b.dataset.hora;
+            // muestra la hora elegida en el resumen
+            var r = document.getElementById('resumenFecha');
+            if (r.dataset.fecha) r.textContent = r.dataset.fecha + ' · ' + b.dataset.hora;
         });
     });
     document.getElementById('formCita').addEventListener('submit', function (e) {

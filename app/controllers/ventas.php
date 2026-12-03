@@ -27,6 +27,24 @@ if ($accion === 'buscar_productos') {
     ventaEstadoCaja();
 } elseif ($accion === 'citas_por_cobrar') {
     ventaCitasPorCobrar();
+} elseif ($accion === 'cliente_por_telefono') {
+    ventaClientePorTelefono();
+}
+
+// Nombre del cliente por su telefono, para verlo antes de cobrar
+function ventaClientePorTelefono()
+{
+    header('Content-Type: application/json; charset=utf-8');
+    $tel = (string)($_GET['telefono'] ?? '');
+    if (!preg_match('/^[0-9]{10}$/', $tel)) {
+        echo json_encode(['ok' => false, 'error' => 'El teléfono debe tener 10 dígitos.']);
+        exit;
+    }
+    $nombre = Ventas::nombreClientePorTelefono($tel);
+    echo json_encode($nombre === null
+        ? ['ok' => false, 'error' => 'No existe un cliente con ese teléfono. Déjalo vacío para público en general.']
+        : ['ok' => true, 'nombre' => $nombre]);
+    exit;
 }
 
 // Citas con saldo pendiente para cobrarlas desde el punto de venta
@@ -135,6 +153,10 @@ function ventaProductoPorCodigo()
         echo json_encode(['error' => 'Producto no encontrado.']);
         exit;
     }
+    if (!empty($producto['duplicado'])) {
+        echo json_encode(['error' => 'Hay más de un producto con el código ' . $codigo . '. Búscalo por nombre y avisa a inventario.']);
+        exit;
+    }
 
     echo json_encode($producto);
     exit;
@@ -174,9 +196,25 @@ function ventaGuardar()
         exit;
     }
 
+    // Descuento: hasta 20 % cualquier cajero; mas solo admin o gerente
+    $rol = strtolower(trim((string)($_SESSION['rol'] ?? '')));
+    $maxDescuento = in_array($rol, ['admin', 'gerente'], true) ? 99 : 20;
+    foreach (array_merge($items, $servicios) as $linea) {
+        if (is_array($linea) && (float)($linea['descuento'] ?? 0) > $maxDescuento) {
+            echo json_encode(['ok' => false, 'error' => $maxDescuento === 99
+                ? 'El descuento máximo es de 99 %.'
+                : 'Solo un administrador o gerente puede dar más de 20 % de descuento.']);
+            exit;
+        }
+    }
+
     // Cliente por telefono; si va vacio es publico en general
-    $telefonoCliente = preg_replace('/\D/', '', (string)($datos['telefono_cliente'] ?? ''));
+    $telefonoCliente = trim((string)($datos['telefono_cliente'] ?? ''));
     $idCliente = ID_CLIENTE_PUBLICO;
+    if ($telefonoCliente !== '' && !preg_match('/^[0-9]{10}$/', $telefonoCliente)) {
+        echo json_encode(['ok' => false, 'error' => 'El teléfono del cliente debe tener 10 dígitos (o déjalo vacío para público en general).']);
+        exit;
+    }
     if ($telefonoCliente !== '') {
         $idCliente = Ventas::buscarClientePorTelefono($telefonoCliente);
         if ($idCliente === null) {

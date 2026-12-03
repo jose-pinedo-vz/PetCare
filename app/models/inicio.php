@@ -1,5 +1,7 @@
 <?php
     require_once __DIR__ . '/conexion_db.php';
+    require_once __DIR__ . '/Productos.php';
+    require_once __DIR__ . '/PagosAdmin.php';
 
     class inicio
     {
@@ -7,7 +9,7 @@
         {
             try
             {
-                $query = 'SELECT COUNT(id_cita) AS citas FROM citas WHERE fecha = ?';
+                $query = 'SELECT COUNT(id_cita) AS citas FROM citas WHERE DATE(fecha) = ?';
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 $stml->execute([$fecha]);
@@ -23,15 +25,14 @@
         {
             try
             {
-                $query = 'SELECT COUNT(id_cita) AS numCitasPagos FROM citas WHERE estado_cita = "atendida"';
-                $db = ConexionDB::obtenerConexion();
-                $stml = $db->prepare($query);
-                $stml->execute();
-                return $stml->fetchAll();
+                $filas = array_filter(PagosAdmin::citasPorCobrar(ConexionDB::obtenerConexion()),
+                    fn($f) => strtolower((string)$f['estado_cita']) === 'atendida');
+                $n = count($filas);
+                return [['numCitasPagos' => $n]];
             }
             catch (Exception $e)
             {
-                return 0;
+                return [['numCitasPagos' => 0]];
             }
         }
 
@@ -47,7 +48,7 @@
             }
             catch (Exception $e)
             {
-                return 0;
+                return [['numMascotas' => 0]];
             }
         }
 
@@ -55,20 +56,9 @@
         {
             try
             {
-                $query = "SELECT COUNT(p.id_producto) AS productoStockBajo
-                          FROM productos p
-                          LEFT JOIN (
-                              SELECT id_producto, SUM(cantidad) AS existencia
-                              FROM lote_productos
-                              WHERE fecha_caducidad IS NULL OR fecha_caducidad >= CURDATE()
-                              GROUP BY id_producto
-                          ) l ON l.id_producto = p.id_producto
-                          WHERE (p.estado = 1 OR p.estado = 'activo')
-                            AND COALESCE(l.existencia, 0) <= p.existencia_minima";
-                $db = ConexionDB::obtenerConexion();
-                $stml = $db->prepare($query);
-                $stml->execute();
-                return $stml->fetchAll();
+                $productos = Productos::obtenerDatosProductosActivos();
+                $n = count(array_filter($productos, fn($p) => (int)$p['existencia'] <= (int)$p['existencia_minima']));
+                return [['productoStockBajo' => $n]];
             }
             catch (Exception $e)
             {
@@ -80,8 +70,12 @@
         {
             try
             {
-                $query = "SELECT citas.fecha, citas.observacion, citas.estado, clientes.nombre
-                    FROM citas, clientes WHERE fecha = ? AND citas.cliente = clientes.id_cliente";
+                $query = "SELECT citas.fecha, citas.observacion AS motivo_de_consulta,
+                    (citas.estado_cita = 'atendida') AS atendido, clientes.nombre
+                FROM citas INNER JOIN clientes ON citas.cliente = clientes.id_cliente
+                WHERE DATE(citas.fecha) = ?";
+
+                
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 $stml->execute([$fecha]);
@@ -89,6 +83,7 @@
             }
             catch (Exception $e)
             {
+                error_log($e->getMessage());
                 return [];
             }
         }

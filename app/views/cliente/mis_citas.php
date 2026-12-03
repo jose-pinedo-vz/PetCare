@@ -19,7 +19,7 @@ unset($_SESSION['exito_cita']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mis citas</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -57,6 +57,8 @@ unset($_SESSION['exito_cita']);
                 $anticipoOk = $pagadoCita >= CitasCliente::anticipo($total);
                 if ($clase === 'pendiente' && $anticipoOk) { $clase = 'confirmada'; $texto = 'Confirmada'; }
                 elseif ($clase === 'pendiente') { $texto = 'Falta anticipo'; }
+                // El empleado marca "No asistió": la cita queda cancelada pero se muestra asi
+                if ($clase === 'cancelada' && str_starts_with(mb_strtolower(trim((string)($ci['estado'] ?? ''))), 'no asist')) { $texto = 'No asistió'; }
             ?>
             <article class="tarjeta-cita<?= $ver === 'anteriores' ? ' tarjeta-cita--pasada' : '' ?>">
                 <div class="tarjeta-cita__fecha">
@@ -66,7 +68,12 @@ unset($_SESSION['exito_cita']);
                 <div class="tarjeta-cita__informacion">
                     <h2 class="tarjeta-cita__titulo"><?= htmlspecialchars($ci['servicio'] . ' · ' . $ci['mascota']) ?></h2>
                     <p class="tarjeta-cita__detalle"><?= date('H:i', $ts) ?> · <?= (int)$ci['duracion_estimada'] ?> min · Atiende: <?= htmlspecialchars((string)$ci['empleado']) ?></p>
-                    <p class="tarjeta-cita__detalle">Total: $<?= number_format($total, 2) ?> · Anticipo: $<?= number_format(CitasCliente::anticipo($total), 2) ?><?= $anticipoOk ? ' (pagado)' : '' ?></p>
+                    <?php // Si ya se pago todo se dice asi, no solo el anticipo ?>
+                    <?php if ($total > 0 && $pagadoCita >= $total): ?>
+                    <p class="tarjeta-cita__detalle">Total: $<?= number_format($total, 2) ?> · Pagada completa</p>
+                    <?php else: ?>
+                    <p class="tarjeta-cita__detalle">Total: $<?= number_format($total, 2) ?> · Anticipo: $<?= number_format(CitasCliente::anticipo($total), 2) ?><?= $anticipoOk ? ' (pagado)' : '' ?><?= $pagadoCita > 0 ? ' · Pagado: $' . number_format($pagadoCita, 2) . ' · Resta: $' . number_format(max($total - $pagadoCita, 0), 2) : '' ?></p>
+                    <?php endif; ?>
                 </div>
                 <span class="estado-cita estado-cita--<?= $clase ?>"><?= $texto ?></span>
                 <?php if ($mod): ?>

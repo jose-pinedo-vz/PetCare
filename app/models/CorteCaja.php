@@ -50,6 +50,15 @@ final class CorteCaja
         return null;
     }
 
+    // Ya se conto el dinero (arqueo declarado) y falta confirmar el cierre: no se cobra mas
+    public const AVISO_ARQUEO = 'Ya contaste el dinero de tu caja. Confirma el cierre en Corte de caja antes de registrar más cobros o pagos.';
+    public static function arqueoPendiente(int $corte): bool
+    {
+        return session_status() === PHP_SESSION_ACTIVE
+            && is_array($_SESSION['corte_arqueo'] ?? null)
+            && (int)($_SESSION['corte_arqueo']['corte'] ?? 0) === $corte;
+    }
+
     public static function obtenerCorteAbierto(PDO $db, int $empleado): ?array
     {
         $stmt = $db->prepare(
@@ -138,8 +147,41 @@ final class CorteCaja
              ORDER BY p.fecha DESC, p.id_pago DESC"
         );
         $stmt->execute([':corte' => $corte]);
+        $pagos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        // Tambien los abonos de citas y hotel cobrados en esta caja (el conteo de arriba ya los suma)
+        $consultas = [
+            'pagos_cita' => "SELECT p.fecha, p.monto AS importe, p.metodo AS forma_pago, p.referencia AS referencia_pago,
+                                    CONCAT('CT-', p.id_cita) AS folio_venta, s.precio AS total_venta, 'Abono de cita' AS estado_venta,
+                                    CONCAT(cl.nombre, ' ', cl.apellido) AS cliente
+                             FROM pagos_cita p
+                             LEFT JOIN citas ci ON ci.id_cita = p.id_cita
+                             LEFT JOIN servicios s ON s.id_servicio = ci.servicio
+                             LEFT JOIN clientes cl ON cl.id_cliente = ci.cliente
+                             WHERE p.corte = :corte AND p.id_venta IS NULL AND p.devuelto = 0",
+            'pagos_hotel' => "SELECT p.fecha, p.monto AS importe, p.metodo AS forma_pago, p.referencia AS referencia_pago,
+                                     CONCAT('HT-', p.id_reservacion) AS folio_venta, h.num_noches * h.precio_noche AS total_venta,
+                                     'Abono de hotel' AS estado_venta, CONCAT(cl.nombre, ' ', cl.apellido) AS cliente
+                              FROM pagos_hotel p
+                              LEFT JOIN hotel h ON h.id_reservacion = p.id_reservacion
+                              LEFT JOIN clientes cl ON cl.id_cliente = h.cliente
+                              WHERE p.corte = :corte AND p.id_venta IS NULL AND p.devuelto = 0",
+        ];
+        foreach ($consultas as $tabla => $sql) {
+            try {
+                if (!$db->query("SHOW TABLES LIKE '$tabla'")->fetch()) {
+                    continue;
+                }
+                $s = $db->prepare($sql);
+                $s->execute([':corte' => $corte]);
+                $pagos = array_merge($pagos, $s->fetchAll(PDO::FETCH_ASSOC));
+            } catch (Throwable $e) {
+                error_log('CorteCaja::listarPagos ' . $e->getMessage());
+            }
+        }
+        usort($pagos, fn($a, $b) => strcmp((string)$b['fecha'], (string)$a['fecha']));
+
+        return $pagos;
     }
 
     public static function listarCortes(
@@ -264,10 +306,41 @@ final class CorteCaja
         return $corte ?: null;
     }
 
+    // Fondo con el que se abre: el efectivo que quedo en la ultima caja cerrada del cajero
+    public static function fondoSugerido(PDO $db, int $empleado): float
+    {
+        $stmt = $db->prepare(
+            "SELECT c.efectivo_contado,
+                    COALESCE((
+                        SELECT SUM(m.importe)
+                        FROM movimientos_de_caja m
+                        WHERE m.corte = c.id AND m.tipo = 'retiro'
+                          AND m.concepto = 'Entrega de excedente a resguardo'
+                    ), 0) AS resguardo_automatico
+             FROM corte_de_caja c
+             WHERE c.empleado_apertura = :empleado AND c.tipo = 'diario' AND c.estado = 'cerrado'
+             ORDER BY c.cierre DESC LIMIT 1"
+        );
+        $stmt->execute([':empleado' => $empleado]);
+        $ultimo = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$ultimo || $ultimo['efectivo_contado'] === null) {
+            return self::FONDO_INICIAL;
+        }
+        return round(max((float)$ultimo['efectivo_contado'] - (float)$ultimo['resguardo_automatico'], 0), 2);
+    }
+
     public static function crearCorte(PDO $db, int $empleado, string $turno, float $fondoInicial = self::FONDO_INICIAL): int
     {
         if (!in_array($turno, ['matutino', 'vespertino', 'ambos'], true)) {
             throw new DomainException('Selecciona un turno válido.');
+        }
+        // El turno debe ir con la hora: matutino antes de las 3 p. m., vespertino desde las 12 p. m.
+        $hora = (int)(new DateTimeImmutable('now', new DateTimeZone('America/Mexico_City')))->format('G');
+        if ($turno === 'matutino' && $hora >= 15) {
+            throw new DomainException('El turno matutino solo se puede abrir antes de las 3:00 p. m.');
+        }
+        if ($turno === 'vespertino' && $hora < 12) {
+            throw new DomainException('El turno vespertino solo se puede abrir a partir de las 12:00 p. m.');
         }
         if ($fondoInicial < 0 || $fondoInicial > self::IMPORTE_MAXIMO || !is_finite($fondoInicial)) {
             throw new DomainException('El fondo inicial debe ser igual o mayor a cero y caber en el campo monetario.');
@@ -350,6 +423,9 @@ final class CorteCaja
         if ($concepto === '') {
             throw new DomainException('Escribe el concepto del movimiento.');
         }
+        if (preg_match_all('/[\p{L}0-9]/u', $concepto) < 3) {
+            throw new DomainException('El concepto debe tener al menos 3 letras o números.');
+        }
         if ($tipo === 'nomina' && $beneficiario === null) {
             throw new DomainException('Selecciona al empleado que recibe la nómina.');
         }
@@ -360,11 +436,8 @@ final class CorteCaja
             if (in_array($tipo, ['retiro', 'gasto', 'nomina'], true)) {
                 $efectivoDisponible = max(self::calcularEfectivoEsperado($db, $corte), 0);
                 if (round($importe, 2) > $efectivoDisponible) {
-                    throw new DomainException(
-                        'No puedes retirar más efectivo del disponible en caja ($'
-                        . number_format($efectivoDisponible, 2)
-                        . ').'
-                    );
+                    // Arqueo ciego: no se dice cuanto efectivo hay
+                    throw new DomainException('No hay suficiente efectivo en caja para ese movimiento.');
                 }
             }
             if ($beneficiario !== null) {
@@ -430,7 +503,7 @@ final class CorteCaja
     ): array {
         $db->beginTransaction();
         try {
-            $fila = self::bloquearCorteAbierto($db, $corte, $empleado);
+            self::bloquearCorteAbierto($db, $corte, $empleado);
             $esperadoActual = self::calcularEfectivoEsperado($db, $corte);
             if (round($esperadoActual, 2) !== round($esperadoDeclarado, 2)) {
                 throw new DomainException(
@@ -445,7 +518,7 @@ final class CorteCaja
                     throw new DomainException('Los totales del corte exceden el límite monetario de la base de datos.');
                 }
             }
-            $excedente = round(max($contado - (float)$fila['fondo_inicial'], 0), 2);
+            $excedente = round(max($diferencia, 0), 2);
 
             if ($excedente > 0) {
                 $retiro = $db->prepare(
@@ -497,7 +570,7 @@ final class CorteCaja
 
             return [
                 'excedente' => $excedente,
-                'faltante_fondo' => round(max((float)$fila['fondo_inicial'] - $contado, 0), 2),
+                'ventas_efectivo' => $totales['ventas_efectivo'],
             ];
         } catch (Throwable $e) {
             if ($db->inTransaction()) {
@@ -564,7 +637,9 @@ final class CorteCaja
             "SELECT COUNT(*) AS cantidad, COALESCE(SUM(total), 0) AS importe
              FROM ventas
              WHERE fecha >= :inicio AND fecha < :fin
-               AND LOWER(estado) NOT LIKE 'cancel%'"
+               AND LOWER(estado) NOT LIKE 'cancel%'
+               AND EXISTS (SELECT 1 FROM pago pc JOIN corte_de_caja cc ON cc.id = pc.corte
+                           WHERE pc.venta = ventas.id_venta AND cc.estado = 'cerrado')"
             . ($empleadoFiltro === null ? '' : ' AND empleado = :empleado')
         );
         $stmt->execute($parametros);
@@ -580,6 +655,8 @@ final class CorteCaja
                 ON v.id_venta = dp.id_venta
                 AND v.fecha >= :inicio AND v.fecha < :fin
                 AND LOWER(v.estado) NOT LIKE 'cancel%'
+                AND EXISTS (SELECT 1 FROM pago pc JOIN corte_de_caja cc ON cc.id = pc.corte
+                            WHERE pc.venta = v.id_venta AND cc.estado = 'cerrado')
                 " . ($empleadoFiltro === null ? '' : ' AND v.empleado = :empleado') . "
             GROUP BY p.id_producto, p.nombre";
         $stmt = $db->prepare($productosSql . ' HAVING cantidad > 0 ORDER BY cantidad DESC, p.nombre ASC LIMIT 5');
@@ -741,11 +818,13 @@ final class CorteCaja
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $fila) {
             $totales[$fila['forma_pago']] = round((float)$fila['total'], 2);
         }
+        $ventasEfectivo = round($totales['efectivo'], 2);
         $citas = self::pagosCitaNoEfectivo($db, $corte);
         $totales['efectivo'] = round($totales['efectivo'] + $citas['efectivo'], 2);
         $totales['tarjeta'] = round($totales['tarjeta'] + $citas['tarjeta'], 2);
         $totales['transferencia'] = round($totales['transferencia'] + $citas['transferencia'], 2);
         $totales['general'] = round(array_sum($totales), 2);
+        $totales['ventas_efectivo'] = $ventasEfectivo;
 
         return $totales;
     }

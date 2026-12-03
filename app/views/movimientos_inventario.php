@@ -53,7 +53,7 @@ $escaparMovimiento = static fn ($valor): string => htmlspecialchars((string) $va
             <option value="">Todos los movimientos</option>
             <option value="entrada">Entradas</option>
             <option value="salida">Salidas</option>
-            <option value="ajuste">Ajustes</option>
+            <!-- <option value="ajuste">Ajustes</option> -->
           </select>
           <label class="visualmente-oculto" for="filtro-fecha-desde">Fecha desde</label>
           <input class="campo movimientos-filtro-fecha" id="filtro-fecha-desde" type="date" aria-label="Fecha desde">

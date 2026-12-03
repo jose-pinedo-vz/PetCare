@@ -39,52 +39,38 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
     $Docies = trim($_POST['Dicis'] ?? '');
     $Observaciones = trim($_POST['observaciones'] ?? '');
 
-    if ($TipoDesparacitacion === '' || $ProductoUtilizado === '' || $ProximaCita === '' || $Docies === '') 
-    {
-        errorSession("Todos los campos son obligatorios.");
-        header("Location: ../views/desparasitacion.php");
-        exit();
+    $errores = [];
+
+    if ($TipoDesparacitacion === '' || $ProductoUtilizado === '' || $ProximaCita === '' || $Docies === '') {
+        $errores[] = "Todos los campos son obligatorios.";
+    }
+    if ($Docies !== '') {
+        if (filter_var($Docies, FILTER_VALIDATE_FLOAT) === false) {
+            $errores[] = "El valor ingresado para Dosis debe ser un número válido.";
+        } elseif ((float)$Docies <= 0 || (float)$Docies > 10000) {
+            $errores[] = "La dosis debe ser mayor a 0 y no mayor a 10000.";
+        } else {
+            $Docies = (float)$Docies;
+        }
+    }
+    if ($ProximaCita !== '') {
+        $d = DateTime::createFromFormat('Y-m-d', $ProximaCita);
+        if (!$d || $d->format('Y-m-d') !== $ProximaCita) {
+            $errores[] = "El formato de la fecha no es válido.";
+        } elseif ($ProximaCita < date('Y-m-d')) {
+            $errores[] = "Verifique la fecha por favor. Debe ingresar una fecha de hoy en adelante.";
+        }
     }
 
-    if ($Docies < 0 || $Docies > 10000)
-    {
-        errorSession("La docis no puede ser negativa ni mayor a 10000.");
-        header("Location: ../views/desparasitacion.php");
-        exit(); 
-    }
-
-
-    // validaciones
-    $d = DateTime::createFromFormat('Y-m-d', $ProximaCita);
-    if (!$d || $d->format('Y-m-d') !== $ProximaCita)
-    {
-        errorSession("El formato de la fecha no es válido.");
-        header("Location: ../views/desparasitacion.php");
-        exit();
-    }
-
-    $fechaActual = date('Y-m-d');
+    $fechaActual = date('Y-m-d', strtotime('+1 day'));
     if ($ProximaCita < $fechaActual)
     {
         errorSession("Verifique la fecha por favor. Debe ingresar una fecha de hoy en adelante.");
         header("Location: ../views/desparasitacion.php");
         exit();
     }
-
-    if (filter_var($Docies, FILTER_VALIDATE_FLOAT) !== false) 
-    {
-        $Docies = (float)$Docies;
-    } else {
-        errorSession("El valor ingresado para Dosis debe ser un número válido.");
-        header("Location: ../views/desparasitacion.php");
-        exit();
-    }
-
-    if (!empty($Observaciones) && !preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s\.,]+$/u', $Observaciones)) 
-    {
-        errorSession("Las observaciones contienen caracteres no válidos.");
-        header("Location: ../views/desparasitacion.php");
-        exit();
+    if (!empty($errores)) {
+        errorSession(implode("\n", $errores));
     }
 
 

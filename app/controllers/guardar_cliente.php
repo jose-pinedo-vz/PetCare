@@ -100,10 +100,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if (!$fechaObj || $fechaObj->format('Y-m-d') !== $fecha_nacimiento) 
     {
-        errorSession("La fecha tiene que ser valida.");
+        errorSession("La fecha tiene que ser válida.");
     }
 
     $hoy = new DateTime();
+
+    if ($fechaObj > $hoy) {
+        errorSession("La fecha de nacimiento no puede ser futura");
+    }
+
     $edad = $hoy->diff($fechaObj)->y;
 
     if ($edad < 18) {
@@ -111,13 +116,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
     else if ($edad > 120)
     {
-        errorSession("La fecha de nacimiento no es valida.");
+        errorSession("La fecha de nacimiento no es válida.");
     }
 
-    $hoy = new DateTime();
-    if ($fecha_nacimiento > $hoy)
-    {
-        errorSession("La fecha de nacimiento no puede ser futura.");
+    // El sexo solo puede ser una de las opciones de la lista
+    if (!in_array($sexo, ['Femenino', 'Masculino', 'Otro'], true)) {
+        errorSession("Selecciona un sexo válido.");
+    }
+
+    // Las observaciones no pueden pasar de 500 caracteres
+    if (mb_strlen($observaciones) > 500) {
+        errorSession("Las observaciones no pueden tener más de 500 caracteres.");
     }
 
     // Validaciones
@@ -137,7 +146,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } elseif (!preg_match("/^\p{L}[\p{L} .'\-]*$/u", trim($_POST['apellido'] ?? ''))) {
         errorSession("El apellido solo puede llevar letras, espacios, punto, apóstrofo o guion.");
     } elseif (mb_strlen($apellido) > 100) {
-        errorSession("El apellido no puede exceder los 100 caracteres..");
+        errorSession("El apellido no puede exceder los 100 caracteres.");
         //$errores[] = "El apellido no puede exceder los 100 caracteres.";
     }
 
@@ -150,13 +159,23 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         errorSession("El teléfono debe tener exactamente 10 dígitos.");
     }
 
+    if ($telefono_alternativo !== '') {
+        if (!preg_match('/^[0-9]+$/', $telefono_alternativo)) {
+            errorSession("El teléfono alternativo solo puede contener números.");
+        } elseif (strlen($telefono_alternativo) !== 10) {
+            errorSession("El teléfono alternativo debe de tener exactamente 10 dígitos.");
+        }
+    }
+
     if (empty($correo) || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
         errorSession("Debe proporcionar un correo electrónico válido.");
         //$errores[] = "Debe proporcionar un correo electrónico válido.";
     }
 
     // validar ftc
-    if ($rfc !== '' && !preg_match('/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/u', strtoupper($rfc))) 
+    if (empty($rfc)) {
+        errorSession("El RFC es obligatorio.");
+    }else if ($rfc !== '' && !preg_match('/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/u', strtoupper($rfc))) 
     {
         errorSession("El RFC no tiene un formato válido ej. PEGJ900101XXX.");
     }
@@ -185,7 +204,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (empty($numero_exterior)) {
         errorSession("El número exterior es obligatorio.");
         //$errores[] = "El número exterior es obligatorio.";
-    } else if (mb_strlen($numero_exterior) > 10) {
+    } else if (mb_strlen($numero_exterior) > 15) {
         errorSession("El número exterior no debe tener más de 15 caracteres.");
     } else if (substr($numero_exterior, 0, 1) === '-'){
         errorSession("El número exterior no puede ser negativo");
@@ -195,7 +214,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if (empty($numero_interior)) {
         $numero_interior = null;
-    } else if (mb_strlen($numero_interior) > 10) {
+    } else if (mb_strlen($numero_interior) > 15) {
         errorSession("El número interior no debe tener más de 15 caracteres.");
     } else if (substr($numero_interior, 0, 1) === '-'){
         errorSession("El número interior no puede ser negativo");
@@ -243,8 +262,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         errorSession("El teléfono de emergencia debe ser distinto al teléfono del cliente.");
     }
 
+    if ($telefono === $telefono_alternativo) {
+        errorSession("El teléfono y el teléfono alternativo no pueden ser iguales.");
+    }
+
+    if ($telefono_alternativo === $telefono_emergencia) {
+        errorSession("El teléfono alternativo y el télefono de emergencia no pueden ser iguales.");
+    }
+
     if (Cliente::estaRegistrado($correo, $telefono, $id_cliente)) {
-        errorSession("Ya existe un cliente registrado con el mismo correo electrónico o numero de telefono");
+        errorSession("Ya existe un cliente registrado con el mismo correo electrónico o número de teléfono");
     }
 
     $datos = [

@@ -23,6 +23,56 @@ class VentaMascotas
         return in_array($estado, ['adopcion', 'adopción'], true) || (float)($a['precio_de_venta'] ?? 0) <= 0;
     }
 
+    // Tamaño segun el peso en kg
+    public static function tamanioPorPeso(float $peso): string
+    {
+        if ($peso < 10) {
+            return 'Pequeño';
+        }
+        if ($peso < 25) {
+            return 'Mediano';
+        }
+        return $peso < 45 ? 'Grande' : 'Gigante';
+    }
+
+    // Busca la especie y raza en el catalogo de Mascotas (sin acentos ni mayusculas); si no estan las agrega
+    private static function catalogo(PDO $db, string $especie, string $raza): array
+    {
+        $norma = function (string $t): string {
+            $t = mb_strtolower(trim($t));
+            return strtr($t, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
+        };
+        $especie = trim($especie);
+        $raza = trim($raza);
+        if ($especie === '') {
+            return ['Sin dato', $raza !== '' ? $raza : 'Sin dato'];
+        }
+        $idEsp = 0;
+        foreach ($db->query("SELECT id, especie FROM especies")->fetchAll(PDO::FETCH_ASSOC) as $e) {
+            if ($norma((string)$e['especie']) === $norma($especie)) {
+                $idEsp = (int)$e['id'];
+                $especie = (string)$e['especie'];
+                break;
+            }
+        }
+        if ($idEsp === 0) {
+            $db->prepare("INSERT INTO especies (especie) VALUES (?)")->execute([mb_substr($especie, 0, 20)]);
+            $idEsp = (int)$db->lastInsertId();
+        }
+        if ($raza === '') {
+            $raza = 'No especificada';
+        }
+        $s = $db->prepare("SELECT raza FROM razas WHERE especie = ?");
+        $s->execute([$idEsp]);
+        foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $r) {
+            if ($norma((string)$r) === $norma($raza)) {
+                return [$especie, (string)$r];
+            }
+        }
+        $db->prepare("INSERT INTO razas (especie, raza) VALUES (?, ?)")->execute([$idEsp, mb_substr($raza, 0, 20)]);
+        return [$especie, $raza];
+    }
+
     // Animales que siguen disponibles (mismo filtro que Adopcion y venta)
     public static function disponibles(): array
     {
@@ -37,7 +87,7 @@ class VentaMascotas
             )->fetchAll(PDO::FETCH_ASSOC) ?: [];
             foreach ($filas as &$f) {
                 $f['adopcion'] = self::esAdopcion($f);
-                $f['precio'] = $f['adopcion'] ? 0.0 : round((float)$f['precio_de_venta'], 2);
+                $f['precio'] = $f['adopcion'] ? 0.0 : round((float)$f['precio_de_venta'] * 1.16, 2);
             }
             unset($f);
             return $filas;
@@ -108,9 +158,21 @@ class VentaMascotas
         }
 
         $db = ConexionDB::obtenerConexion();
+
+        // Transferencia: se valida antes de abrir la transaccion
+        if ($metodo === 'transferencia') {
+            require_once __DIR__ . '/PagosAdmin.php';
+            $errRef = PagosAdmin::validarReferencia($db, trim((string)($datosPago['referencia'] ?? '')));
+            if ($errRef !== null) {
+                return ['ok' => false, 'error' => $errRef];
+            }
+        }
         $corte = CorteCaja::obtenerCorteAbierto($db, $empleado);
         if (!$corte) {
             return ['ok' => false, 'error' => 'No tienes un corte de caja abierto. Debes abrir caja antes de vender o dar en adopción.'];
+        }
+        if (CorteCaja::arqueoPendiente((int)$corte['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
         }
 
         $s = $db->prepare("SELECT id_cliente FROM clientes WHERE id_cliente = ? AND esta_activo = 1 AND id_cliente <> 11");
@@ -131,8 +193,10 @@ class VentaMascotas
             if (!$a || in_array((string)$a['estado'], ['Vendido', 'Adoptado', 'Inactivo'], true)) {
                 throw new DomainException('Esa mascota ya no está disponible.');
             }
+            // El tamaño sale del peso, no lo elige el cajero
+            $tamanio = self::tamanioPorPeso((float)$a['peso']);
             $adopcion = self::esAdopcion($a);
-            $total = $adopcion ? 0.0 : round((float)$a['precio_de_venta'], 2);
+            $total = $adopcion ? 0.0 : round((float)$a['precio_de_venta'] * 1.16, 2);
             $folio = null;
 
             if (!$adopcion) {
@@ -145,12 +209,11 @@ class VentaMascotas
                         throw new DomainException('El monto recibido no alcanza el precio de la mascota.');
                     }
                     $cambio = round($recibido - $total, 2);
-                } elseif ($metodo === 'transferencia') {
-                    $ref = trim((string)($datosPago['referencia'] ?? ''));
-                    if (!preg_match('/^[A-Za-z0-9-]{1,30}$/', $ref)) {
-                        throw new DomainException('Captura la referencia de la transferencia (solo letras, números y guiones).');
+                    if ($cambio > 1000) {
+                        throw new DomainException('El monto recibido es demasiado alto: el cambio no puede pasar de $1,000.00.');
                     }
-                    $referencia = $ref;
+                } elseif ($metodo === 'transferencia') {
+                    $referencia = trim((string)($datosPago['referencia'] ?? ''));
                     $obsPago = 'Transferencia';
                 } else {
                     $tarjeta = self::validarTarjeta($datosPago);
@@ -181,18 +244,22 @@ class VentaMascotas
                             $metodo === 'efectivo' ? round($recibido, 2) : $total, $cambio, $obsPago, (int)$corte['id']]);
             }
 
+            // Especie y raza como estan en el catalogo de Mascotas
+            [$especieCat, $razaCat] = self::catalogo($db, (string)$a['especie'], (string)$a['raza']);
+
             // La mascota pasa a Mascotas a nombre del cliente
             $idMascota = (int)$db->query("SELECT COALESCE(MAX(id_mascota), 0) + 1 FROM mascotas FOR UPDATE")->fetchColumn();
             $corta = fn($v, int $n, string $def = '') => mb_substr(trim((string)($v ?? '')) !== '' ? trim((string)$v) : $def, 0, $n);
             $desp = (string)($a['desparasitacion'] ?? '');
             $db->prepare(
                 "INSERT INTO mascotas (id_mascota, nombre, especie, raza, sexo, edad, color, peso, tamanio, fotografia,
-                    id_cliente, id_veterinario, vacunas, ultima_desparasitacion, observaciones, esta_activo)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, 1)"
+                    id_cliente, id_veterinario, alergias, enfermedades, medicamentos, condiciones_especiales,
+                    vacunas, ultima_desparasitacion, observaciones, esta_activo)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'Ninguna', 'Ninguna', 'Ninguno', 'Ninguno', ?, ?, ?, 1)"
             )->execute([
                 $idMascota, $nombre,
-                $corta($a['especie'], 20, 'Sin dato'),
-                $corta($a['raza'], 20, 'Sin dato'),
+                $corta($especieCat, 20, 'Sin dato'),
+                $corta($razaCat, 20, 'Sin dato'),
                 $corta($a['sexo'], 10, 'Sin dato'),
                 substr((string)$a['fecha_de_nacimiento'], 0, 10),
                 $corta($a['color'], 50),
@@ -202,8 +269,19 @@ class VentaMascotas
                 $idCliente,
                 (string)($a['vacunas'] ?? ''),
                 $desp !== '' ? substr($desp, 0, 10) : null,
-                ($adopcion ? 'Adoptada' : 'Comprada') . ' en PetCare (animal ' . $idAnimal . ($folio ? ', venta ' . $folio : '') . ')',
+                ($adopcion ? 'Adoptada' : 'Comprada') . ' en PetCare (animal ' . $idAnimal . ($folio ? ', venta ' . $folio : '') . ', ' . date('Y-m-d H:i') . ')',
             ]);
+
+            require_once __DIR__ . '/Mascota.php';
+            require_once __DIR__ . '/adopcion_venta.php';
+            $vacunasSync = parsearVacunasAdopcion((string)($a['vacunas'] ?? ''), Mascota::catalogoVacunasMascota());
+            if (!empty($vacunasSync['ids'])) {
+                $stmtVac = $db->prepare("INSERT INTO vacunas (id_mascota, vacuna_puesta, fecha_aplicacion, veterinario) VALUES (?, ?, ?, NULL)");
+                foreach ($vacunasSync['ids'] as $idVacuna) {
+                    $fechaVac = $vacunasSync['fechas'][(int)$idVacuna] ?? null;
+                    $stmtVac->execute([$idMascota, (int)$idVacuna, ($fechaVac !== null && $fechaVac !== '') ? $fechaVac : null]);
+                }
+            }
 
             $db->prepare("UPDATE animal_venta SET estado = ? WHERE id_animal = ?")
                ->execute([$adopcion ? 'Adoptado' : 'Vendido', $idAnimal]);

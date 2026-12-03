@@ -128,9 +128,10 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                 <input type="hidden" name="accion" value="abrir">
                                 <div class="corte-campo">
                                     <label class="label-campo" for="turnoCorte">Turno</label>
+                                    <?php $turnoSugerido = (int)(new DateTimeImmutable('now', new DateTimeZone('America/Mexico_City')))->format('G') >= 15 ? 'vespertino' : 'matutino'; ?>
                                     <select class="campo" id="turnoCorte" name="turno" required>
-                                        <option value="matutino">Matutino</option>
-                                        <option value="vespertino">Vespertino</option>
+                                        <option value="matutino" <?= $turnoSugerido === 'matutino' ? 'selected' : '' ?>>Matutino</option>
+                                        <option value="vespertino" <?= $turnoSugerido === 'vespertino' ? 'selected' : '' ?>>Vespertino</option>
                                         <option value="ambos">Ambos</option>
                                     </select>
                                 </div>
@@ -138,7 +139,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                     <label class="label-campo" for="fondoInicial">Fondo inicial</label>
                                     <div class="corte-input-monto">
                                         <span aria-hidden="true">$</span>
-                                        <input class="campo" id="fondoInicial" name="fondo_inicial" type="number" min="0" step="0.01" value="<?= number_format(CorteCaja::FONDO_INICIAL, 2, '.', '') ?>" required>
+                                        <input class="campo" id="fondoInicial" name="fondo_inicial" type="number" min="0" step="0.01" value="<?= number_format(CorteCaja::fondoSugerido($db, (int)$idEmpleado), 2, '.', '') ?>" required>
                                     </div>
                                 </div>
                                 <button class="btn btn-chico" type="submit">Abrir caja</button>
@@ -158,6 +159,9 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         </div>
                         <div class="corte-apertura-estado">
                             <span class="corte-estado abierto">Abierto</span>
+                            <?php if (substr((string)$corteAbierto['apertura'], 0, 10) < date('Y-m-d')): ?>
+                                <span class="corte-estado" role="alert">Esta caja es de otro día: haz el arqueo y ciérrala</span>
+                            <?php endif; ?>
                             <span class="corte-apertura-detalle"><strong><?= htmlspecialchars($corteAbierto['cajero_apertura']) ?></strong><small><?= htmlspecialchars(date('d/m/Y H:i', strtotime($corteAbierto['apertura']))) ?></small></span>
                             <?php if (!$arqueoPendiente): ?>
                                 <button class="btn btn-chico" id="abrirSalida" type="button">+ Movimiento</button>
@@ -387,17 +391,17 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         : 'conic-gradient(#dcd3c7 0 100%)';
                     ?>
                     <div class="corte-kpis corte-kpis--periodo">
-                        <article class="corte-kpi"><span class="corte-kpi-label">Cortes diarios cerrados</span><strong><?= (int)$resumenMensualPeriodo['cortes'] ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Ventas registradas</span><strong><?= $moneda($resumenMensualPeriodo['ventas_importe']) ?></strong><small><?= (int)$resumenMensualPeriodo['ventas_cantidad'] ?> venta(s)</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Pagos cobrados</span><strong><?= $moneda($resumenMensualPeriodo['comercial']) ?></strong><small>Vinculados a los cortes diarios</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Efectivo</span><strong><?= $moneda($resumenMensualPeriodo['efectivo']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Tarjeta</span><strong><?= $moneda($resumenMensualPeriodo['tarjeta']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Transferencia</span><strong><?= $moneda($resumenMensualPeriodo['transferencia']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['faltantes_acumulados']) ?></strong><small>Suma de faltantes en cortes cerrados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['sobrantes_acumulados']) ?></strong><small>Suma de sobrantes en cortes cerrados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Otros ingresos de caja</span><strong><?= $moneda($resumenMensualPeriodo['movimientos']['ingreso manual']) ?></strong><small>No son pagos de ventas</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Gastos operativos</span><strong><?= $moneda($resumenMensualPeriodo['gastos_operativos']) ?></strong><small>Nómina + gastos</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Efectivo a resguardo</span><strong><?= $moneda($resumenMensualPeriodo['retiros_resguardo']) ?></strong><small>Traspaso; no es gasto operativo</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cortes diarios cerrados</span><strong><?= (int)$resumenMensualPeriodo['cortes'] ?></strong><small>Turnos concluidos en el periodo</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Monto de ventas</span><strong><?= $moneda($resumenMensualPeriodo['ventas_importe']) ?></strong><small><?= (int)$resumenMensualPeriodo['ventas_cantidad'] ?> venta(s) · En cortes cerrados (no canceladas)</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros aplicados</span><strong><?= $moneda($resumenMensualPeriodo['comercial']) ?></strong><small>En cortes cerrados (ventas, citas, etc.)</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros en efectivo</span><strong><?= $moneda($resumenMensualPeriodo['efectivo']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros con tarjeta</span><strong><?= $moneda($resumenMensualPeriodo['tarjeta']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros por transferencia</span><strong><?= $moneda($resumenMensualPeriodo['transferencia']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['faltantes_acumulados']) ?></strong><small>Suma de diferencias negativas</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['sobrantes_acumulados']) ?></strong><small>Suma de diferencias positivas</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Ingresos manuales de caja</span><strong><?= $moneda($resumenMensualPeriodo['movimientos']['ingreso manual']) ?></strong><small>Entradas extra (no ventas)</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Egresos operativos</span><strong><?= $moneda($resumenMensualPeriodo['gastos_operativos']) ?></strong><small>Gastos y nómina en cortes</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Retiros a resguardo</span><strong><?= $moneda($resumenMensualPeriodo['retiros_resguardo']) ?></strong><small>Traspaso a bóveda (no es gasto)</small></article>
                     </div>
 
                     <p class="corte-dialog-nota">Resumen de cortes diarios cerrados del periodo seleccionado. Faltantes y sobrantes son diferencias de arqueo, no gastos ni ingresos.</p>
@@ -412,17 +416,17 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                 </div>
                             </div>
                             <div class="corte-grafica-barras corte-grafica-barras--vertical" data-grafica-panel="barras" role="img" aria-label="Pagos por efectivo, tarjeta y transferencia">
-                                <div class="corte-barras-eje-y">
+                                <div class="corte-barras-eje-y" style="margin-top: 22px; height: 180px;">
                                     <?php foreach ($escalaPagoMensual['pasos'] as $valorEje): ?>
                                         <span><?= '$' . number_format($valorEje, 0) ?></span>
                                     <?php endforeach; ?>
                                 </div>
-                                <div class="corte-barras-plancha">
+                                <div class="corte-barras-plancha" style="background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), #e8dfd3 calc(25% - 1px), #e8dfd3 25%) 0 28px / 100% 168px no-repeat, linear-gradient(#cbbba6, #cbbba6) 0 195px / 100% 1px no-repeat; border-bottom: 0;">
                                     <?php foreach ($pagosMensualesGrafica as [$etiquetaPago, $importePago, $colorPago]): ?>
                                         <div class="corte-barra-grupo">
                                             <div class="corte-barra-valor"><?= $moneda($importePago) ?></div>
                                             <div class="corte-barra-altura">
-                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoMensual['limite']) ?>%; background: <?= $colorPago ?>;"></i>
+                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoMensual['limite']) ?>%; background: <?= $colorPago ?>;<?= (float)$importePago <= 0 ? ' display: none;' : '' ?>"></i>
                                             </div>
                                             <strong><?= htmlspecialchars($etiquetaPago) ?></strong>
                                         </div>
@@ -523,14 +527,14 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         : 'conic-gradient(#dcd3c7 0 100%)';
                     ?>
                     <div class="corte-kpis corte-kpis--periodo">
-                        <article class="corte-kpi"><span class="corte-kpi-label">Ventas registradas</span><strong><?= $moneda($resumenMensual['ventas_importe']) ?></strong><small><?= (int)$resumenMensual['ventas_cantidad'] ?> venta(s)</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Pagos cobrados</span><strong><?= $moneda($resumenMensual['comercial']) ?></strong><small>Según cortes diarios cerrados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Ingresos en efectivo</span><strong><?= $moneda($resumenMensual['efectivo']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Ingresos con tarjeta</span><strong><?= $moneda($resumenMensual['tarjeta']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Ingresos por transferencia</span><strong><?= $moneda($resumenMensual['transferencia']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensual['faltantes_acumulados']) ?></strong><small>Suma de faltantes en cortes cerrados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensual['sobrantes_acumulados']) ?></strong><small>Suma de sobrantes en cortes cerrados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Gastos operativos</span><strong><?= $moneda($resumenMensual['gastos_operativos']) ?></strong><small>Nómina: <?= $moneda($resumenMensual['movimientos']['nomina']) ?> · Gastos: <?= $moneda($resumenMensual['movimientos']['gasto']) ?></small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Monto de ventas</span><strong><?= $moneda($resumenMensual['ventas_importe']) ?></strong><small><?= (int)$resumenMensual['ventas_cantidad'] ?> venta(s) · En cortes cerrados (no canceladas)</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros aplicados</span><strong><?= $moneda($resumenMensual['comercial']) ?></strong><small>En cortes cerrados (ventas, citas, etc.)</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros en efectivo</span><strong><?= $moneda($resumenMensual['efectivo']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros con tarjeta</span><strong><?= $moneda($resumenMensual['tarjeta']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros por transferencia</span><strong><?= $moneda($resumenMensual['transferencia']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensual['faltantes_acumulados']) ?></strong><small>Suma de diferencias negativas</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensual['sobrantes_acumulados']) ?></strong><small>Suma de diferencias positivas</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Egresos operativos</span><strong><?= $moneda($resumenMensual['gastos_operativos']) ?></strong><small>Gastos y nómina en cortes</small></article>
                     </div>
 
                     <p class="corte-dialog-nota">Resumen de ventas y movimientos registrados en los cortes diarios cerrados. Faltantes y sobrantes son diferencias de arqueo, no gastos ni ingresos.</p>
@@ -545,17 +549,17 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                 </div>
                             </div>
                             <div class="corte-grafica-barras corte-grafica-barras--vertical" data-grafica-panel="barras" role="img" aria-label="Pagos por efectivo, tarjeta y transferencia">
-                                <div class="corte-barras-eje-y">
+                                <div class="corte-barras-eje-y" style="margin-top: 22px; height: 180px;">
                                     <?php foreach ($escalaPagoEstadisticas['pasos'] as $valorEje): ?>
                                         <span><?= '$' . number_format($valorEje, 0) ?></span>
                                     <?php endforeach; ?>
                                 </div>
-                                <div class="corte-barras-plancha">
+                                <div class="corte-barras-plancha" style="background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), #e8dfd3 calc(25% - 1px), #e8dfd3 25%) 0 28px / 100% 168px no-repeat, linear-gradient(#cbbba6, #cbbba6) 0 195px / 100% 1px no-repeat; border-bottom: 0;">
                                     <?php foreach ($pagosEstadisticasGrafica as [$etiquetaPago, $importePago, $colorPago]): ?>
                                         <div class="corte-barra-grupo">
                                             <div class="corte-barra-valor"><?= $moneda($importePago) ?></div>
                                             <div class="corte-barra-altura">
-                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoEstadisticas['limite']) ?>%; background: <?= $colorPago ?>;"></i>
+                                                <i style="height: <?= $anchoGrafica($importePago, $escalaPagoEstadisticas['limite']) ?>%; background: <?= $colorPago ?>;<?= (float)$importePago <= 0 ? ' display: none;' : '' ?>"></i>
                                             </div>
                                             <strong><?= htmlspecialchars($etiquetaPago) ?></strong>
                                         </div>

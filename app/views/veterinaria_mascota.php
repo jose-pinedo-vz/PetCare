@@ -13,6 +13,16 @@ $detProp = $datos['detProp'];
 $edad = $datos['edad'];
 $vacunas_mascota = $datos['vacunas'] ?? [];
 $imagenes_mascota = $datos['imagenes'] ?? [];
+$fichas_mascota = $datos['fichas'] ?? [];
+$desparasitacion = $datos['desparasitacion'] ?? ['fecha' => '', 'producto' => '', 'proxima' => ''];
+
+$txtProducto = '';
+$txtProxima = '';
+
+if ($idMascota > 0) {
+    $txtProducto = $desparasitacion['producto'] !== '' ? htmlspecialchars($desparasitacion['producto']) : 'No registrado';
+    $txtProxima = $desparasitacion['proxima'] !== '' ? htmlspecialchars(formatearFechaEsp($desparasitacion['proxima'])) : 'No registrada';
+}
 
 /* $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#'; */
 $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota : '#';
@@ -99,24 +109,14 @@ unset($_SESSION['error']);
             display: flex;
             flex-direction: column;
             gap: 15px;
-            height: 100%;
         }
 
         .columna-lateral .tarjeta {
             flex: 0 0 auto;
         }
 
-        .columna-lateral .tarjeta:last-child {
-            flex: 0 1 auto;
-            min-height: 0;
-            display: flex;
-            flex-direction: column;
-        }
-
         .columna-lateral .tarjeta:last-child .tabla-envoltura {
-            flex: 0 1 auto;
-            min-height: 0;
-            max-height: none;
+            max-height: 320px;
         }
     }
 
@@ -169,7 +169,7 @@ unset($_SESSION['error']);
                         <p><strong>Especie: </strong><span id="especie"> <?php echo muestra($detMascotas, 'especie')?> </span></p>
                         <p><strong>Raza: </strong><span id="raza"> <?php echo muestra($detMascotas, 'raza')?> </span></p>
                         <p><strong>Edad: </strong><span id="edad"> <?php echo htmlspecialchars($edad) ?> </span></p>
-                        <p><strong>Peso: </strong><span id="peso"> <?php echo muestra($detMascotas, 'peso')?> </span></p>
+                        <p><strong>Peso: </strong><span id="peso"> <?php echo muestra($detMascotas, 'peso') . (!empty($detMascotas['peso']) ? ' kg' : '') ?> </span></p>
                         <p><strong>Color: </strong><span id="color"> <?php echo muestra($detMascotas, 'color')?> </span></p>
                     </div>
                 </div>
@@ -177,7 +177,7 @@ unset($_SESSION['error']);
 
             <div class="Card_cita">
                 <p><strong>Nombre:</strong> <?php echo muestra($detProp, 'nombre') ?></p>
-                <p><strong>Telefono:</strong> <?php echo muestra($detProp, 'telefono') ?></p>
+                <p><strong>Teléfono:</strong> <?php echo muestra($detProp, 'telefono') ?></p>
                 <p><strong>Correo:</strong> <?php echo muestra($detProp, 'correo') ?></p>
             </div>
           </div>
@@ -223,6 +223,52 @@ unset($_SESSION['error']);
               </table>
             </div>
           </div>
+
+          <div class="tarjeta">
+            <h2>Historial de fichas médicas</h2>
+            <div class="tabla-envoltura">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Veterinario</th>
+                    <th>Diagnóstico</th>
+                    <th>Detalle</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php if (empty($fichas_mascota)): ?>
+                    <tr>
+                      <td colspan="4">
+                        <?php echo $idMascota > 0 ? 'Esta mascota no tiene fichas médicas registradas' : 'Primero seleccione una mascota' ?>
+                      </td>
+                    </tr>
+                  <?php endif; ?>
+                  <?php foreach ($fichas_mascota as $fm): ?>
+                    <tr>
+                      <td><?php echo !empty($fm['fecha']) ? htmlspecialchars(formatearFechaEsp((string)$fm['fecha'])) : 'Sin fecha' ?></td>
+                      <td><?php echo htmlspecialchars((string)($fm['veterinario'] ?? 'Sin asignar')) ?></td>
+                      <td><?php echo htmlspecialchars((string)$fm['diagnostico']) ?></td>
+                      <td>
+                        <details>
+                          <summary class="btn btn-chico">Ver ficha</summary>
+                          <p><strong>Signos vitales:</strong> Temp: <?php echo htmlspecialchars((string)$fm['temperatura']) ?> °C | Peso: <?php echo htmlspecialchars((string)$fm['peso']) ?> kg | FC: <?php echo htmlspecialchars((string)($fm['frecuencia_cardiaca'] ?? 'N/A')) ?> lpm | FR: <?php echo htmlspecialchars((string)$fm['frecuencia_respiratoria']) ?> rpm</p>
+                          <p><strong>Síntomas:</strong> <?php echo htmlspecialchars((string)$fm['sintomas']) ?></p>
+                          <p><strong>Tratamiento:</strong> <?php echo htmlspecialchars((string)$fm['tratamiento']) ?></p>
+                          <p><strong>Medicamentos:</strong> <?php echo htmlspecialchars((string)$fm['medicamentos']) ?><?php echo !empty($fm['dosis']) ? ' (' . htmlspecialchars((string)$fm['dosis']) . ')' : '' ?></p>
+                          <p><strong>Indicaciones:</strong> <?php echo htmlspecialchars((string)$fm['indicaciones']) ?></p>
+                          <?php if (!empty($fm['estudios_asociados'])): ?><p><strong>Estudios:</strong> <?php echo htmlspecialchars((string)$fm['estudios_asociados']) ?></p><?php endif; ?>
+                          <?php if (!empty($fm['proxima_cita'])): ?><p><strong>Próxima cita:</strong> <?php echo htmlspecialchars(formatearFechaEsp((string)$fm['proxima_cita'])) ?></p><?php endif; ?>
+                          <?php if (!empty($fm['observaciones'])): ?><p><strong>Observaciones:</strong> <?php echo htmlspecialchars((string)$fm['observaciones']) ?></p><?php endif; ?>
+                          <p><strong>Costo:</strong> $<?php echo number_format((float)$fm['costo'], 2) ?></p>
+                        </details>
+                      </td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <!-- cOLUMNA DE LA DERECHA -->
@@ -237,9 +283,9 @@ unset($_SESSION['error']);
 
           <div class="tarjeta">
             <h2>Última desparasitación</h2>
-            <p><strong>Fecha: <?php echo htmlspecialchars(formatearFechaEsp((string)($detMascotas['ultima_desparasitacion'] ?? ''))) ?></strong></p>
-            <p><strong>Producto:</strong></p>
-            <p><strong>Próxima:</strong></p>
+            <p><strong>Fecha: <?php echo htmlspecialchars(formatearFechaEsp((string)($desparasitacion['fecha'] ?? ''))) ?></strong></p>
+            <p><strong>Producto: <?php echo $txtProducto ?> </strong></p>
+            <p><strong>Próxima: <?php echo $txtProxima ?> </strong></p>
           </div>
 
           <div class="tarjeta">

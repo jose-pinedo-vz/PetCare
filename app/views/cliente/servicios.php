@@ -10,7 +10,7 @@ $servicios = Publico::servicios();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nuestros servicios</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -28,8 +28,6 @@ $servicios = Publico::servicios();
             <?php endif; ?>
             <?php foreach ($servicios as $srv): ?>
             <article class="tarjeta-servicio">
-                <div class="foto-marcador tarjeta-servicio__foto"><?= htmlspecialchars($srv['nombre']) ?></div>
-
                 <div class="tarjeta-servicio__descripcion">
                     <h2 class="tarjeta-servicio__titulo"><?= htmlspecialchars($srv['nombre']) ?></h2>
                     <p class="tarjeta-servicio__texto"><?= htmlspecialchars((string)($srv['descripcion'] ?? '')) ?></p>
@@ -47,8 +45,6 @@ $servicios = Publico::servicios();
             <?php endforeach; ?>
 
             <article class="tarjeta-servicio tarjeta-servicio--destacada">
-                <div class="foto-marcador foto-marcador--oscura tarjeta-servicio__foto">Foto: hotel</div>
-
                 <div class="tarjeta-servicio__descripcion">
                     <h2 class="tarjeta-servicio__titulo">Hotel de mascotas</h2>
                     <p class="tarjeta-servicio__texto">Hospedaje cómodo y supervisado para perros, gatos y otros mamíferos pequeños.</p>

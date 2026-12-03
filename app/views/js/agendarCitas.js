@@ -14,7 +14,8 @@ document.addEventListener("DOMContentLoaded", async function()
             const selectHorarios = document.getElementById("horarioConsulta") || document.getElementById("orararioConsulta");
             if (!selectHorarios) return;
 
-            if (!fechaVal || !respVal) {
+            if (!fechaVal || !respVal) 
+            {
                 selectHorarios.innerHTML = '<option value="">Seleccione una fecha primero</option>';
                 return;
             }
@@ -178,7 +179,6 @@ document.addEventListener("DOMContentLoaded", async function()
 });
 
 // mostrar los clientes
-
 document.addEventListener("DOMContentLoaded", async function()
 {
     //console.log("se ejecuta");
@@ -255,13 +255,20 @@ document.addEventListener("DOMContentLoaded", async function()
 
                 datos = await respuesta.json();
 
+                // servicio que ya viene elegido desde Servicios
+                const elegido = servicio.value;
+
                 for (const item of datos)
                 {
+                    if (elegido !== '' && String(item.id_servicio) === elegido) continue;
                     const option = document.createElement("option");
                     option.value = item.id_servicio;
                     option.textContent = item.nombre;
                     servicio.appendChild(option);
                 }
+
+                // carga duracion y responsables del servicio elegido
+                if (elegido !== '') servicio.dispatchEvent(new Event('change'));
             }
             catch (error)
             {
@@ -567,11 +574,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const iva = Number(totalesPago[1].textContent.replace('$', '')) || 0;
 
-            if (total === 0) {alert("Ingrese un total valido por favor."); return;}
-            if (MontoResivido === 0) {alert("Ingrese un monto valido por favor."); return;}
+            if (total === 0) {alert("Ingrese un total válido por favor."); return;}
+            if (MontoResivido === 0) {alert("Ingrese un monto válido por favor."); return;}
+            if (metodoSeleccionado === "Efectivo" && MontoResivido > 10000) { alert("El monto recibido no puede ser mayor a 10000."); return; }
             // if (iva === 0) {alert("Ingrese un monto valido por favor."); return;}
             if (MontoResivido < total) { alert("El monto recibido es menor al total."); return; }
-            if (MontoResivido > 10000) { alert("El monto recibido es Demaciado grande."); return; }
+            if (MontoResivido > 10000) { alert("El monto recibido es demasiado grande."); return; }
             if (idCliente <= 0) { alert("Seleccione a un cliente por favor."); return; }
 
 
@@ -581,7 +589,7 @@ document.addEventListener("DOMContentLoaded", () => {
             {
                 //if (inputsTarjeta === "") {alert("Ingrese una tarjeta por favor."); return;}
                 if (numTarjeta === "") {alert("Ingrese una tarjeta por favor."); return;}
-                if (titular === "") {alert("Ingrese un titular valido por favor."); return;}
+                if (titular === "") {alert("Ingrese un titular válido por favor."); return;}
             }
             console.log("Listo para enviar:", {
                 idEmpleado,

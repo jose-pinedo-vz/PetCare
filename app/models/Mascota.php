@@ -135,11 +135,19 @@ function eliminar(int $id): bool {
 function obtenerDatosMascotas(): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
-        $sql = "SELECT id_mascota, nombre, especie, raza, sexo, edad, color, peso, tamanio, fotografia,
-                       id_cliente, id_veterinario, observaciones, esta_activo
-                FROM mascotas
-                WHERE esta_activo = 1
-                ORDER BY id_mascota DESC";
+        // Incluye los datos clinicos que muestra el detalle (vacunas de la tabla vacunas)
+        $sql = "SELECT m.id_mascota, m.nombre, m.especie, m.raza, m.sexo, m.edad, m.color, m.peso, m.tamanio, m.fotografia,
+                       m.id_cliente, m.id_veterinario, m.observaciones, m.esta_activo,
+                       m.alergias, m.enfermedades, m.ultima_desparasitacion,
+                       COALESCE(
+                           (SELECT GROUP_CONCAT(DISTINCT lv.nombre ORDER BY lv.nombre SEPARATOR ', ')
+                            FROM vacunas v JOIN lista_vacunas lv ON lv.id = v.vacuna_puesta
+                            WHERE v.id_mascota = m.id_mascota),
+                           NULLIF(m.vacunas, '')
+                       ) AS vacunas
+                FROM mascotas m
+                WHERE m.esta_activo = 1
+                ORDER BY m.id_mascota DESC";
 
         $resultado = $conexion->query($sql);
         if (!$resultado) {
@@ -430,6 +438,19 @@ class Mascota {
             return false;
         }
     }
+
+
+    // public static function eliminarMuchasMascotas(int $idCliente): bool {
+    //     try {
+    //         $conexion = ConexionDB::obtenerConexion();
+    //         $sql = "UPDATE mascotas SET esta_activo = 0 WHERE id_cliente = ?";
+    //         $consulta = $conexion->prepare($sql);
+    //         return $consulta->execute([$idCliente]);
+    //     } catch (Exception $e) {
+    //         error_log("Error en eliminar muchas mascotas: " . $e->getMessage());
+    //         return false;
+    //     }
+    // }
 
     public static function obtenerTodos(): array {
         return obtenerDatosMascotas();

@@ -321,8 +321,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
                 $fProx = DateTime::createFromFormat('Y-m-d', $fechaProximaStr);
                 if (!$fProx || $fProx->format('Y-m-d') !== $fechaProximaStr) {
                     $errores[] = "La fecha de próxima aplicación de '{$mapaVacunas[$idVacuna]['nombre']}' no es válida.";
-                } elseif ($fechaProximaStr < $hoyVacuna) {
-                    $errores[] = "La próxima aplicación de '{$mapaVacunas[$idVacuna]['nombre']}' no puede ser anterior a hoy.";
+                } elseif ($fechaProximaStr <= $hoyVacuna) {
+                    $errores[] = "La próxima aplicación de '{$mapaVacunas[$idVacuna]['nombre']}' debe ser posterior a hoy.";
                 } elseif ($fechaProximaStr > $maxFechaVacuna) {
                     $errores[] = "La próxima aplicación de '{$mapaVacunas[$idVacuna]['nombre']}' no puede ser mayor a 5 años en el futuro.";
                 } else {
@@ -410,7 +410,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
 
     actualzarCita($idConsulta);
 
-    header("Location: ../views/citas.php?exito=1");
+    header("Location: ../views/citas.php?exito=2");
     exit();
 }
 

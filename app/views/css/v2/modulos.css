@@ -1399,6 +1399,11 @@
   color: #9b3329;
 }
 
+.lote-estado.agotado {
+  background: #e5e7eb;
+  color: #4b5563;
+}
+
 .lote-detalles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -3,7 +3,8 @@ session_start();
 
 $errores = $_SESSION['errores'] ?? [];
 $old = $_SESSION['old'] ?? [];
-unset($_SESSION['errores'], $_SESSION['old'], $_SESSION['nombre']);
+$yaRegistrado = !empty($_SESSION['ya_registrado']);
+unset($_SESSION['errores'], $_SESSION['old'], $_SESSION['nombre'], $_SESSION['ya_registrado']);
 
 // Valor anterior del formulario, ya escapado (las contraseñas nunca se guardan)
 $v = function (string $clave) use ($old): string {
@@ -19,7 +20,7 @@ $paginaActiva = '';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Crear mi cuenta</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
 </head>
 
 <body>
@@ -34,6 +35,10 @@ $paginaActiva = '';
                     <?php foreach ($errores as $error): ?>
                         <p><?= htmlspecialchars($error) ?></p>
                     <?php endforeach; ?>
+                    <?php if ($yaRegistrado): ?>
+                        <p>¿Ya tienes cuenta? <a href="../login.php">Inicia sesión</a> o <a href="recuperar_contrasena.php">recupera tu contraseña</a>.</p>
+                        <p>¿Te registraste en sucursal? <a href="recuperar_contrasena.php">Activa tu cuenta</a> con tu correo.</p>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 

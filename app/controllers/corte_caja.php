@@ -110,6 +110,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$corteId || !is_scalar($importe) || !is_numeric($importe)) {
                     throw new DomainException('Revisa el corte y el importe del movimiento.');
                 }
+                if (CorteCaja::arqueoPendiente((int)$corteId)) {
+                    throw new DomainException(CorteCaja::AVISO_ARQUEO);
+                }
                 $beneficiario = $leerEntero($_POST, 'empleado_beneficiario');
                 CorteCaja::registrarMovimiento(
                     $db,
@@ -150,20 +153,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($idEmpleado < 1 || !is_array($pendiente) || (int)$pendiente['corte'] !== (int)($leerEntero($_POST, 'corte') ?: 0)) {
                     throw new DomainException('No hay una declaración pendiente para este corte.');
                 }
-                $resultado = CorteCaja::cerrarCorte(
-                    $db,
-                    (int)$pendiente['corte'],
-                    $idEmpleado,
-                    (float)$pendiente['datos']['efectivo_contado'],
-                    (float)$pendiente['datos']['efectivo_esperado'],
-                    $pendiente['observaciones'] !== '' ? $pendiente['observaciones'] : null
-                );
+                try {
+                    $resultado = CorteCaja::cerrarCorte(
+                        $db,
+                        (int)$pendiente['corte'],
+                        $idEmpleado,
+                        (float)$pendiente['datos']['efectivo_contado'],
+                        (float)$pendiente['datos']['efectivo_esperado'],
+                        $pendiente['observaciones'] !== '' ? $pendiente['observaciones'] : null
+                    );
+                } catch (DomainException $e) {
+                    // Si hubo cobros despues de contar, se borra la declaracion para volver a contar
+                    if (str_contains($e->getMessage(), 'cambiaron')) {
+                        unset($_SESSION['corte_arqueo']);
+                        throw new DomainException('Hubo cobros o movimientos después de contar el dinero. Vuelve a contar el efectivo y declara el arqueo de nuevo.');
+                    }
+                    throw $e;
+                }
                 unset($_SESSION['corte_arqueo']);
-                $mensaje = 'Corte cerrado correctamente.';
+                $efectivoEsperado = (float)$pendiente['datos']['efectivo_esperado'];
+                $efectivoContado = (float)$pendiente['datos']['efectivo_contado'];
+                $diferenciaArqueo = (float)$pendiente['datos']['diferencia'];
+                $mensaje = 'Corte cerrado correctamente. Arqueo: esperado $'
+                    . number_format($efectivoEsperado, 2) . ', contado $'
+                    . number_format($efectivoContado, 2) . '; ';
+                if ($diferenciaArqueo > 0) {
+                    $mensaje .= 'sobrante registrado de $' . number_format($diferenciaArqueo, 2) . '.';
+                } elseif ($diferenciaArqueo < 0) {
+                    $mensaje .= 'faltante registrado de $' . number_format(abs($diferenciaArqueo), 2) . '.';
+                } else {
+                    $mensaje .= 'sin diferencia.';
+                }
+                $mensaje .= ' Ventas en efectivo registradas: $'
+                    . number_format((float)$resultado['ventas_efectivo'], 2) . '.';
                 if ($resultado['excedente'] > 0) {
-                    $mensaje .= ' Excedente enviado a resguardo; el fondo fijo permanece en caja: $' . number_format($resultado['excedente'], 2) . '.';
-                } elseif ($resultado['faltante_fondo'] > 0) {
-                    $mensaje .= ' Faltan $' . number_format($resultado['faltante_fondo'], 2) . ' para conservar el fondo fijo; no se envió efectivo a resguardo.';
+                    $mensaje .= ' Enviado a resguardo: $'
+                        . number_format($resultado['excedente'], 2) . '.';
+                } else {
+                    $mensaje .= ' Enviado a resguardo: $0.00.';
                 }
                 $_SESSION['corte_flash'] = ['tipo' => 'exito', 'mensaje' => $mensaje];
                 break;
@@ -283,7 +310,7 @@ $cortesResumenMensual = $esAdministrador
         $idEmpleado,
         true,
         $filtroEmpleadoMensual,
-        'todos'
+        'cerrado'
     )
     : [];
 $movimientosMensuales = $esAdministrador

@@ -36,6 +36,7 @@ if (session_status() === PHP_SESSION_NONE)
       ?>
         <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
+          <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td>
             <?php echo htmlspecialchars($d['fecha']); ?>
             <?php if ($esVencida): ?>
@@ -56,7 +57,7 @@ if (session_status() === PHP_SESSION_NONE)
           <?php
           }else
               {
-                ?><td><h3>Solo el responsable puede ejecutar esta accion.</h3></td><?php
+                ?><td><h3>Solo el responsable puede ejecutar esta acción.</h3></td><?php
               }
           ?>
         </tr>
@@ -73,13 +74,15 @@ if (session_status() === PHP_SESSION_NONE)
     // arregl oque traiga todos los servicios del servidor, una sola consluta
     // junto con los servidores sera tambine el id, con esos 2 datos
     //$responsables = responsablesNombreEId();
+    $porCobrar = array_column(PagosAdmin::citasPorCobrar(ConexionDB::obtenerConexion()), 'id');
     foreach ($datos as $d)
     {
       $estadocita = trim($d['estado_cita'] ?? '');
-      if ($estadocita == "atendida")
+      if ($estadocita == "atendida" && in_array((int)$d['id_consulta'], $porCobrar))
       {?>
         <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
+          <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td><?php echo htmlspecialchars($d['fecha']); ?> </td>
           <td><?php echo htmlspecialchars($d['motivo']); ?></td>
           <td><?php echo htmlspecialchars($servicios[$d['servicio']] ?? 'Sin servicio'); ?></td>
@@ -103,6 +106,7 @@ if (session_status() === PHP_SESSION_NONE)
       {?>
         <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
+          <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td><?php echo htmlspecialchars($d['fecha']); ?> </td>
           <td><?php echo htmlspecialchars($d['motivo']); ?></td>
           <td><?php echo htmlspecialchars($servicios[$d['servicio']] ?? 'Sin servicio'); ?></td>
@@ -122,6 +126,7 @@ if (session_status() === PHP_SESSION_NONE)
         {?>
           <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
             <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
+            <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
             <td><?php echo htmlspecialchars($d['fecha']); ?> </td>
             <td><?php echo htmlspecialchars($d['motivo']); ?></td>
             <td><?php echo htmlspecialchars($servicios[$d['servicio']] ?? 'Sin servicio'); ?></td>
@@ -176,6 +181,21 @@ if (session_status() === PHP_SESSION_NONE)
       </div>
 
       
+      <?php 
+        $exito = $_GET['exito'] ?? '';
+        if ($exito === '1')
+        {
+          ?> <div class="msg-success"><h3>La cita se agendó correctamente.</h3></div> <?php
+        } elseif ($exito === '2') {
+          ?> <div class="msg-success"><h3>La consulta se terminó correctamente.</h3></div> <?php
+        }
+        elseif ($exito === '2')
+        {
+          ?> <div class="msg-success"><h3>La consulta se guardó correctamente.</h3></div> <?php
+        }
+      ?>
+
+      
 
       <div class="contenedor_citas">
         <!-- <div class="boton_control">
@@ -200,7 +220,7 @@ if (session_status() === PHP_SESSION_NONE)
 
         <div class="contenedor-busqueda">
           <h3>Buscar</h3>
-          <input type="text" class="campo" id="buscarNombre" name="motivoConsulta" placeholder="Nombre Ej. Juan Perez">
+          <input type="text" class="campo" id="buscarNombre" name="motivoConsulta" placeholder="Nombre Ej. Juan Pérez">
           <select class="select" id="fecha">
             <option value="todos">Todas</option>
             <option value="hoy">Hoy</option>
@@ -230,6 +250,7 @@ if (session_status() === PHP_SESSION_NONE)
                   <thead>
                     <tr>
                       <th>Nombre del dueño:</th>
+                      <th>Mascota:</th>
                       <th>Fecha:</th>
                       <th>Motivo de consulta:</th>
                       <th>Servicio:</th>
@@ -253,6 +274,7 @@ if (session_status() === PHP_SESSION_NONE)
                   <thead>
                     <tr>
                       <th>Nombre del dueño:</th>
+                      <th>Mascota:</th>
                       <th>Fecha:</th>
                       <th>Motivo de consulta:</th>
                       <th>Servicio:</th>
@@ -273,6 +295,7 @@ if (session_status() === PHP_SESSION_NONE)
                   <thead>
                     <tr>
                       <th>Nombre del dueño:</th>
+                      <th>Mascota:</th>
                       <th>Fecha:</th>
                       <th>Motivo de consulta:</th>
                       <th>Servicio:</th>
@@ -293,6 +316,7 @@ if (session_status() === PHP_SESSION_NONE)
                   <thead>
                     <tr>
                       <th>Nombre del dueño:</th>
+                      <th>Mascota:</th>
                       <th>Fecha:</th>
                       <th>Motivo de consulta:</th>
                       <th>Servicio:</th>

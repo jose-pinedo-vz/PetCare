@@ -15,6 +15,8 @@ $usuario = $_SESSION['usuario'];
 $empleado_asociado = $_SESSION['empleado_asociado'] ?? null;
 $horario_empleado = $_SESSION['horario_empleado'] ?? null;
 $id_empleado = $_SESSION['id_empleado'] ?? null;
+$errorEliminarProducto = $_SESSION['error_eliminar_producto'] ?? null;
+unset($_SESSION['error_eliminar_producto']);
 
 require_once __DIR__ . '/../models/Productos.php';
 require_once __DIR__ . '/../models/Movimientos.php';
@@ -56,6 +58,12 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
       <div class="encabezado-pagina">
         <h1>Control de inventario</h1>
       </div>
+
+      <?php if (is_string($errorEliminarProducto) && $errorEliminarProducto !== ''): ?>
+        <div class="msg-error" role="alert">
+          <?= htmlspecialchars($errorEliminarProducto, ENT_QUOTES, 'UTF-8') ?>
+        </div>
+      <?php endif; ?>
 
       <nav class="inventario-pestanas" aria-label="Secciones de inventario">
         <a href="#catalogo" class="activa" aria-current="page">1. Catálogo de productos</a>
@@ -157,7 +165,7 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
                           <td class="acciones">
                             <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= $producto['id_producto'] ?>">Nueva orden de compra</a>
                             <a class="btn btn-chico" href="editar_producto.php?id=<?= $producto['id_producto'] ?>">Editar</a>
-                            <a class="btn btn-chico btn-peligro" href="eliminar_producto.php?id=<?= $producto['id_producto'] ?> &&nombre=<?= $producto['nombre'] ?>">Eliminar</a>
+                            <a class="btn btn-chico btn-peligro" href="eliminar_producto.php?id=<?= (int) $producto['id_producto'] ?>">Eliminar</a>
                           </td>
                         </tr>
                       <?php else: ?>
@@ -168,10 +176,10 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
                                 <img
                                   class="producto-imagen foto-miniatura"
                                   src="<?= $escaparInventario($imagenProducto) ?>"
-                                  alt="<?= $escaparInventario($nombreProducto) ?>"
+                                  alt="<?= urlencode($escaparInventario($nombreProducto)) ?>"
                                   title="Click para ampliar imagen"
-                                  data-full="<?= $escaparInventario($imagenProducto) ?>"
-                                  data-title="<?= $escaparInventario($nombreProducto) ?>"
+                                  data-full="<?= urlencode($escaparInventario($imagenProducto)) ?>"
+                                  data-title="<?= urlencode($escaparInventario($nombreProducto)) ?>"
                                   role="button"
                                   tabindex="0"
                                   aria-label="Ampliar imagen de <?= $escaparInventario($nombreProducto) ?>"
@@ -182,14 +190,14 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
                             </div>
                             </div>
                           </td>
-                          <td><?= $producto['codigo'] ?></td>
-                          <td><?= $producto['nombre'] ?></td>
+                          <td><?= $escaparInventario($producto['codigo']) ?></td>
+                          <td><?= $escaparInventario($producto['nombre']) ?></td>
                           <td><span class="estado-chip estado-atendida"><?= $producto['existencia'] ?> (normal)</span></td>
                           <td>$<?= $producto['precio_venta'] ?></td>
                           <td class="acciones">
                             <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= (int)$producto['id_producto'] ?>">Nueva orden de compra</a>
                             <a class="btn btn-chico" href="editar_producto.php?id=<?= (int)$producto['id_producto'] ?>">Editar</a>
-                            <a class="btn btn-chico btn-peligro" href="eliminar_producto.php?id=<?= (int)$producto['id_producto'] ?>&nombre=<?= urlencode($producto['nombre']) ?>&imagen=<?= urlencode($producto['imagen']) ?>">Eliminar</a>
+                            <a class="btn btn-chico btn-peligro" href="eliminar_producto.php?id=<?= (int)$producto['id_producto'] ?>">Eliminar</a>
                           </td>
                         </tr>
                       <?php endif; ?>

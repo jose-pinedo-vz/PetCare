@@ -4,6 +4,7 @@ require_once __DIR__ . '/../models/adopcion_venta.php';
 require_once __DIR__ . '/../models/Mascota.php';
 
 $razas = Mascota::obtenerRazas();
+$catalogoVacunas = Mascota::catalogoVacunasMascota();
 $escapar = static fn($valor) => htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
 
 $errores=$_SESSION['errores'] ?? [];
@@ -53,15 +54,24 @@ $mapaEspecieId = [
     'Ave' => '6'
 ];
 $especieIdActual = $mapaEspecieId[$especieActual] ?? '';
+$vacunasGuardadas = isset($old['vacunas'])
+    ? ['ids' => array_map('strval', (array)$old['vacunas']), 'fechas' => (array)($old['fechas_vacunas'] ?? [])]
+    : parsearVacunasAdopcion((string)($registro['vacunas'] ?? ''), $catalogoVacunas);
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Veterinaria PetCare - Agregar adopción y venta</title>
+  <title>Veterinaria PetCare - Editar adopción y venta</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+  <style>
+    .rejilla-vacunas { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; margin-top: 8px; }
+    .tarjeta-vacuna { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-light); border-radius: 6px; }
+    .tarjeta-vacuna .titulo-vacuna { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+    .tarjeta-vacuna input[type="date"] { padding: 6px 10px; }
+  </style>
 </head>
 <body>
 
@@ -102,7 +112,7 @@ $especieIdActual = $mapaEspecieId[$especieActual] ?? '';
           <option value="Perro" data-especie-id="1" <?= ($especieActual === 'Perro') ? 'selected' : '' ?>>Perro</option>
           <option value="Gato" data-especie-id="2" <?= ($especieActual === 'Gato') ? 'selected' : '' ?>>Gato</option>
           <option value="Conejo" data-especie-id="3" <?= ($especieActual === 'Conejo') ? 'selected' : '' ?>>Conejo</option>
-          <option value="Hamster" data-especie-id="4" <?= ($especieActual === 'Hamster') ? 'selected' : '' ?>>Hamster</option>
+          <option value="Hamster" data-especie-id="4" <?= ($especieActual === 'Hamster') ? 'selected' : '' ?>>Hámster</option>
           <option value="Hurón" data-especie-id="" <?= ($especieActual === 'Hurón') ? 'selected' : '' ?>>Hurón</option>
           <option value="Erizo" data-especie-id="" <?= ($especieActual === 'Erizo') ? 'selected' : '' ?>>Erizo</option>
           <option value="Tortuga" data-especie-id="" <?= ($especieActual === 'Tortuga') ? 'selected' : '' ?>>Tortuga</option>
@@ -179,7 +189,7 @@ $especieIdActual = $mapaEspecieId[$especieActual] ?? '';
 
     <div>
         <label class="label-campo" for="peso">Peso (kg) *:</label>
-        <input type="number" step="0.01" class="campo" id="peso" name="peso" value="<?= htmlspecialchars($old['peso'] ?? $registro['peso'] ?? '') ?>" required>
+        <input type="number" step="0.01" min="0.01" max="150" class="campo" id="peso" name="peso" value="<?= htmlspecialchars($old['peso'] ?? $registro['peso'] ?? '') ?>" required>
     </div>
 
     <div>
@@ -189,7 +199,7 @@ $especieIdActual = $mapaEspecieId[$especieActual] ?? '';
             ? $old['fecha_de_ingreso'] 
             : (!empty($registro['fecha_de_ingreso']) ? date('Y-m-d\TH:i', strtotime($registro['fecha_de_ingreso'])) : '');
         ?>
-        <input type="datetime-local" class="campo" id="fecha_de_ingreso" name="fecha_de_ingreso" value="<?= htmlspecialchars($fechaIngresoValor) ?>" required>
+        <input type="datetime-local" class="campo" id="fecha_de_ingreso" name="fecha_de_ingreso" max="<?= date('Y-m-d\TH:i') ?>" value="<?= htmlspecialchars($fechaIngresoValor) ?>" required>
     </div>
 
     <div>
@@ -252,9 +262,24 @@ $especieIdActual = $mapaEspecieId[$especieActual] ?? '';
   <legend> Datos clínicos</legend>
 
   <div class="grid-formulario">
-    <div>
-      <label class="label-campo" for="vacunas">Vacunas *:</label>
-      <textarea class="campo" id="vacunas" name="vacunas" rows="2" minlength="3" maxlength="500" required placeholder="Esquema de vacunas recibidas"> <?= htmlspecialchars($old['vacunas'] ?? $registro['vacunas'] ?? '') ?></textarea>
+    <div class="campo-completo" id="contenedorVacunas">
+      <label class="label-campo">Vacunas:</label>
+      <small class="nota-campo" id="notaVacunas">Selecciona primero una especie...</small>
+      <small class="nota-campo">Marca las que ya tiene. La fecha es opcional: déjala vacía si no se sabe o si se la pusieron en otra veterinaria.</small>
+
+      <div class="rejilla-vacunas">
+        <?php foreach ($catalogoVacunas as $vac): ?>
+          <label class="oculto tarjeta-vacuna" data-especie-id="<?= (int)$vac['especie'] ?>">
+            <span class="titulo-vacuna">
+              <input type="checkbox" name="vacunas[]" value="<?= (int)$vac['id'] ?>" disabled
+                <?= in_array((string)$vac['id'], $vacunasGuardadas['ids'], true) ? 'checked' : '' ?>>
+              <?= $escapar($vac['nombre']) ?>
+            </span>
+            <input type="date" class="campo" name="fechas_vacunas[<?= (int)$vac['id'] ?>]" max="<?= date('Y-m-d') ?>"
+              value="<?= $escapar($vacunasGuardadas['fechas'][$vac['id']] ?? '') ?>" disabled>
+          </label>
+        <?php endforeach; ?>
+      </div>
     </div>
 
     <div>
@@ -314,14 +339,41 @@ $especieIdActual = $mapaEspecieId[$especieActual] ?? '';
       const fechaDespInput = document.getElementById('desparasitacion');
       if (fechaNacInput && fechaDespInput) {
         function sincronizarFechasDesp() {
-          if (fechaNacInput.value) {
-            fechaDespInput.min = fechaNacInput.value;
-          } else {
-            fechaDespInput.min = '<?= date('Y-m-d', strtotime('-35 years')) ?>';
-          }
+          const minFecha = fechaNacInput.value || '<?= date('Y-m-d', strtotime('-35 years')) ?>';
+          fechaDespInput.min = minFecha;
+          document.querySelectorAll('#contenedorVacunas input[type="date"]').forEach((el) => {
+            el.min = minFecha;
+          });
         }
         fechaNacInput.addEventListener('change', sincronizarFechasDesp);
         sincronizarFechasDesp();
+      }
+
+      const selectEstado = document.getElementById('estado');
+      const inputPrecio = document.getElementById('precio_de_venta');
+      if (selectEstado && inputPrecio) {
+        function sincronizarPrecioEstado() {
+          if (selectEstado.value === 'Adopcion') {
+            inputPrecio.value = '0';
+            inputPrecio.readOnly = true;
+            inputPrecio.required = false;
+          } else {
+            inputPrecio.readOnly = false;
+            inputPrecio.required = true;
+          }
+        }
+        selectEstado.addEventListener('change', sincronizarPrecioEstado);
+        sincronizarPrecioEstado();
+      }
+
+      const selectEspecie = document.getElementById('especie');
+      const selectRaza = document.getElementById('raza');
+      if (selectEspecie && selectRaza) {
+        function actualizarTextoRaza() {
+          selectRaza.options[0].textContent = selectRaza.disabled ? 'No aplica para esta especie' : 'Seleccionar raza...';
+        }
+        document.addEventListener('DOMContentLoaded', actualizarTextoRaza);
+        selectEspecie.addEventListener('change', actualizarTextoRaza);
       }
     })();
   </script>

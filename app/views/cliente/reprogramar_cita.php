@@ -32,7 +32,7 @@ $ocupadas = $fecha !== '' ? CitasCliente::horasOcupadas((int)$cita['id_servicio'
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reprogramar cita</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -52,14 +52,14 @@ $ocupadas = $fecha !== '' ? CitasCliente::horasOcupadas((int)$cita['id_servicio'
                 <div class="formulario-rejilla">
                     <div class="campo">
                         <label class="campo__etiqueta" for="fecha">Nueva fecha <span class="campo__obligatorio">*</span></label>
-                        <input class="campo__entrada" type="date" id="fecha" name="fecha" required min="<?= date('Y-m-d') ?>" value="<?= htmlspecialchars($fecha) ?>" onchange="location.href='reprogramar_cita.php?id_cita=<?= (int)$cita['id_cita'] ?>&fecha='+this.value">
+                        <input class="campo__entrada" type="date" id="fecha" name="fecha" required min="<?= CitasCliente::fechaMinima() ?>" max="<?= CitasCliente::fechaMaxima() ?>" value="<?= htmlspecialchars($fecha) ?>" onchange="location.href='reprogramar_cita.php?id_cita=<?= (int)$cita['id_cita'] ?>&fecha='+this.value">
                     </div>
                 </div>
 
                 <p class="selector-horario__titulo">Nueva hora <span class="campo__obligatorio">*</span></p>
                 <div class="selector-horario">
                     <?php foreach (CitasCliente::HORAS as $h):
-                        $oc = in_array($h, $ocupadas, true) || ($fecha === date('Y-m-d') && $h <= date('H:i'));
+                        $oc = in_array($h, $ocupadas, true);
                     ?>
                         <button class="selector-horario__hora<?= $oc ? ' es-ocupado' : '' ?>" type="button" data-hora="<?= $h ?>" <?= $oc ? 'disabled' : '' ?>><?= $h ?></button>
                     <?php endforeach; ?>

@@ -1,10 +1,14 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Location: ../views/inventario.php');
     exit;
 }
 
-$id = filter_input(INPUT_POST, 'id_proveedor', FILTER_VALIDATE_INT);
+$id = filter_input(INPUT_POST, 'id_producto', FILTER_VALIDATE_INT);
 
 if ($id === false || $id === null || $id <= 0) {
     header('Location: ../views/inventario.php');
@@ -13,7 +17,13 @@ if ($id === false || $id === null || $id <= 0) {
 
 require_once __DIR__ . '/../models/Productos.php';
 
-Productos::eliminar_producto($id);
+try {
+    if (!Productos::eliminar_producto($id)) {
+        $_SESSION['error_eliminar_producto'] = 'No se pudo eliminar el producto. Inténtalo nuevamente.';
+    }
+} catch (DomainException $e) {
+    $_SESSION['error_eliminar_producto'] = $e->getMessage();
+}
 
 header('Location: ../views/inventario.php');
 exit;

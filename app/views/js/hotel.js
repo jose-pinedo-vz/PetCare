@@ -37,6 +37,39 @@ document.addEventListener('DOMContentLoaded', () => {
     const estadoVacunas = document.getElementById('estado_validacion_vacunas');
     let solicitudVacunas = 0;
 
+    function configurarHorarioPersonalizado(idSelector, idContenedor, idCampo) {
+        const selector = document.getElementById(idSelector);
+        const contenedor = document.getElementById(idContenedor);
+        const campo = document.getElementById(idCampo);
+        if (!selector || !contenedor || !campo) {
+            return;
+        }
+
+        function actualizarVisibilidad() {
+            const esOtro = selector.value === 'Otro';
+            contenedor.hidden = !esOtro;
+            campo.required = esOtro;
+            campo.disabled = !esOtro;
+            if (!esOtro) {
+                campo.value = '';
+            }
+        }
+
+        selector.addEventListener('change', actualizarVisibilidad);
+        actualizarVisibilidad();
+    }
+
+    configurarHorarioPersonalizado(
+        'horario_alimentacion',
+        'contenedor-horario-alimentacion-otro',
+        'horario_alimentacion_otro'
+    );
+    configurarHorarioPersonalizado(
+        'horario_medicamentos',
+        'contenedor-horario-medicamentos-otro',
+        'horario_medicamentos_otro'
+    );
+
     // Convierte una fecha de calendario a UTC para no afectar el cálculo por cambios de horario.
     function obtenerFechaUTC(valorFecha) {
         if (!valorFecha) {
@@ -249,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     mostrarErroresVacunas([
                         //'Hay vacunas pendientes o vencidas; el sistema permite guardar la reservación.',
                         ...(resultado.errores || []),
-                        'Si quieres tener todas las vacunas vigentes o actualizadas, dirigete al veterinario para que las aplique y actualice el historial de vacunas.'
+                        'Si quieres tener todas las vacunas vigentes o actualizadas, dirígete al veterinario para que las aplique y actualice el historial de vacunas.'
                     ]);
                 }
             }
