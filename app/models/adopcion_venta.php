@@ -197,3 +197,69 @@ function vendido(int $id, bool $esAdopcion)
         return false;
     }
 }
+
+function formatearVacunasAdopcion($vacunasRaw, $fechasRaw, array &$errores): string {
+    if (!is_array($vacunasRaw)) {
+        $texto = trim((string)$vacunasRaw);
+        return $texto !== '' ? $texto : 'Ninguna';
+    }
+    require_once __DIR__ . '/Mascota.php';
+    $catalogo = [];
+    foreach (Mascota::catalogoVacunasMascota() as $v) {
+        $catalogo[(int)$v['id']] = $v['nombre'];
+    }
+    $fechas = is_array($fechasRaw) ? $fechasRaw : [];
+    $hoy = date('Y-m-d');
+    $partes = [];
+    foreach ($vacunasRaw as $idRaw) {
+        $id = (int)$idRaw;
+        if (!isset($catalogo[$id])) {
+            continue;
+        }
+        $fecha = trim((string)($fechas[$id] ?? ''));
+        if ($fecha !== '') {
+            $d = DateTime::createFromFormat('Y-m-d', $fecha);
+            if (!$d || $d->format('Y-m-d') !== $fecha) {
+                $errores[] = "La fecha de la vacuna {$catalogo[$id]} no es válida.";
+                continue;
+            }
+            if ($fecha > $hoy) {
+                $errores[] = "La fecha de la vacuna {$catalogo[$id]} no puede ser posterior a hoy.";
+                continue;
+            }
+            $partes[] = $catalogo[$id] . ' (' . $fecha . ')';
+        } else {
+            $partes[] = $catalogo[$id];
+        }
+    }
+    return empty($partes) ? 'Ninguna' : implode(', ', $partes);
+}
+
+function parsearVacunasAdopcion(string $texto, array $catalogoVacunas): array {
+    $mapa = [];
+    foreach ($catalogoVacunas as $v) {
+        $mapa[mb_strtolower(trim($v['nombre']))] = (int)$v['id'];
+    }
+    $ids = [];
+    $fechas = [];
+    foreach (explode(',', $texto) as $item) {
+        $item = trim($item);
+        if ($item === '' || mb_strtolower($item) === 'ninguna') {
+            continue;
+        }
+        $fecha = '';
+        if (preg_match('/^(.+?)\s*\((\d{4}-\d{2}-\d{2})\)$/', $item, $m)) {
+            $item = trim($m[1]);
+            $fecha = $m[2];
+        }
+        $clave = mb_strtolower($item);
+        if (isset($mapa[$clave])) {
+            $id = $mapa[$clave];
+            $ids[] = (string)$id;
+            if ($fecha !== '') {
+                $fechas[$id] = $fecha;
+            }
+        }
+    }
+    return ['ids' => $ids, 'fechas' => $fechas];
+}

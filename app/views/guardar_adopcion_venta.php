@@ -21,7 +21,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         'estado'                => trim($_POST['estado'] ?? ''),
         'caracteristicas'       => trim($_POST['caracteristicas'] ?? ''),
         'procedencia'           => trim($_POST['procedencia'] ?? ''),
-        'vacunas'               => trim($_POST['vacunas'] ?? ''),
+        'vacunas'               => $_POST['vacunas'] ?? [],
+        'fechas_vacunas'        => $_POST['fechas_vacunas'] ?? [],
         'desparasitacion'       => trim($_POST['desparasitacion'] ?? ''),
         'observaciones'         => trim($_POST['observaciones'] ?? '')
     ];
