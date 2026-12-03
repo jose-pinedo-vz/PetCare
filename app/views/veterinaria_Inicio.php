@@ -80,7 +80,7 @@ $citas = extraerCitasHoy();
                     <?php endforeach; ?>
                 <?php } else { ?>
                     <tr>
-                        <td colspan="5" style="text-align: center;">No hay citas para el dia de hoy en este momento</td>
+                        <td colspan="5" style="text-align: center;">No hay citas para el día de hoy en este momento</td>
                     </tr>
                 <?php } ?>
               </tbody>

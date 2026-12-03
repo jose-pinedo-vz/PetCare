@@ -180,7 +180,7 @@ if ($modalError === 'eliminar') {
                       <th>Mascota</th>
                       <th>Fecha</th>
                       <th>Vacuna</th>
-                      <th>Proxima aplicacion</th>
+                      <th>Próxima aplicacion</th>
                     </tr>
                   </thead>
                   <tbody id="tablaMascotas">
@@ -216,7 +216,7 @@ if ($modalError === 'eliminar') {
                         <th>Tipo</th>
                         <th>Producto</th>
                         <th>Dosis</th>
-                        <th>Proxima aplicacion</th>
+                        <th>Próxima aplicacion</th>
                       </tr>
                     </thead>
                     <tbody id="tablaDespara">
