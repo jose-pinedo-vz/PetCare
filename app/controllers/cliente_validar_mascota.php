@@ -63,14 +63,14 @@ function validarFechaNacimientoMascotaCliente(array &$errores, string $fechaNaci
     }
 }
 
-// Temperamento: opcional; solo letras, espacios y comas (y que no sean puras comas)
+// Temperamento: opcional; letras, numeros, espacios y signos comunes (debe tener alguna letra)
 function validarTemperamentoMascotaCliente(array &$errores, string $temperamento): void
 {
     if ($temperamento === '') {
         return;
     }
-    if (!preg_match('/^[\p{L}\s,]+$/u', $temperamento) || !preg_match('/\p{L}/u', $temperamento)) {
-        $errores[] = 'El temperamento solo puede tener letras, espacios y comas.';
+    if (!preg_match('/^[\p{L}0-9\s,.;:¡!¿?()\-]+$/u', $temperamento) || !preg_match('/\p{L}/u', $temperamento)) {
+        $errores[] = 'El temperamento solo puede tener letras, números, espacios y signos de puntuación.';
     } elseif (mb_strlen($temperamento) > 100) {
         $errores[] = 'El temperamento no puede tener más de 100 caracteres.';
     }

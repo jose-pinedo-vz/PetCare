@@ -52,7 +52,7 @@ if (!in_array($tamanio, ['Pequeño', 'Mediano', 'Grande', 'Gigante'], true)) {
 // fecha de nacimiento: obligatoria, no futura y con edad maxima segun la especie
 validarFechaNacimientoMascotaCliente($errores, $edad, $especie);
 
-// temperamento: opcional, solo letras, espacios y comas
+// temperamento: opcional, texto con signos de puntuacion
 validarTemperamentoMascotaCliente($errores, $temperamento);
 
 // alergias, enfermedades, medicamentos, desparasitacion, etc. (mismos campos que el empleado)
