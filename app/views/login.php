@@ -23,7 +23,7 @@ $usuarioAnterior = htmlspecialchars(is_string($old['usuario'] ?? null) ? $old['u
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Iniciar sesión</title>
-    <link rel="stylesheet" href="css/v2/cliente.css?v=3">
+    <link rel="stylesheet" href="css/v2/cliente.css?v=4">
 </head>
 <body>
     <header class="barra-navegacion">
@@ -72,6 +72,7 @@ $usuarioAnterior = htmlspecialchars(is_string($old['usuario'] ?? null) ? $old['u
 
             <p class="texto-enlace">¿Olvidaste tu contraseña? Recupérala como <a href="cliente/recuperar_contrasena.php">cliente</a> o como <a href="recuperar_contraseña.php">empleado</a>.</p>
             <p class="texto-enlace">¿Aún no tienes cuenta? <a href="cliente/crear_cuenta.php">Crea tu cuenta</a></p>
+            <p class="texto-enlace">¿Te registraste en sucursal? <a href="cliente/recuperar_contrasena.php">Activa tu cuenta</a></p>
         </div>
     </main>
 
