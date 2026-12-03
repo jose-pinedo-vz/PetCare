@@ -391,17 +391,17 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         : 'conic-gradient(#dcd3c7 0 100%)';
                     ?>
                     <div class="corte-kpis corte-kpis--periodo">
-                        <article class="corte-kpi"><span class="corte-kpi-label">Cortes diarios cerrados</span><strong><?= (int)$resumenMensualPeriodo['cortes'] ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Ventas registradas</span><strong><?= $moneda($resumenMensualPeriodo['ventas_importe']) ?></strong><small><?= (int)$resumenMensualPeriodo['ventas_cantidad'] ?> venta(s)</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Pagos cobrados</span><strong><?= $moneda($resumenMensualPeriodo['comercial']) ?></strong><small>Vinculados a los cortes diarios</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Efectivo</span><strong><?= $moneda($resumenMensualPeriodo['efectivo']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Tarjeta</span><strong><?= $moneda($resumenMensualPeriodo['tarjeta']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Transferencia</span><strong><?= $moneda($resumenMensualPeriodo['transferencia']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['faltantes_acumulados']) ?></strong><small>Suma de faltantes en cortes cerrados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['sobrantes_acumulados']) ?></strong><small>Suma de sobrantes en cortes cerrados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Otros ingresos de caja</span><strong><?= $moneda($resumenMensualPeriodo['movimientos']['ingreso manual']) ?></strong><small>No son pagos de ventas</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Gastos operativos</span><strong><?= $moneda($resumenMensualPeriodo['gastos_operativos']) ?></strong><small>Nómina + gastos</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Efectivo a resguardo</span><strong><?= $moneda($resumenMensualPeriodo['retiros_resguardo']) ?></strong><small>Traspaso; no es gasto operativo</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cortes diarios cerrados</span><strong><?= (int)$resumenMensualPeriodo['cortes'] ?></strong><small>Turnos concluidos en el periodo</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Monto de ventas</span><strong><?= $moneda($resumenMensualPeriodo['ventas_importe']) ?></strong><small><?= (int)$resumenMensualPeriodo['ventas_cantidad'] ?> venta(s) · En cortes cerrados (no canceladas)</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros aplicados</span><strong><?= $moneda($resumenMensualPeriodo['comercial']) ?></strong><small>En cortes cerrados (ventas, citas, etc.)</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros en efectivo</span><strong><?= $moneda($resumenMensualPeriodo['efectivo']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros con tarjeta</span><strong><?= $moneda($resumenMensualPeriodo['tarjeta']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros por transferencia</span><strong><?= $moneda($resumenMensualPeriodo['transferencia']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['faltantes_acumulados']) ?></strong><small>Suma de diferencias negativas</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['sobrantes_acumulados']) ?></strong><small>Suma de diferencias positivas</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Ingresos manuales de caja</span><strong><?= $moneda($resumenMensualPeriodo['movimientos']['ingreso manual']) ?></strong><small>Entradas extra (no ventas)</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Egresos operativos</span><strong><?= $moneda($resumenMensualPeriodo['gastos_operativos']) ?></strong><small>Gastos y nómina en cortes</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Retiros a resguardo</span><strong><?= $moneda($resumenMensualPeriodo['retiros_resguardo']) ?></strong><small>Traspaso a bóveda (no es gasto)</small></article>
                     </div>
 
                     <p class="corte-dialog-nota">Resumen de cortes diarios cerrados del periodo seleccionado. Faltantes y sobrantes son diferencias de arqueo, no gastos ni ingresos.</p>
@@ -527,14 +527,14 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         : 'conic-gradient(#dcd3c7 0 100%)';
                     ?>
                     <div class="corte-kpis corte-kpis--periodo">
-                        <article class="corte-kpi"><span class="corte-kpi-label">Ventas registradas</span><strong><?= $moneda($resumenMensual['ventas_importe']) ?></strong><small><?= (int)$resumenMensual['ventas_cantidad'] ?> venta(s)</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Pagos cobrados</span><strong><?= $moneda($resumenMensual['comercial']) ?></strong><small>Según cortes diarios cerrados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Ingresos en efectivo</span><strong><?= $moneda($resumenMensual['efectivo']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Ingresos con tarjeta</span><strong><?= $moneda($resumenMensual['tarjeta']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Ingresos por transferencia</span><strong><?= $moneda($resumenMensual['transferencia']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensual['faltantes_acumulados']) ?></strong><small>Suma de faltantes en cortes cerrados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensual['sobrantes_acumulados']) ?></strong><small>Suma de sobrantes en cortes cerrados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Gastos operativos</span><strong><?= $moneda($resumenMensual['gastos_operativos']) ?></strong><small>Nómina: <?= $moneda($resumenMensual['movimientos']['nomina']) ?> · Gastos: <?= $moneda($resumenMensual['movimientos']['gasto']) ?></small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Monto de ventas</span><strong><?= $moneda($resumenMensual['ventas_importe']) ?></strong><small><?= (int)$resumenMensual['ventas_cantidad'] ?> venta(s) · En cortes cerrados (no canceladas)</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros aplicados</span><strong><?= $moneda($resumenMensual['comercial']) ?></strong><small>En cortes cerrados (ventas, citas, etc.)</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros en efectivo</span><strong><?= $moneda($resumenMensual['efectivo']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros con tarjeta</span><strong><?= $moneda($resumenMensual['tarjeta']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros por transferencia</span><strong><?= $moneda($resumenMensual['transferencia']) ?></strong><small>Parte de los cobros aplicados</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensual['faltantes_acumulados']) ?></strong><small>Suma de diferencias negativas</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensual['sobrantes_acumulados']) ?></strong><small>Suma de diferencias positivas</small></article>
+                        <article class="corte-kpi"><span class="corte-kpi-label">Egresos operativos</span><strong><?= $moneda($resumenMensual['gastos_operativos']) ?></strong><small>Gastos y nómina en cortes</small></article>
                     </div>
 
                     <p class="corte-dialog-nota">Resumen de ventas y movimientos registrados en los cortes diarios cerrados. Faltantes y sobrantes son diferencias de arqueo, no gastos ni ingresos.</p>

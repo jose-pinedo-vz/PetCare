@@ -25,7 +25,9 @@
         {
             try
             {
-                $n = count(PagosAdmin::citasPorCobrar(ConexionDB::obtenerConexion()));
+                $filas = array_filter(PagosAdmin::citasPorCobrar(ConexionDB::obtenerConexion()),
+                    fn($f) => strtolower((string)$f['estado_cita']) === 'atendida');
+                $n = count($filas);
                 return [['numCitasPagos' => $n]];
             }
             catch (Exception $e)
@@ -68,8 +70,12 @@
         {
             try
             {
-                $query = "SELECT citas.fecha, citas.observacion, citas.estado, clientes.nombre
-                    FROM citas, clientes WHERE fecha = ? AND citas.cliente = clientes.id_cliente";
+                $query = "SELECT citas.fecha, citas.observacion AS motivo_de_consulta,
+                    (citas.estado_cita = 'atendida') AS atendido, clientes.nombre
+                FROM citas INNER JOIN clientes ON citas.cliente = clientes.id_cliente
+                WHERE DATE(citas.fecha) = ?";
+
+                
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 $stml->execute([$fecha]);
@@ -77,6 +83,7 @@
             }
             catch (Exception $e)
             {
+                error_log($e->getMessage());
                 return [];
             }
         }
