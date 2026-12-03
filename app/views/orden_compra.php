@@ -113,6 +113,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Veterinaria PetCare - Orden de Compra</title>
     <link rel="stylesheet" href="css/estilos_base_v2.css">
+    <style>
+        #modalConfirmarOrden .jaula-dialog-contenido p:first-child {
+            margin-top: -8px;
+        }
+    </style>
 </head>
 
 <body>
@@ -266,7 +271,21 @@
 
                     <?php if (count($productosOrden) > 0 ) { ?>
                         <form method= "POST" action= "../controllers/enviar_correo.php" style= "display:inline">
-                            <button class= "btn btn-chico" type= "submit">Confirmar orden</button>
+                            <button class= "btn btn-chico" type= "button" onclick="abrirConfirmarOrden()" >Confirmar orden</button>
+                            <dialog class="jaula-dialog" id="modalConfirmarOrden" aria-labelledby="titulo-confirmar-orden">
+                                <div class="jaula-dialog-encabezado">
+                                    <h2 id="titulo-confirmar-orden">Confirmar orden</h2>
+                                    <button type="button" class="jaula-dialog-cerrar" onclick="cerrarConfirmarOrden()" aria-label="Cerrar">×</button>
+                                </div>
+                                <div class="jaula-dialog-contenido">
+                                    <p>¿Seguro que deseas confirmar esta orden de compra?</p>
+                                    <p><strong>La orden tiene <?php echo count($productosOrden); ?> producto(s).</strong></p>
+                                    <div class="jaula-dialog-acciones">
+                                        <button type="button" class="btn-secundario" onclick="cerrarConfirmarOrden()">Cancelar</button>
+                                        <button type="submit" class="btn" form="form-confirmar-orden">Sí, confirmar</button>
+                                    </div>
+                                </div>
+                            </dialog>
                         </form> 
                     <?php } ?>
                 </div>
@@ -274,6 +293,16 @@
             </div>
 
         </main>
-</body>
 
+<script>
+    function abrirConfirmarOrden() {
+        document.getElementById('modalConfirmarOrden').showModal();
+    }
+
+    function cerrarConfirmarOrden() {
+        document.getElementById('modalConfirmarOrden').close();
+    }
+</script>
+
+</body>
 </html>
