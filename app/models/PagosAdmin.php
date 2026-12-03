@@ -595,8 +595,9 @@ class PagosAdmin
             foreach ($detalles as $d) {
                 $stStock->execute([(int)$d['id_producto']]);
                 $stock = (int)$stStock->fetchColumn();
+                $cantidad = (int)$d['cantidad'];
                 $stMov->execute([
-                    (int)$d['id_producto'], (int)$d['cantidad'], $stock, $stock, $empleado,
+                    (int)$d['id_producto'], $cantidad, $stock - $cantidad, $stock, $empleado,
                     'ORD-' . $idPedido, 'Entrada ya sumada al inventario al recibir el pedido',
                 ]);
             }

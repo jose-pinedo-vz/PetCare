@@ -2,6 +2,8 @@ const dialogoLote = document.getElementById('dialogo-lote');
 const busquedaProducto = document.getElementById('lote-producto');
 const idProducto = document.getElementById('lote-producto-id');
 const campoProveedor = document.getElementById('lote-proveedor');
+const campoPrecio = document.getElementById('lote-precio');
+const campoUbicacion = document.getElementById('lote-ubicacion');
 const campoCantidad = document.getElementById('lote-cantidad');
 const listaProductos = document.getElementById('lista_productos_lote');
 const productos = listaProductos.getElementsByTagName('li');
@@ -34,6 +36,8 @@ busquedaProducto.addEventListener('focus', () => {
 busquedaProducto.addEventListener('input', () => {
     idProducto.value = '';
     campoProveedor.value = '';
+    campoPrecio.value = '';
+    campoUbicacion.value = '';
     actualizarLimiteCantidad(null);
     const textoFiltro = busquedaProducto.value.toLocaleLowerCase('es');
     listaProductos.style.display = 'block';
@@ -50,6 +54,9 @@ for (const producto of productos) {
         busquedaProducto.value = producto.textContent.trim();
         idProducto.value = producto.dataset.id;
         campoProveedor.value = producto.dataset.proveedor;
+        const precioCompra = Number(producto.dataset.precioCompra);
+        campoPrecio.value = precioCompra > 0 ? precioCompra.toFixed(2) : '';
+        campoUbicacion.value = producto.dataset.ubicacion || '';
         actualizarLimiteCantidad(producto);
         listaProductos.style.display = 'none';
     });

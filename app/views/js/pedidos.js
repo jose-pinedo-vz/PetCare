@@ -8,6 +8,7 @@
     const selectorProveedor = document.getElementById('pedido-proveedor');
     const campoLote = document.getElementById('pedido-id');
     const campoPrecio = document.getElementById('pedido-precio');
+    const campoUbicacion = document.getElementById('pedido-ubicacion');
     const campoCantidad = document.getElementById('pedido-cantidad');
     const botonRegistrar = formularioRegistro.querySelector('.lote-dialog-acciones button:last-child');
     const botonesDetalle = document.querySelectorAll('#modal-detalle-pedido .pedido-detalle-acciones button');
@@ -151,6 +152,7 @@
             campoPrecio.value = '';
             campoPrecio.readOnly = true;
             campoPrecio.placeholder = '';
+            campoUbicacion.value = '';
             campoCantidad.value = '';
             campoCantidad.removeAttribute('max');
             return;
@@ -165,6 +167,7 @@
             campoPrecio.value = '';
             campoPrecio.placeholder = 'Ingresa el precio de compra';
         }
+        campoUbicacion.value = producto.ubicacion_lote || '';
         campoCantidad.max = producto.cantidad_pendiente;
         campoCantidad.value = producto.cantidad_pendiente;
     });
@@ -225,6 +228,7 @@
             campoPrecio.value = '';
             campoPrecio.readOnly = true;
             campoPrecio.placeholder = '';
+            campoUbicacion.value = '';
             campoCantidad.value = '';
             campoCantidad.removeAttribute('max');
             document.getElementById('pedido-caducidad').value = '';

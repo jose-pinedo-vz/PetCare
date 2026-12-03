@@ -12,6 +12,18 @@ Class Lotes
         try {
             $conexion = ConexionDB::obtenerConexion();
             $sql = "SELECT p.id_producto, p.codigo, p.nombre, p.existencia_maxima,
+                           COALESCE((
+                               SELECT MAX(lp.precio_compra)
+                               FROM lote_productos AS lp
+                               WHERE lp.id_producto = p.id_producto
+                           ), 0) AS precio_compra_lote,
+                           COALESCE((
+                               SELECT lp.ubicacion
+                               FROM lote_productos AS lp
+                               WHERE lp.id_producto = p.id_producto
+                               ORDER BY lp.lote DESC
+                               LIMIT 1
+                           ), '') AS ubicacion_previa,
                            COALESCE(
                                NULLIF(TRIM(pr.nombre_comercial), ''),
                                NULLIF(TRIM(pr.razon_social), ''),

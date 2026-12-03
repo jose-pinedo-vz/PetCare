@@ -261,6 +261,8 @@ foreach ($lotes as $lote){
 								data-id="<?= (int) $producto['id_producto'] ?>"
 								data-proveedor="<?= $escapar($producto['proveedor']) ?>"
 								data-existencia-maxima="<?= (int) $producto['existencia_maxima'] ?>"
+								data-precio-compra="<?= $escapar($producto['precio_compra_lote'] ?? '') ?>"
+								data-ubicacion="<?= $escapar($producto['ubicacion_previa'] ?? '') ?>"
 							>
 								<?= $escapar('Id: ' . $producto['id_producto'] . ' - ' . $producto['codigo'] . ' - ' . $producto['nombre']) ?>
 							</li>
