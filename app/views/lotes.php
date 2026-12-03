@@ -44,9 +44,7 @@ $unidad_lotes = 0;
 $lotes_vencidos = 0;
 foreach ($lotes as $lote){
     $cantidadLote = (int) $lote['cantidad'];
-    if ($cantidadLote <= 0) {
-        $lotes_vencidos++;
-    } elseif (!empty($lote['fecha_caducidad'])) {
+    if ($cantidadLote > 0 && !empty($lote['fecha_caducidad'])) {
         $fechaCaducidad = new DateTimeImmutable($lote['fecha_caducidad']);
         $diasRestantes = (int) $hoy->diff($fechaCaducidad)->format('%r%a');
 
@@ -121,6 +119,7 @@ foreach ($lotes as $lote){
 						<option value="vigente">Vigentes</option>
 						<option value="proximo">Por caducar</option>
 						<option value="vencido">Vencidos</option>
+						<option value="agotado">Agotados</option>
 					</select>
 					<button class="btn" id="abrir-formulario-lote" type="button">+ Registrar lote</button>
 				</div>
@@ -134,11 +133,14 @@ foreach ($lotes as $lote){
 
 					<?php foreach ($lotes as $lote):
 						$cantidadLote = (int) $lote['cantidad'];
-						if (!empty($lote['fecha_caducidad'])) {
+						if ($cantidadLote <= 0) {
+							$estado = 'agotado';
+							$textoEstado = 'Agotado';
+						} elseif (!empty($lote['fecha_caducidad'])) {
 							$fechaCaducidad = new DateTimeImmutable($lote['fecha_caducidad']);
 							$diasRestantes = (int) $hoy->diff($fechaCaducidad)->format('%r%a');
 
-							if ($diasRestantes < 0 || $cantidadLote <= 0) {
+							if ($diasRestantes < 0) {
 								$estado = 'vencido';
 								$textoEstado = 'Vencido';
 							} elseif ($diasRestantes <= 15) {
@@ -149,8 +151,8 @@ foreach ($lotes as $lote){
 								$textoEstado = 'Vigente';
 							}
 						} else {
-							$estado = $cantidadLote <= 0 ? 'vencido' : 'vigente';
-							$textoEstado = $cantidadLote <= 0 ? 'Vencido' : 'Vigente';
+							$estado = 'vigente';
+							$textoEstado = 'Vigente';
 						}
 
 						$escapar = static fn($valor) => htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
