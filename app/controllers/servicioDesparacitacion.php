@@ -46,9 +46,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         exit();
     }
 
-    if ($Docies < 0 || $Docies > 10000)
+    if ((float)$Docies <= 0 || (float)$Docies > 10000)
     {
-        errorSession("La docis no puede ser negativa ni mayor a 10000.");
+        errorSession("La dosis debe ser mayor a 0 y no mayor a 10000.");
         header("Location: ../views/desparasitacion.php");
         exit(); 
     }

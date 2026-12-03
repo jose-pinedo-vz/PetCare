@@ -133,10 +133,10 @@ function ultimaDesparasitacionMascota(int $id_mascota): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
         $sql = "
-            SELECT DATE(c.fecha) AS fecha, p.nombre AS producto_utilizado, sd.proxima_aplicacion
+            SELECT DATE(sd.fecha_actual) AS fecha, p.nombre AS producto_utilizado, sd.proxima_aplicacion
             FROM servicio_desparasitacion sd, citas c, productos p
             WHERE sd.id_cita = c.id_cita AND sd.producto_utilizado = p.id_producto AND c.mascota = ?
-            ORDER BY c.fecha DESC
+            ORDER BY sd.fecha_actual DESC, sd.id_desparasitacion DESC
             LIMIT 1          
         ";
         $consulta = $conexion -> prepare($sql);
