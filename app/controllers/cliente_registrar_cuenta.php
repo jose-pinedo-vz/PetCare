@@ -87,6 +87,16 @@ if (count($errores) > 0) {
 
 require_once __DIR__ . '/../models/Cliente.php';
 
+// Mismo correo o telefono que otro cliente (tambien los de sucursal y los dados de baja)
+if (Cliente::estaRegistrado($correo, $telefono)) {
+    $old = $_POST;
+    unset($old['contrasena'], $old['confirmar_contrasena']);
+    $_SESSION['errores'] = ['Ese correo o teléfono ya está registrado. Si ya tienes cuenta, inicia sesión o recupera tu contraseña. Si te registraste en sucursal, pide ayuda en recepción.'];
+    $_SESSION['old'] = $old;
+    header('Location: ../views/cliente/crear_cuenta.php');
+    exit;
+}
+
 $resultado = Cliente::registrarCuenta([
     'usuario' => $usuario,
     'nombre' => $nombres,
