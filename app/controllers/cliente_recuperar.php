@@ -60,16 +60,40 @@ header('Location: ' . VISTA_RECUPERAR);
 exit;
 
 
+// Usa app/config/correo.local.php; si no existe, el config_correo.php del proyecto (el de hotel y proveedores)
+function cargarConfigCorreo(): ?array
+{
+    $local = __DIR__ . '/../config/correo.local.php';
+    if (file_exists($local)) {
+        $config = require $local;
+        if (is_array($config)) {
+            return $config;
+        }
+    }
+
+    $comun = __DIR__ . '/../../config_correo.php';
+    if (file_exists($comun)) {
+        $c = require $comun;
+        if (is_array($c)) {
+            return [
+                'host' => $c['host'] ?? '',
+                'puerto' => $c['port'] ?? 587,
+                'cifrado' => 'tls',
+                'usuario' => $c['username'] ?? '',
+                'password' => $c['password'] ?? '',
+                'remitente_correo' => $c['username'] ?? '',
+                'remitente_nombre' => $c['from_name'] ?? 'Veterinaria PetCare',
+            ];
+        }
+    }
+    return null;
+}
+
 function enviarCorreoRecuperacion(array $cliente, string $correo, string $token): void
 {
-    $rutaConfig = __DIR__ . '/../config/correo.local.php';
-    if (!file_exists($rutaConfig)) {
-        error_log('Falta app/config/correo.local.php');
-        return;
-    }
-    $config = require $rutaConfig;
-    if (!is_array($config)) {
-        error_log('Falta app/config/correo.local.php');
+    $config = cargarConfigCorreo();
+    if ($config === null) {
+        error_log('Falta app/config/correo.local.php o config_correo.php');
         return;
     }
 
