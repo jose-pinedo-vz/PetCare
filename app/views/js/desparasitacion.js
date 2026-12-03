@@ -14,11 +14,13 @@ document.addEventListener("DOMContentLoaded", async function ()
             return;
         }
 
+        const valorAnterior = producto.dataset.old || '';
         for (const item of datos)
         {
             const option = document.createElement('option');
             option.value = item.id_producto;
             option.textContent = item.nombre;
+            if (String(item.id_producto) === valorAnterior) option.selected = true;
             producto.appendChild(option);
         }
     }
