@@ -564,11 +564,6 @@ $rutaFotoAnimal = function (string $foto): string {
                 </section>
 
             </section>
-            <div style="margin-top: 20px; text-align: right;">
-                <a href="../../banca_simulada/banca_cliente.php" target="_blank" rel="noopener noreferrer">
-                    Banca simulada
-                </a>
-            </div>
         </main>
     </div>
     <?php include __DIR__ . '/buscar_productos.php'; ?>

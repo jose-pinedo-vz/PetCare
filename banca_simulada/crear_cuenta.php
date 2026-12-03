@@ -29,7 +29,7 @@
     <form id="crear-cuenta-form" autocomplete="off">
       <div class="form-group">
         <label for="titular">Titular</label>
-        <input id="titular" name="titular" type="text" maxlength="100" placeholder="Nombre completo" required>
+        <input id="titular" name="titular" type="text" maxlength="100" placeholder="Nombre completo" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü ]+" oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñÜü ]/g, '')" required>
       </div>
       <div class="form-group">
         <label for="numero_tarjeta">Número de tarjeta (16 dígitos)</label>
