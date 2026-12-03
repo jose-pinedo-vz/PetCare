@@ -134,8 +134,8 @@ function validar_datos(array $datos) {
         $errores[] = "El precio de venta es obligatorio.";
     }  else if (!is_numeric($datos['precio_venta'])) {
         $errores[] = "El precio de venta debe ser un valor numerico.";
-    } else if ((float)$datos['precio_venta'] <= 0 || (float)$datos['precio_venta'] >= 50000.00) {
-        $errores[] = "El precio de venta debe ser un valor mayor a 0 y menor a 50,000.";
+    } else if ((float)$datos['precio_venta'] <= 0 || (float)$datos['precio_venta'] >= 10000.00) {
+        $errores[] = "El precio de venta debe ser un valor mayor a 0 y menor a 10,000.";
     } else if (!preg_match('/^\d+(\.\d{1,2})?$/', (string)$datos['precio_venta'])) {
         $errores[] = "El precio de venta no puede tener más de 2 decimales.";
 

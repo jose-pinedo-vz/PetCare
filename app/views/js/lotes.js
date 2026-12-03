@@ -3,23 +3,13 @@ const busquedaProducto = document.getElementById('lote-producto');
 const idProducto = document.getElementById('lote-producto-id');
 const campoProveedor = document.getElementById('lote-proveedor');
 const campoCantidad = document.getElementById('lote-cantidad');
-const errorLimiteCantidad = document.getElementById('error-limite-cantidad');
-const formularioLote = document.getElementById('formulario-lote');
 const listaProductos = document.getElementById('lista_productos_lote');
 const productos = listaProductos.getElementsByTagName('li');
-
-function ocultarErrorLimiteCantidad() {
-    if (errorLimiteCantidad) {
-        errorLimiteCantidad.hidden = true;
-        errorLimiteCantidad.textContent = '';
-    }
-}
 
 function actualizarLimiteCantidad(producto) {
     if (!campoCantidad) {
         return;
     }
-    ocultarErrorLimiteCantidad();
     if (!producto) {
         campoCantidad.removeAttribute('max');
         return;
@@ -33,22 +23,6 @@ function actualizarLimiteCantidad(producto) {
 
     campoCantidad.max = String(existenciaMaxima);
 }
-
-campoCantidad.addEventListener('input', ocultarErrorLimiteCantidad);
-
-formularioLote.addEventListener('submit', (evento) => {
-    if (campoCantidad.max === '' || campoCantidad.value === ''
-        || Number(campoCantidad.value) <= Number(campoCantidad.max)) {
-        return;
-    }
-
-    evento.preventDefault();
-    if (errorLimiteCantidad) {
-        errorLimiteCantidad.textContent = `No puedes registrar una cantidad mayor a la permitida del producto, solo puedes agregar un máximo de ${campoCantidad.max}.`;
-        errorLimiteCantidad.hidden = false;
-    }
-    campoCantidad.focus();
-});
 
 busquedaProducto.addEventListener('focus', () => {
     document.querySelectorAll('.lista-resultados').forEach((lista) => {
@@ -88,7 +62,26 @@ document.addEventListener('click', (evento) => {
 });
 
 document.getElementById('abrir-formulario-lote').addEventListener('click', () => dialogoLote.showModal());
-document.getElementById('cerrar-dialogo-lote').addEventListener('click', () => dialogoLote.close());
+document.getElementById('cerrar-dialogo-lote').addEventListener('click', () => {
+    const erroresLote = dialogoLote.querySelector('.msg-error');
+    if (erroresLote) {
+        erroresLote.remove();
+    }
+    document.getElementById('formulario-lote').reset();
+    busquedaProducto.value = '';
+    idProducto.value = '';
+    campoProveedor.value = '';
+    document.getElementById('lote-caducidad').value = '';
+    document.getElementById('lote-precio').value = '';
+    document.getElementById('lote-ubicacion').value = '';
+    campoCantidad.value = '';
+    actualizarLimiteCantidad(null);
+    listaProductos.style.display = 'none';
+    for (const producto of productos) {
+        producto.style.display = '';
+    }
+    dialogoLote.close();
+});
 
 const productoRestaurado = Array.from(productos).find((producto) => producto.dataset.id === idProducto.value);
 if (productoRestaurado) {
