@@ -74,10 +74,11 @@ if (session_status() === PHP_SESSION_NONE)
     // arregl oque traiga todos los servicios del servidor, una sola consluta
     // junto con los servidores sera tambine el id, con esos 2 datos
     //$responsables = responsablesNombreEId();
+    $porCobrar = array_column(PagosAdmin::citasPorCobrar(ConexionDB::obtenerConexion()), 'id');
     foreach ($datos as $d)
     {
       $estadocita = trim($d['estado_cita'] ?? '');
-      if ($estadocita == "atendida")
+      if ($estadocita == "atendida" && in_array((int)$d['id_consulta'], $porCobrar))
       {?>
         <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
@@ -187,6 +188,10 @@ if (session_status() === PHP_SESSION_NONE)
           ?> <div class="msg-success"><h3>La cita se agendó correctamente.</h3></div> <?php
         } elseif ($exito === '2') {
           ?> <div class="msg-success"><h3>La consulta se terminó correctamente.</h3></div> <?php
+        }
+        elseif ($exito === '2')
+        {
+          ?> <div class="msg-success"><h3>La consulta se guardó correctamente.</h3></div> <?php
         }
       ?>
 

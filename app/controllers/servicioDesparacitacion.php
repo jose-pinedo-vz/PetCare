@@ -61,8 +61,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
             $errores[] = "Verifique la fecha por favor. Debe ingresar una fecha de hoy en adelante.";
         }
     }
-    if (!empty($Observaciones) && !preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s\.,]+$/u', $Observaciones)) {
-        $errores[] = "Las observaciones contienen caracteres no válidos.";
+
+    $fechaActual = date('Y-m-d', strtotime('+1 day'));
+    if ($ProximaCita < $fechaActual)
+    {
+        errorSession("Verifique la fecha por favor. Debe ingresar una fecha de hoy en adelante.");
+        header("Location: ../views/desparasitacion.php");
+        exit();
     }
     if (!empty($errores)) {
         errorSession(implode("\n", $errores));
