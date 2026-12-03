@@ -108,24 +108,14 @@ unset($_SESSION['error']);
             display: flex;
             flex-direction: column;
             gap: 15px;
-            height: 100%;
         }
 
         .columna-lateral .tarjeta {
             flex: 0 0 auto;
         }
 
-        .columna-lateral .tarjeta:last-child {
-            flex: 0 1 auto;
-            min-height: 0;
-            display: flex;
-            flex-direction: column;
-        }
-
         .columna-lateral .tarjeta:last-child .tabla-envoltura {
-            flex: 0 1 auto;
-            min-height: 0;
-            max-height: none;
+            max-height: 320px;
         }
     }
 
