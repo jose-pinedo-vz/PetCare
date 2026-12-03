@@ -146,6 +146,50 @@
   const normalizarTexto = (texto) => (texto || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
   if (cuerpoTablaClientes && buscarCliente) {
+    const filaSinResultados = document.createElement('tr');
+    filaSinResultados.innerHTML = '<td colspan="6">No se encontraron clientes con esa búsqueda.</td>';
+    filaSinResultados.hidden = true;
+    cuerpoTablaClientes.appendChild(filaSinResultados);
+
+    buscarCliente.addEventListener('input', () => {
+      const termino = normalizarTexto(buscarCliente.value);
+      let coincidencias = 0;
+
+      cuerpoTablaClientes.querySelectorAll('tr[data-registro]').forEach((fila) => {
+        const texto = normalizarTexto(
+          Array.from(fila.cells)
+            .slice(0, -1)
+            .map((celda) => celda.textContent)
+            .join(' ')
+        );
+        fila.hidden = !texto.includes(termino);
+        if (!fila.hidden) coincidencias++;
+      });
+
+      filaSinResultados.hidden = coincidencias > 0;
+    });
+
+    cuerpoTablaClientes.addEventListener('click', (e) => {
+      if (e.target.closest('a, button')) return;
+      const fila = e.target.closest('tr[data-registro]');
+      if (!fila) return;
+
+      const datos = JSON.parse(fila.dataset.registro);
+      document.querySelectorAll('#modalDetalle [data-campo]').forEach((el) => {
+        el.textContent = datos[el.dataset.campo] || '—';
+      });
+      document.getElementById('modalDetalle').showModal();
+    });
+  }
+</script>
+
+<!-- <script>  
+  const cuerpoTablaClientes = document.querySelector('.tabla-envoltura tbody');
+  const buscarCliente = document.getElementById('buscarCliente');
+
+  const normalizarTexto = (texto) => (texto || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+  if (cuerpoTablaClientes && buscarCliente) {
     buscarCliente.addEventListener('input', () => {
       const termino = normalizarTexto(buscarCliente.value);
       cuerpoTablaClientes.querySelectorAll('tr[data-registro]').forEach((fila) => {
@@ -171,7 +215,7 @@
       document.getElementById('modalDetalle').showModal();
     });
   }
-</script>
+</script> -->
 
 </body>
 
