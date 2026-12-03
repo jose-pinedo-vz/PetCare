@@ -125,6 +125,9 @@ if ($modalError === 'eliminar') {
                 max-height: 360px;
             }
         }
+        #modalEliminar .jaula-dialog-contenido p:first-child { 
+            margin-top: -8px; 
+        }
   </style>
 </head>
 
@@ -249,95 +252,111 @@ if ($modalError === 'eliminar') {
 
 
 <!-- Modal para agregar -->
-<dialog id="modalAgregar" class="inventario-dialog">
+<!--<dialog id="modalAgregar" class="inventario-dialog"> -->
+<dialog class="jaula-dialog" id="modalAgregar" aria-labelledby="titulo-agregar">
+    <div class="jaula-dialog-encabezado">
+        <h2 id="titulo-agregar">Nueva vacuna</h2>
+        <button type="button" class="jaula-dialog-cerrar" onclick="cerrarAgregar()" aria-label="Cerrar">×</button>
+    </div>
 
-    <h2>Nueva vacuna</h2>
+    <div class="jaula-dialog-contenido">
+        <form id="formAgregar" method="POST" action="../controllers/veterinaria_vacunas.php">
+          <input type="hidden" name="accion" value="agregarVacuna">
 
-    <form id="formAgregar" method="POST" action="../controllers/veterinaria_vacunas.php">
-      <input type="hidden" name="accion" value="agregarVacuna">
+            <?php if ($modalError === 'agregar' && $mensajeError !== ''): ?>
+                <div class="msg-error"> <?php echo htmlspecialchars($mensajeError) ?></div>
+            <?php endif; ?>
 
-    <?php if ($modalError === 'agregar' && $mensajeError !== ''): ?>
-        <div class="msg-error"> <?php echo htmlspecialchars($mensajeError) ?></div>
-    <?php endif; ?>
+              <label class="label-campo">Nombre:</label>
+              <input type="text" class="campo" id="nombreAgregar" name="nombre" maxlength="50" placeholder="Nombre de la vacuna" required value="<?php echo $modalError === 'agregar' ? htmlspecialchars($oldNombre) : '' ?>">
 
-      <label class="label-campo">Nombre:</label>
-          <input type="text" class="campo" id="nombreAgregar" name="nombre" maxlength="50" placeholder="Nombre de la vacuna" required value="<?php echo $modalError === 'agregar' ? htmlspecialchars($oldNombre) : '' ?>">
+              <label class="label-campo">Especie:</label>
+              <select class="campo" id="especieAgregar" name="especie" required>
+                  <option value="" selected disabled>Elige una especie</option>
 
-      <label class="label-campo">Especie:</label>
-      <select class="campo" id="especieAgregar" name="especie" required>
-          <option value="" selected disabled>Elige una especie</option>
+                  <?php foreach ($especies as $e): ?>
+                  <option value="<?= (int)$e['id'] ?>" <?php echo ($modalError === 'agregar' && (string)$oldEspecie === (string)$e['id']) ? 'selected' : '' ?>> 
+                        <?= htmlspecialchars($e['nombre']) ?>
+                    </option>
+                  <?php endforeach; ?>
+              </select>
 
-          <?php foreach ($especies as $e): ?>
-          <option value="<?= (int)$e['id'] ?>" <?php echo ($modalError === 'agregar' && (string)$oldEspecie === (string)$e['id']) ? 'selected' : '' ?>> 
-                <?= htmlspecialchars($e['nombre']) ?>
-            </option>
-          <?php endforeach; ?>
-      </select>
-
-      <div class="inventario-dialog-acciones">
-        <button type="button" class="btn-secundario" onclick="cerrarAgregar()">Cancelar</button>
-        <button type="submit" class="btn">Guardar vacuna</button>
-      </div>
-    </form>
+              <!--<div class="inventario-dialog-acciones"> -->
+              <div class="jaula-dialog-acciones">
+                <button type="button" class="btn-secundario" onclick="cerrarAgregar()">Cancelar</button>
+                <button type="submit" class="btn">Guardar vacuna</button>
+              </div>
+        </form>
 </dialog>
 
 
 <!-- Modal para editar -->
-<dialog id="modalEditar" class="inventario-dialog">
+<!--<dialog id="modalEditar" class="inventario-dialog"> --> 
+<dialog class="jaula-dialog" id="modalEditar" aria-labelledby="titulo-editar">
 
-    <h2>Editar vacuna</h2>
+    <div class="jaula-dialog-encabezado">
+        <h2 id="titulo-editar">Editar vacuna</h2>
+        <button type="button" class="jaula-dialog-cerrar" onclick="cerrarEditar()" aria-label="Cerrar">×</button>
+    </div>
 
-    <form id="formEditar" method="POST" action="../controllers/veterinaria_vacunas.php">
-      <input type="hidden" name="accion" value="editarVacuna">
-      <input type="hidden" name="id" id="idEditar" value="<?php echo $modalError === 'editar' ? htmlspecialchars($oldId) : '' ?>">
+    <div class="jaula-dialog-contenido"> 
+        <form id="formEditar" method="POST" action="../controllers/veterinaria_vacunas.php">
+          <input type="hidden" name="accion" value="editarVacuna">
+          <input type="hidden" name="id" id="idEditar" value="<?php echo $modalError === 'editar' ? htmlspecialchars($oldId) : '' ?>">
 
-      <?php if ($modalError === 'editar' && $mensajeError !== ''): ?>
-        <div class="msg-error"> <?php echo htmlspecialchars($mensajeError) ?> </div>
-      <?php endif; ?>
+          <?php if ($modalError === 'editar' && $mensajeError !== ''): ?>
+            <div class="msg-error"> <?php echo htmlspecialchars($mensajeError) ?> </div>
+          <?php endif; ?>
 
-      <label class="label-campo">Nombre:</label>
-          <input type="text" class="campo" id="nombreEditar" name="nombre" maxlength="50" value="<?php echo $modalError === 'editar' ? htmlspecialchars($oldNombre) : '' ?>" required>
+          <label class="label-campo">Nombre:</label>
+              <input type="text" class="campo" id="nombreEditar" name="nombre" maxlength="50" value="<?php echo $modalError === 'editar' ? htmlspecialchars($oldNombre) : '' ?>" required>
 
-      <label class="label-campo">Especie:</label>
-      <select class="campo" id="especieEditar" name="especie" required>
-          <option value="" selected disabled>Elige una especie</option>
-          <?php foreach ($especies as $e): ?>
-              <option value="<?= (int)$e['id'] ?>" <?php echo ($modalError === 'editar' && (string)$oldEspecie === (string)$e['id']) ? 'selected' : '' ?>>
-                  <?= htmlspecialchars($e['nombre']) ?>
-              </option>
-          <?php endforeach; ?>
-      </select>
+          <label class="label-campo">Especie:</label>
+          <select class="campo" id="especieEditar" name="especie" required>
+              <option value="" selected disabled>Elige una especie</option>
+              <?php foreach ($especies as $e): ?>
+                  <option value="<?= (int)$e['id'] ?>" <?php echo ($modalError === 'editar' && (string)$oldEspecie === (string)$e['id']) ? 'selected' : '' ?>>
+                      <?= htmlspecialchars($e['nombre']) ?>
+                  </option>
+              <?php endforeach; ?>
+          </select>
 
-      <div class="inventario-dialog-acciones">
-        <button type="button" class="btn-secundario" onclick="cerrarEditar()"> Cancelar </button>
-        <button type="submit" class="btn">Guardar cambios</button>
-      </div>
-    </form>
+          <!--<div class="inventario-dialog-acciones"> -->
+            <div class="jaula-dialog-acciones">
+            <button type="button" class="btn-secundario" onclick="cerrarEditar()"> Cancelar </button>
+            <button type="submit" class="btn">Guardar cambios</button>
+          </div>
+        </form>
+    </div>
 </dialog>
 
 
 <!-- Modal para eliminar -->
-<dialog id="modalEliminar" class="inventario-dialog">
-  <h2>Eliminar vacuna</h2>
-
-<?php if ($modalError === 'eliminar' && $mensajeError !== ''):  ?>
-    <div class="msg-error"> <?php echo htmlspecialchars($mensajeError) ?> </div>
-<?php endif; ?>
-
-  <div class="confirmacion">
-    <p>¿Seguro que deseas eliminar esta vacuna?</p>
-    <strong id="vacunaEliminar"> <?php echo htmlspecialchars($nombreEliminar)?> </strong>
-
-  </div>
-  
-  <form method="POST" action="../controllers/veterinaria_vacunas.php">
-    <input type="hidden" name="accion" value="eliminarVacuna">
-    <input type="hidden" name="id" id="idEliminar" value="<?php echo $modalError === 'eliminar' ? htmlspecialchars($oldId) : '' ?>">
-    <div class="inventario-dialog-acciones">
-      <button type="button" class="btn-secundario" onclick="cerrarEliminar()">No</button>
-      <button type="submit" class="btn btn-eliminar">Sí, eliminar</button>
+<!-- <dialog id="modalEliminar" class="inventario-dialog"> --> 
+ <dialog class="jaula-dialog" id="modalEliminar" aria-labelledby="titulo-eliminar">
+    <div class="jaula-dialog-encabezado">
+        <h2 id="titulo-eliminar">Eliminar vacuna</h2>
+        <button type="button" class="jaula-dialog-cerrar" onclick="cerrarEliminar()" aria-label="Cerrar">×</button>
     </div>
-  </form>
+
+    <div class="jaula-dialog-contenido">
+        <?php if ($modalError === 'eliminar' && $mensajeError !== ''):  ?>
+            <div class="msg-error"> <?php echo htmlspecialchars($mensajeError) ?> </div>
+        <?php endif; ?>
+
+        <p>¿Seguro que deseas eliminar esta vacuna?</p>
+        <strong id="vacunaEliminar"> <?php echo htmlspecialchars($nombreEliminar)?> </strong>
+      
+        <form method="POST" action="../controllers/veterinaria_vacunas.php">
+            <input type="hidden" name="accion" value="eliminarVacuna">
+            <input type="hidden" name="id" id="idEliminar" value="<?php echo $modalError === 'eliminar' ? htmlspecialchars($oldId) : '' ?>">
+            <!--<div class="inventario-dialog-acciones"> -->
+            <div class="jaula-dialog-acciones">
+              <button type="button" class="btn-secundario" onclick="cerrarEliminar()">No</button>
+              <button type="submit" class="btn btn-eliminar">Sí, eliminar</button>
+            </div>
+        </form>
+    </div>
 </dialog>
 
 
