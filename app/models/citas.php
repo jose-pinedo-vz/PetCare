@@ -722,7 +722,7 @@
         {
             try
             {
-                $query = "SELECT id_cliente, nombre, apellido FROM clientes";
+                $query = "SELECT id_cliente, nombre, apellido FROM clientes WHERE esta_activo = 1";
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 $stml->execute([]);
