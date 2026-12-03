@@ -294,7 +294,7 @@ $vacunasViejasStr = is_array($vacunasViejas) ? array_map('strval', $vacunasVieja
                   <div>
                     <label class="label-campo" for="vacuna_proxima_<?= $idVac ?>">Próxima aplicación:</label>
                     <input type="date" class="campo" id="vacuna_proxima_<?= $idVac ?>" name="vacunas_proxima[<?= $idVac ?>]"
-                      min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+5 years')) ?>"
+                      min="<?= date('Y-m-d', strtotime('+1 day')) ?>" max="<?= date('Y-m-d', strtotime('+5 years')) ?>"
                       value="<?= htmlspecialchars($fechaProx) ?>" disabled>
                   </div>
                   <div>

@@ -173,7 +173,7 @@ try {
 					<input class="campo" id="pedido-precio" name="precio_compra" type="number" min="0.01" max="99999999.99" step="0.01" readonly required>
 				</div>
 				<div class="lote-campo">
-					<label for="pedido-ubicacion">Ubicación estanteria</label>
+					<label for="pedido-ubicacion">Ubicación estantería</label>
 					<input class="campo" id="pedido-ubicacion" name="ubicacion" type="text" maxlength="20" pattern="(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-Z0-9ñÑ_-]+" required>
 				</div>
 				<div class="lote-campo">

@@ -79,7 +79,8 @@ class PagosAdmin
 
         $sql = "SELECT c.id_cita AS id, c.servicio AS id_servicio, " . self::momento($db) . " AS fecha, c.estado_cita,
                        CONCAT(cl.nombre, ' ', cl.apellido) AS cliente, m.nombre AS mascota, m.especie,
-                       s.nombre AS servicio, s.categoria, COALESCE(s.precio, 0) AS total,
+                       s.nombre AS servicio, s.categoria,
+                       COALESCE((SELECT fm.costo FROM ficha_medica fm WHERE fm.id_consulta = c.id_cita ORDER BY fm.id_ficha DESC LIMIT 1), s.precio, 0) AS total,
                        COALESCE((SELECT SUM(p.monto) FROM pagos_cita p WHERE p.id_cita = c.id_cita AND p.devuelto = 0), 0) AS abonado
                 FROM citas c
                 LEFT JOIN clientes cl ON cl.id_cliente = c.cliente

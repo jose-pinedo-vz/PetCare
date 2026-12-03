@@ -86,15 +86,15 @@ $d = $id > 0 ? Ventas::detalleVenta($id) : null;
         <div class="sep"></div>
         <h2>BANCO EMISOR - COMPROBANTE</h2>
         <?php
-        linea('Operacion', $b['folio']);
+        linea('Operación', $b['folio']);
         linea('Estado', strtoupper($b['estado']), 'fuerte');
         linea('Comercio', $b['comercio']);
         linea('Tarjeta', $b['tarjeta']);
         linea('Monto', din($b['monto']) . ' MXN');
         linea('Fecha y hora', fechaCorta($b['fecha']));
-        linea('Codigo resp.', $b['codigo']);
+        linea('Código resp.', $b['codigo']);
         ?>
-        <p>Mensaje: <?php echo h($b['codigo'] === '00' ? 'Transaccion autorizada con exito' : $b['estado']); ?></p>
+        <p>Mensaje: <?php echo h($b['codigo'] === '00' ? 'Transacción autorizada con éxito' : $b['estado']); ?></p>
     <?php endif; ?>
 
     <div class="sep"></div>

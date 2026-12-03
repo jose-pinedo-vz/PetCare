@@ -136,7 +136,53 @@ if ($datos['cantidad'] === '') {
 }
 $cantidad = filter_var($datos['cantidad'], FILTER_VALIDATE_INT);
 if ($datos['cantidad'] !== '' && ($cantidad === false || $cantidad <= 0)) {
-    $errores[] = 'La cantidad debe ser un número entero, mayor que cero.';
+    if (preg_match('/^\d+$/D', $datos['cantidad']) && $idProducto !== false && $idProducto >= 1) {
+        try {
+            $productoMaximo = null;
+            foreach (Lotes::obtenerProductosActivosConProveedor() as $productoDisponible) {
+                if ((int) $productoDisponible['id_producto'] === (int) $idProducto) {
+                    $productoMaximo = (int) $productoDisponible['existencia_maxima'];
+                    break;
+                }
+            }
+            if ($productoMaximo !== null && $productoMaximo > 0) {
+                $cantidadIngresa = ltrim($datos['cantidad'], '0');
+                $cantidadTextoMaximo = (string) $productoMaximo;
+                $cantidadExcede = $cantidadIngresa === ''
+                    || strlen($cantidadIngresa) > strlen($cantidadTextoMaximo)
+                    || (strlen($cantidadIngresa) === strlen($cantidadTextoMaximo) && strcmp($cantidadIngresa, $cantidadTextoMaximo) > 0);
+                if ($cantidadExcede) {
+                    $errores[] = 'La cantidad excede el máximo permitido: ' . $productoMaximo . '.';
+                } else {
+                    $errores[] = 'La cantidad debe ser un número entero mayor que cero.';
+                }
+            } else {
+                $errores[] = 'La cantidad debe ser un número entero mayor que cero.';
+            }
+        } catch (Throwable $e) {
+            $errores[] = 'La cantidad debe ser un número entero válido y mayor que cero.';
+        }
+    } else {
+        $errores[] = 'La cantidad debe ser un número entero mayor que cero.';
+    }
+} elseif ($cantidad !== false && $cantidad !== null && $cantidad > 0) {
+    if ($idProducto !== false && $idProducto >= 1) {
+        try {
+            foreach (Lotes::obtenerProductosActivosConProveedor() as $productoDisponible) {
+                if (
+                    (int) $productoDisponible['id_producto'] === (int) $idProducto
+                    && (int) $productoDisponible['existencia_maxima'] > 0
+                    && $cantidad > (int) $productoDisponible['existencia_maxima']
+                ) {
+                    $maximo = (int) $productoDisponible['existencia_maxima'];
+                    $errores[] = 'La cantidad ingresada (' . $cantidad . ') excede el máximo permitido: ' . $maximo . '.';
+                    break;
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('Error al validar el máximo de cantidad del lote: ' . $e->getMessage());
+        }
+    }
 }
 
 if (
@@ -200,7 +246,11 @@ try {
     }
 } catch (Exception $e) {
     error_log('Error al registrar lote: ' . $e->getMessage());
-    $_SESSION['errores'] = ['No se pudo registrar el lote. Revisa los datos e inténtalo nuevamente.'];
+    $_SESSION['errores'] = [
+        $e instanceof DomainException
+            ? $e->getMessage()
+            : 'No se pudo registrar el lote. Revisa los datos e inténtalo nuevamente.',
+    ];
     $_SESSION['old'] = $datos;
     $_SESSION['abrir_formulario_lote'] = true;
     header('Location: ../views/lotes.php#lotes');

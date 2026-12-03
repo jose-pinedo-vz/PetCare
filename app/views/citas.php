@@ -57,7 +57,7 @@ if (session_status() === PHP_SESSION_NONE)
           <?php
           }else
               {
-                ?><td><h3>Solo el responsable puede ejecutar esta accion.</h3></td><?php
+                ?><td><h3>Solo el responsable puede ejecutar esta acción.</h3></td><?php
               }
           ?>
         </tr>

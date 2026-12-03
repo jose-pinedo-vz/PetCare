@@ -819,7 +819,7 @@
                 if (!modalConfirmado.open) modalConfirmado.showModal();
             }
         } catch (e) {
-            mostrarError('Error de conexion con el servidor.');
+            mostrarError('Error de conexión con el servidor.');
         } finally {
             // No deja los datos sensibles en memoria
             datosPago = null;
@@ -938,7 +938,7 @@
                     errorFactura(r.error || 'No se pudo guardar la factura.');
                 }
             } catch (err) {
-                errorFactura('Error de conexion con el servidor.');
+                errorFactura('Error de conexión con el servidor.');
             } finally {
                 enviandoFactura = false;
             }

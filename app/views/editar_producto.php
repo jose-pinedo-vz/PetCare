@@ -23,6 +23,11 @@ $categorias = Categoria::obtenerCategoriasActivas();
 require_once __DIR__ . '/../models/Productos.php';
 $id_producto = (int)($_GET['id'] ?? $old['id'] ?? 0);
 $producto = Productos::obtenerProductoPorId((int)($id_producto));
+if ($producto === null) {
+    header("Location: inventario.php");
+    exit();
+}
+
 $precioCompraLote = Productos::obtenerPrecioCompra($id_producto);
 $idCategoriaSeleccionada = (int) ($old['id_categoria'] ?? $producto['id_categoria'] ?? 0);
 if (

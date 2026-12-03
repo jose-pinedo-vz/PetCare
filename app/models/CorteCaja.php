@@ -310,17 +310,23 @@ final class CorteCaja
     public static function fondoSugerido(PDO $db, int $empleado): float
     {
         $stmt = $db->prepare(
-            "SELECT efectivo_contado, fondo_inicial FROM corte_de_caja
-             WHERE empleado_apertura = :empleado AND tipo = 'diario' AND estado = 'cerrado'
-             ORDER BY cierre DESC LIMIT 1"
+            "SELECT c.efectivo_contado,
+                    COALESCE((
+                        SELECT SUM(m.importe)
+                        FROM movimientos_de_caja m
+                        WHERE m.corte = c.id AND m.tipo = 'retiro'
+                          AND m.concepto = 'Entrega de excedente a resguardo'
+                    ), 0) AS resguardo_automatico
+             FROM corte_de_caja c
+             WHERE c.empleado_apertura = :empleado AND c.tipo = 'diario' AND c.estado = 'cerrado'
+             ORDER BY c.cierre DESC LIMIT 1"
         );
         $stmt->execute([':empleado' => $empleado]);
         $ultimo = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$ultimo || $ultimo['efectivo_contado'] === null) {
             return self::FONDO_INICIAL;
         }
-        // Al cerrar, el excedente se va a resguardo y en caja queda el fondo (o lo que hubo si faltaba)
-        return round(max(min((float)$ultimo['efectivo_contado'], (float)$ultimo['fondo_inicial']), 0), 2);
+        return round(max((float)$ultimo['efectivo_contado'] - (float)$ultimo['resguardo_automatico'], 0), 2);
     }
 
     public static function crearCorte(PDO $db, int $empleado, string $turno, float $fondoInicial = self::FONDO_INICIAL): int
@@ -497,7 +503,7 @@ final class CorteCaja
     ): array {
         $db->beginTransaction();
         try {
-            $fila = self::bloquearCorteAbierto($db, $corte, $empleado);
+            self::bloquearCorteAbierto($db, $corte, $empleado);
             $esperadoActual = self::calcularEfectivoEsperado($db, $corte);
             if (round($esperadoActual, 2) !== round($esperadoDeclarado, 2)) {
                 throw new DomainException(
@@ -512,7 +518,7 @@ final class CorteCaja
                     throw new DomainException('Los totales del corte exceden el límite monetario de la base de datos.');
                 }
             }
-            $excedente = round(max($contado - (float)$fila['fondo_inicial'], 0), 2);
+            $excedente = round(max($diferencia, 0), 2);
 
             if ($excedente > 0) {
                 $retiro = $db->prepare(
@@ -564,7 +570,7 @@ final class CorteCaja
 
             return [
                 'excedente' => $excedente,
-                'faltante_fondo' => round(max((float)$fila['fondo_inicial'] - $contado, 0), 2),
+                'ventas_efectivo' => $totales['ventas_efectivo'],
             ];
         } catch (Throwable $e) {
             if ($db->inTransaction()) {
@@ -812,11 +818,13 @@ final class CorteCaja
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $fila) {
             $totales[$fila['forma_pago']] = round((float)$fila['total'], 2);
         }
+        $ventasEfectivo = round($totales['efectivo'], 2);
         $citas = self::pagosCitaNoEfectivo($db, $corte);
         $totales['efectivo'] = round($totales['efectivo'] + $citas['efectivo'], 2);
         $totales['tarjeta'] = round($totales['tarjeta'] + $citas['tarjeta'], 2);
         $totales['transferencia'] = round($totales['transferencia'] + $citas['transferencia'], 2);
         $totales['general'] = round(array_sum($totales), 2);
+        $totales['ventas_efectivo'] = $ventasEfectivo;
 
         return $totales;
     }
