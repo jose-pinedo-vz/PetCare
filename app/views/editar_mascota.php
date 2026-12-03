@@ -6,6 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../models/Mascota.php';
 require_once __DIR__ . '/../models/Cliente.php';
 require_once __DIR__ . '/../controllers/fecha.php';
+require_once __DIR__ . '/../controllers/validar_mascota.php';
 
 
 $idMascota = filter_input(INPUT_GET, 'id_mascota', FILTER_VALIDATE_INT);
@@ -27,6 +28,14 @@ $old     = $_SESSION['old'] ?? [];
 
 unset($_SESSION['errores']);
 unset($_SESSION['old']);
+
+// Foto nueva ya subida en el intento anterior; si se entra de nuevo al formulario se descarta y se borra
+$contextoFoto = 'editar_' . $idMascota;
+$fotoTemporal = fotoTemporalMascota($contextoFoto) ?? '';
+if ($fotoTemporal === '' || !$old || ($old['fotografia'] ?? null) !== $fotoTemporal) {
+    descartarFotoTemporalMascota($contextoFoto, true);
+    $fotoTemporal = '';
+}
 
 // actualizar_mascota.php tambien puede mandar los errores por ?error=a | b | c
 if (!empty($_GET['error'])) {
@@ -341,9 +350,17 @@ foreach ($especies as $registroEspecie) {
           <label class="label-campo" for="fotografia">Fotografía:</label>
           <input type="file" class="campo" id="fotografia" name="fotografia" accept="image/*">
 
-          <div id="contenedor-imagen-nueva" style="margin-top: 12px; display: none;">
+          <?php if ($fotoTemporal !== ''): ?>
+            <input type="hidden" name="fotografia_temporal" value="<?= htmlspecialchars($fotoTemporal) ?>">
+          <?php endif; ?>
+          <div id="contenedor-imagen-nueva" style="margin-top: 12px; display: <?= $fotoTemporal !== '' ? 'block' : 'none' ?>;">
               <p style="margin: 0 0 4px 0; font-size: 0.75rem; color: #b0bec5; letter-spacing: 0.5px; font-weight: 600;">Imagen nueva</p>
-              <img id="preview-crop" alt="Vista previa recortada (cuadrado)">
+              <?php if ($fotoTemporal !== ''): ?>
+                <img id="preview-crop" alt="Vista previa recortada (cuadrado)" src="../../<?= htmlspecialchars($fotoTemporal) ?>" style="display: block;">
+                <p style="margin: 3px 0 0 0; font-size: 0.85rem; color: #90a4ae;">Se usará esta foto al guardar. Elige otra solo si quieres cambiarla.</p>
+              <?php else: ?>
+                <img id="preview-crop" alt="Vista previa recortada (cuadrado)">
+              <?php endif; ?>
           </div>
 
           <?php if (!empty($mascota['fotografia'])): ?>

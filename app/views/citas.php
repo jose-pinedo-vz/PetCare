@@ -180,17 +180,23 @@ if (session_status() === PHP_SESSION_NONE)
         <a class="btn" href="agendarCita.php">+ Agendar cita</a>
       </div>
 
+      <?php if (isset($_SESSION['error'])): ?>
+        <div class="msg-error">
+          <?php echo htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?>
+        </div>
+      <?php endif; ?>
+
       
       <?php 
         $exito = $_GET['exito'] ?? '';
         if ($exito === '1')
         {
+          unset($_SESSION['error'])
           ?> <div class="msg-success"><h3>La cita se agendó correctamente.</h3></div> <?php
-        } elseif ($exito === '2') {
-          ?> <div class="msg-success"><h3>La consulta se terminó correctamente.</h3></div> <?php
-        }
+        } 
         elseif ($exito === '2')
         {
+          unset($_SESSION['error'])
           ?> <div class="msg-success"><h3>La consulta se guardó correctamente.</h3></div> <?php
         }
       ?>

@@ -40,6 +40,7 @@ try {
             'peso' => trim($_POST['peso'] ?? ''),
             'tamanio' => trim($_POST['tamanio'] ?? ''),
             'fotografia' => $_FILES['fotografia'] ?? null,
+            'fotografia_temporal' => trim($_POST['fotografia_temporal'] ?? ''),
             'id_cliente' => trim($_POST['id_cliente'] ?? ''),
             'id_veterinario' => trim($_POST['id_veterinario'] ?? ''),
             'alergias' => trim($_POST['alergias'] ?? ''),
