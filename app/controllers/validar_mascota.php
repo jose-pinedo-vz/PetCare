@@ -75,9 +75,7 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
         $errores[] = "El nombre no puede tener más de 20 letras.";
     } else if (!preg_match("/^\p{L}[\p{L} .'\-]*$/u", trim($datos['nombre'] ?? ''))){
         $errores[] = "El nombre solo puede llevar letras, espacios, punto, apóstrofo o guion.";
-    }else if (!preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s]+$/u', $datos['nombre'])) {
-        $errores[] = "El nombre no puede contener caracteres especiales.";
-    } 
+    }
 
     // Especie obligatorio
     if (empty(trim($datos['especie']))) {
