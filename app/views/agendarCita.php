@@ -190,11 +190,13 @@ $tieneCajaAbierta = $idEmpCaja > 0 && CorteCaja::obtenerCorteAbierto(ConexionDB:
               <?php 
                 $valorOldResponsable = $_SESSION['oldResponsable'] ?? '';
                 unset($_SESSION['oldResponsable']); 
-                $responsable = consultarResponsable((int)$valorOldResponsable);
-                $responsable = $responsable['nombre'] . " " . $responsable['apellido'];
+                
 
                 if (!empty($valorOldResponsable))
-                { ?> 
+                { 
+                  $responsable = consultarResponsable((int)$valorOldResponsable);
+                  $responsable = $responsable['nombre'] . " " . $responsable['apellido'];
+                  ?> 
                   <option value="<?php echo htmlspecialchars((string)$valorOldResponsable); ?>" selected>
                     <?php echo htmlspecialchars($responsable); ?>
                   </option>

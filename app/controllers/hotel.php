@@ -116,6 +116,13 @@ function validar_datos_hotel(array $datos) {
         }
     }
 
+    if (!empty($datos['id_mascota']) && Hotel::existeMascota((int)$datos['id_mascota']) && $fechaSalida instanceof DateTime) {
+        $validacionVacunas = Hotel::validarVacunasMascota((int)$datos['id_mascota'], $fechaSalida->format('Y-m-d'));
+        if (!$validacionVacunas['consulta_ok'] || !$validacionVacunas['valida']) {
+            $errores = array_merge($errores, $validacionVacunas['errores']);
+        }
+    }
+
     //El numero de noches es obligatoria
     if (empty($datos['num_noches'])) {
         $errores[] = "El numero de noches es obligatorio.";

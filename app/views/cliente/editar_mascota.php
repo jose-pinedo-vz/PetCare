@@ -38,7 +38,7 @@ $foto = rutaFotoMascota($mascota['fotografia']);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Editar mascota</title>
     <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+    <link rel="stylesheet" href="../js/libs/cropperjs/cropper.min.css">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -186,7 +186,7 @@ $foto = rutaFotoMascota($mascota['fotografia']);
         <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
     </footer>
     <!-- Recorte de la foto: mismo código que el formulario del empleado -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <script src="../js/libs/cropperjs/cropper.min.js"></script>
     <script src="../js/crop-mascota.js"></script>
     <script>
     // Cuando ya hay foto recortada se oculta la foto anterior (o el recuadro vacío)

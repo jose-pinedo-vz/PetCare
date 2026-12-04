@@ -68,7 +68,7 @@ function old(string $clave): string
                 <option value="<?php echo htmlspecialchars((string)($_SESSION['oldTipoBanio'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldTipoBanio'] ?? '')); unset($_SESSION['oldTipoBanio']); ?></option>
               <?php } else { ?> <option value="">Selecciona un tipo</option> <?php }?> 
 
-              <option value="Interno">Baño normal</option>
+              <option value="Baño normal">Baño normal</option>
               <option value="Baño antipulga">Baño antipulgas</option>
             </select>
           </div>
@@ -99,7 +99,7 @@ function old(string $clave): string
 
               <option value="Ninguno">Ninguno</option>
               <option value="Hidratación de cojinetes y nariz">Hidratación de cojinetes y nariz</option>
-              <option value="Shampoo para pelo largo">Limpieza profunda de oídos</option>
+              <option value="Limpieza profunda de oídos">Limpieza profunda de oídos</option>
             </select>
           </div>
 
@@ -118,14 +118,14 @@ function old(string $clave): string
           </div>
 
           <div>
-            <label class="label-campo" for="Cepillado">Secado *:</label>
+            <label class="label-campo" for="Secado">Secado *:</label>
             <select class="campo" name="Secado" id="Secado" required>
 
               <?php if (!empty($_SESSION['oldSecado'])) { ?>
                 <option value="<?php echo htmlspecialchars((string)($_SESSION['oldSecado'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldSecado'] ?? '')); unset($_SESSION['oldSecado']); ?></option>
               <?php } else { ?> <option value="">Selecciona un tipo de secado</option> <?php }?>
 
-              <option value="">Selecciona un tipo de secado</option>
+              <!-- <option value="">Selecciona un tipo de secado</option> -->
               <option value="Secado a toalla y aire tibio">Secado a toalla y aire tibio</option>
               <option value="Secado rápido">Secado rápido</option>
               <option value="No aplica">No aplica</option>
@@ -135,22 +135,22 @@ function old(string $clave): string
 
       <fieldset>
           <div class="campo-completo">
-            <label class="label-campo" for="observaciones">Observaciones:</label>
-            <textarea class="campo" id="observaciones" name="observaciones" rows="3" maxlength="1000"
+            <label class="label-campo" for="observaciones">Observaciones *:</label>
+            <textarea class="campo" id="observaciones" name="observaciones" rows="3" maxlength="1000" required
               placeholder="Notas u observaciones adicionales"><?= old('oldObservaciones'); unset($_SESSION['oldObservaciones']); ?></textarea>
           </div>
             
 
         <div class="campo-completo">
-            <label class="label-campo" for="Condiciones_recibidas">Condiciones recibidas:</label>
-            <textarea class="campo" id="Condiciones_recibidas" name="Condiciones_recibidas" rows="3" maxlength="1000"
+            <label class="label-campo" for="Condiciones_recibidas">Condiciones recibidas *:</label>
+            <textarea class="campo" id="Condiciones_recibidas" name="Condiciones_recibidas" rows="3" maxlength="1000" required
               placeholder="Condiciones en las que se recibió"><?= old('oldCondiciones_recibidas'); unset($_SESSION['oldCondiciones_recibidas']); ?></textarea>
           </div>
 
 
         <div class="campo-completo">
-            <label class="label-campo" for="Condiciones_entrega">Condiciones de entrega:</label>
-            <textarea class="campo" id="Condiciones_entrega" name="Condiciones_entrega" rows="3" maxlength="1000"
+            <label class="label-campo" for="Condiciones_entrega">Condiciones de entrega *:</label>
+            <textarea class="campo" id="Condiciones_entrega" name="Condiciones_entrega" rows="3" maxlength="1000" required
               placeholder="Condiciones en las que se entregó"><?= old('oldCondiciones_entrega'); unset($_SESSION['oldCondiciones_entrega']); ?></textarea>
           </div>
 

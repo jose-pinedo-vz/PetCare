@@ -68,6 +68,11 @@
   color: #356a2e;
 }
 
+#estado_validacion_vacunas.historial-estado {
+  padding: 8px 12px;
+  font-size: 15px;
+}
+
 .historial-estado.pendiente {
   background: #ffe3a0;
   color: #80520b;

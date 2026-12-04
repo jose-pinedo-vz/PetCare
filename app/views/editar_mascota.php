@@ -1,7 +1,7 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../controllers/seguridad_mascotas.php';
+exigirPersonalMascotas();
+$csrfMascotas = tokenCsrfMascotas();
 
 require_once __DIR__ . '/../models/Mascota.php';
 require_once __DIR__ . '/../models/Cliente.php';
@@ -139,7 +139,7 @@ foreach ($especies as $registroEspecie) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Editar mascota</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+  <link rel="stylesheet" href="js/libs/cropperjs/cropper.min.css">
   <style>
     /* Switch Activo / Inactivo (si otra vista lo necesita, moverlo a css/v2/base.css) */
     .switch-fila { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
@@ -193,9 +193,10 @@ foreach ($especies as $registroEspecie) {
       </div>
     <?php endif; ?>
 
-    <form action="../controllers/actualizar_mascota.php" method="POST" enctype="multipart/form-data">
+    <form action="../controllers/actualizar_mascota.php" method="POST" enctype="multipart/form-data" data-envio-unico>
 
       <input type="hidden" id="id_mascota" name="id_mascota" value="<?= (int)$mascota['id_mascota'] ?>">
+      <input type="hidden" name="csrf" value="<?= $escapar($csrfMascotas) ?>">
 
       <fieldset>
         <legend>Datos básicos</legend>
@@ -203,7 +204,7 @@ foreach ($especies as $registroEspecie) {
         <div class="grid-formulario">
           <div>
             <label class="label-campo" for="nombre">Nombre *:</label>
-            <input type="text" class="campo" id="nombre" name="nombre" value="<?= dato($old, $mascota, 'nombre') ?>" required>
+            <input type="text" class="campo" id="nombre" name="nombre" maxlength="20" value="<?= dato($old, $mascota, 'nombre') ?>" required>
           </div>
 
           <div>
@@ -272,7 +273,7 @@ foreach ($especies as $registroEspecie) {
           
           <div id="contenedor-color-espec" style="<?= $colorActual === 'Otro' ? '' : 'display: none;' ?>">
             <label class="label-campo" for="color_espec">Especifique el color *:</label>
-            <input type="text" class="campo" id="color_espec" name="color_espec" style="border: 1px solid #3b82f6; background-color: #f9f9f9;"
+            <input type="text" class="campo" id="color_espec" name="color_espec" maxlength="50" style="border: 1px solid #3b82f6; background-color: #f9f9f9;"
                    value="<?= htmlspecialchars($colorEspecActual) ?>"
                    placeholder="Ej. Marrón rojizo" <?= $colorActual === 'Otro' ? 'required' : '' ?>>
           </div>
@@ -398,22 +399,22 @@ foreach ($especies as $registroEspecie) {
         <div class="grid-formulario">
           <div>
             <label class="label-campo" for="alergias">Alergias *:</label>
-            <textarea class="campo" id="alergias" name="alergias" rows="2"><?= dato($old, $mascota, 'alergias') ?></textarea>
+            <textarea class="campo" id="alergias" name="alergias" rows="2" maxlength="500"><?= dato($old, $mascota, 'alergias') ?></textarea>
           </div>
 
           <div>
             <label class="label-campo" for="enfermedades">Enfermedades *:</label>
-            <textarea class="campo" id="enfermedades" name="enfermedades" rows="2"><?= dato($old, $mascota, 'enfermedades') ?></textarea>
+            <textarea class="campo" id="enfermedades" name="enfermedades" rows="2" maxlength="500"><?= dato($old, $mascota, 'enfermedades') ?></textarea>
           </div>
 
           <div>
             <label class="label-campo" for="medicamentos">Medicamentos *:</label>
-            <textarea class="campo" id="medicamentos" name="medicamentos" rows="2"><?= dato($old, $mascota, 'medicamentos') ?></textarea>
+            <textarea class="campo" id="medicamentos" name="medicamentos" rows="2" maxlength="500"><?= dato($old, $mascota, 'medicamentos') ?></textarea>
           </div>
 
           <div>
             <label class="label-campo" for="condiciones_especiales">Condiciones especiales *:</label>
-            <textarea class="campo" id="condiciones_especiales" name="condiciones_especiales" rows="2"><?= dato($old, $mascota, 'condiciones_especiales') ?></textarea>
+            <textarea class="campo" id="condiciones_especiales" name="condiciones_especiales" rows="2" maxlength="500"><?= dato($old, $mascota, 'condiciones_especiales') ?></textarea>
           </div>
 
           <div class="campo-completo" id="contenedorVacunas">
@@ -465,17 +466,17 @@ foreach ($especies as $registroEspecie) {
 
           <div>
             <label class="label-campo" for="temperamento">Temperamento:</label>
-            <textarea class="campo" id="temperamento" name="temperamento" rows="2"><?= dato($old, $mascota, 'temperamento') ?></textarea>
+            <textarea class="campo" id="temperamento" name="temperamento" rows="2" maxlength="500"><?= dato($old, $mascota, 'temperamento') ?></textarea>
           </div>
 
           <div>
             <label class="label-campo" for="restricciones_para_manejo">Restricciones para manejo:</label>
-            <textarea class="campo" id="restricciones_para_manejo" name="restricciones_para_manejo" rows="2"><?= dato($old, $mascota, 'restricciones_para_manejo') ?></textarea>
+            <textarea class="campo" id="restricciones_para_manejo" name="restricciones_para_manejo" rows="2" maxlength="500"><?= dato($old, $mascota, 'restricciones_para_manejo') ?></textarea>
           </div>
 
           <div>
             <label class="label-campo" for="observaciones">Observaciones:</label>
-            <textarea class="campo" id="observaciones" name="observaciones" rows="2"><?= dato($old, $mascota, 'observaciones') ?></textarea>
+            <textarea class="campo" id="observaciones" name="observaciones" rows="2" maxlength="500"><?= dato($old, $mascota, 'observaciones') ?></textarea>
           </div>
 
           <div>
@@ -503,7 +504,7 @@ foreach ($especies as $registroEspecie) {
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+  <script src="js/libs/cropperjs/cropper.min.js"></script>
   <script src="js/crop-mascota.js"></script>
   <script src="js/mascota.js"></script>
 

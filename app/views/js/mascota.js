@@ -1,4 +1,35 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // Evita enviar el formulario dos veces (doble clic en Guardar).
+    // El botón no se desactiva: un botón desactivado no se envía y el servidor necesita su nombre.
+    document.querySelectorAll('form[data-envio-unico]').forEach((formulario) => {
+        let enviado = false;
+        let boton = null;
+        let textoOriginal = '';
+
+        formulario.addEventListener('submit', (evento) => {
+            if (enviado) {
+                evento.preventDefault();
+                return;
+            }
+            enviado = true;
+            boton = evento.submitter || null;
+            if (boton) {
+                textoOriginal = boton.textContent;
+                boton.textContent = 'Guardando...';
+                boton.setAttribute('aria-disabled', 'true');
+            }
+        });
+
+        // Al volver con el botón "atrás" del navegador se permite enviar de nuevo
+        window.addEventListener('pageshow', () => {
+            enviado = false;
+            if (boton) {
+                boton.textContent = textoOriginal;
+                boton.removeAttribute('aria-disabled');
+            }
+        });
+    });
+
     const buscadores = [
         {
             inputId: 'cliente_busqueda',

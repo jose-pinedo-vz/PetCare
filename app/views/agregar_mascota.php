@@ -1,7 +1,7 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../controllers/seguridad_mascotas.php';
+exigirPersonalMascotas();
+$csrfMascotas = tokenCsrfMascotas();
 
 require_once __DIR__ . '/../models/Cliente.php';
 require_once __DIR__ . '/../models/Mascota.php';
@@ -65,7 +65,7 @@ foreach ($especies as $registroEspecie) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Agregar mascota</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+  <link rel="stylesheet" href="js/libs/cropperjs/cropper.min.css">
     <style>
       .rejilla-vacunas {
         display: grid;
@@ -123,7 +123,8 @@ foreach ($especies as $registroEspecie) {
       </div>
     <?php endif; ?>
 
-    <form action="guardar_mascota.php" method="POST" enctype="multipart/form-data">
+    <form action="guardar_mascota.php" method="POST" enctype="multipart/form-data" id="formMascota" data-envio-unico>
+      <input type="hidden" name="csrf" value="<?= $escapar($csrfMascotas) ?>">
 
 <fieldset>
             <legend> Datos básicos</legend>
@@ -131,7 +132,7 @@ foreach ($especies as $registroEspecie) {
             <div class="grid-formulario">
               <div>
                 <label class="label-campo" class="label-campo" for="nombre" >Nombre *:</label>
-                <input type="text" class="campo" id="nombre" name="nombre" value="<?= htmlspecialchars($old['nombre'] ?? '') ?>" required >
+                <input type="text" class="campo" id="nombre" name="nombre" maxlength="20" value="<?= htmlspecialchars($old['nombre'] ?? '') ?>" required >
               </div>
 
               <div>
@@ -215,7 +216,7 @@ foreach ($especies as $registroEspecie) {
                   <div>
                       <label class="label-campo" for="color_espec" >
                           Especifique el color *:</label>
-                      <input type="text" class="campo" id="color_espec" name="color_espec" style="border: 1px solid #3b82f6; background-color: #f9f9f9;"
+                      <input type="text" class="campo" id="color_espec" name="color_espec" maxlength="50" style="border: 1px solid #3b82f6; background-color: #f9f9f9;"
                              value="<?= htmlspecialchars($old['color_espec'] ?? '') ?>"
                              placeholder="Ej. Marrón rojizo" required>
                   </div>
@@ -322,22 +323,22 @@ foreach ($especies as $registroEspecie) {
             <div class="grid-formulario">
               <div>
                 <label class="label-campo" for="alergias" >Alergias *:</label>
-                <textarea class="campo" id="alergias" name="alergias" rows="2" ><?= htmlspecialchars($old['alergias'] ?? '') ?></textarea>
+                <textarea class="campo" id="alergias" name="alergias" rows="2" maxlength="500" ><?= htmlspecialchars($old['alergias'] ?? '') ?></textarea>
               </div>
 
               <div>
                 <label class="label-campo" for="enfermedades" >Enfermedades *:</label>
-                <textarea class="campo" id="enfermedades" name="enfermedades" rows="2" ><?= htmlspecialchars($old['enfermedades'] ?? '') ?></textarea>
+                <textarea class="campo" id="enfermedades" name="enfermedades" rows="2" maxlength="500" ><?= htmlspecialchars($old['enfermedades'] ?? '') ?></textarea>
               </div>
 
               <div>
                 <label class="label-campo" for="medicamentos" >Medicamentos *:</label>
-                <textarea class="campo" id="medicamentos" name="medicamentos" rows="2" ><?= htmlspecialchars($old['medicamentos'] ?? '') ?></textarea>
+                <textarea class="campo" id="medicamentos" name="medicamentos" rows="2" maxlength="500" ><?= htmlspecialchars($old['medicamentos'] ?? '') ?></textarea>
               </div>
 
               <div>
                 <label class="label-campo" for="condiciones_especiales" >Condiciones especiales *:</label>
-                <textarea class="campo" id="condiciones_especiales" name="condiciones_especiales" rows="2" ><?= htmlspecialchars($old['condiciones_especiales'] ?? '') ?></textarea>
+                <textarea class="campo" id="condiciones_especiales" name="condiciones_especiales" rows="2" maxlength="500" ><?= htmlspecialchars($old['condiciones_especiales'] ?? '') ?></textarea>
               </div>
 
             <div class="campo-completo" id="contenedorVacunas">
@@ -367,17 +368,17 @@ foreach ($especies as $registroEspecie) {
 
               <div>
                 <label class="label-campo" for="temperamento">Temperamento:</label>
-                <textarea class="campo" id="temperamento" name="temperamento" rows="2" placeholder="Ej. Dócil, juguetón, tímido"><?= htmlspecialchars($old['temperamento'] ?? '') ?></textarea>
+                <textarea class="campo" id="temperamento" name="temperamento" rows="2" maxlength="500" placeholder="Ej. Dócil, juguetón, tímido"><?= htmlspecialchars($old['temperamento'] ?? '') ?></textarea>
               </div>
 
               <div>
                 <label class="label-campo" for="restricciones_para_manejo">Restricciones para manejo:</label>
-                <textarea class="campo" id="restricciones_para_manejo" name="restricciones_para_manejo" rows="2" placeholder="Ej. Cuidado con las patas"><?= htmlspecialchars($old['restricciones_para_manejo'] ?? '') ?></textarea>
+                <textarea class="campo" id="restricciones_para_manejo" name="restricciones_para_manejo" rows="2" maxlength="500" placeholder="Ej. Cuidado con las patas"><?= htmlspecialchars($old['restricciones_para_manejo'] ?? '') ?></textarea>
               </div>
 
               <div class="campo-completo">
                 <label class="label-campo" for="observaciones">Observaciones:</label>
-                <textarea class="campo" id="observaciones" name="observaciones" rows="2" placeholder="Observaciones generales"><?= htmlspecialchars($old['observaciones'] ?? '') ?></textarea>
+                <textarea class="campo" id="observaciones" name="observaciones" rows="2" maxlength="500" placeholder="Observaciones generales"><?= htmlspecialchars($old['observaciones'] ?? '') ?></textarea>
               </div>
             </div>
           </fieldset>
@@ -397,7 +398,7 @@ foreach ($especies as $registroEspecie) {
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+  <script src="js/libs/cropperjs/cropper.min.js"></script>
   <script src="js/crop-mascota.js"></script>
   <script src="js/mascota.js"></script>
 
