@@ -258,7 +258,7 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
      //}
 
     // Vacunas Opcional
-    if (is_array($datos['vacunas'])) {
+    if (isset($datos['vacunas']) && is_array($datos['vacunas'])) {
 
         $idEspecieMascota = null;
         foreach (Mascota::obtenerEspecies() as $registroEspecie) {
@@ -311,25 +311,35 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
         $datos['vacunas'] = $idsVacunas;
         $datos['fechas_vacunas'] = $fechasVacunas;
 
-    } elseif (empty(trim($datos['vacunas']))) {
+    } elseif (array_key_exists('vacunas', $datos) && empty(trim((string)$datos['vacunas']))) {
         $datos['vacunas'] = null;
     }
 
-    // Ultima Desaparasitacion obligatorio
-    if (empty(trim($datos['ultima_desparasitacion']))) {
-        $errores[] = "Debe especificar la última desparasitación.";
-    } else {
-        try {
-            $fechaActual    = new DateTime('today');
-            $fechaIngresada = new DateTime($datos['ultima_desparasitacion']);
-            if ($fechaIngresada > $fechaActual) {
-                $errores[] = "Desparasitación: No puede ser una fecha posterior a hoy.";
+    // Validar desparasitación solo cuando el formulario incluye ese campo.
+    $desparasitacionEnviada = array_key_exists('ultima_desparasitacion', $datos);
+    if (!$desparasitacionEnviada) {
+        $datos['ultima_desparasitacion'] = $actualizacion
+            ? ($mascotaActual['ultima_desparasitacion'] ?? '')
+            : '';
+    }
+
+    if ($desparasitacionEnviada || !$actualizacion) {
+        // Ultima Desaparasitacion obligatorio
+        if (empty(trim($datos['ultima_desparasitacion']))) {
+            $errores[] = "Debe especificar la última desparasitación.";
+        } else {
+            try {
+                $fechaActual    = new DateTime('today');
+                $fechaIngresada = new DateTime($datos['ultima_desparasitacion']);
+                if ($fechaIngresada > $fechaActual) {
+                    $errores[] = "Desparasitación: No puede ser una fecha posterior a hoy.";
+                }
+            } catch (Exception $e) {
+                $errores[] = "Desparasitación: Formato de fecha no válido.";
             }
-        } catch (Exception $e) {
-            $errores[] = "Desparasitación: Formato de fecha no válido.";
-        }
-        if (!empty($datos['edad']) && $datos['ultima_desparasitacion'] < $datos['edad']) {
-            $errores[] = "La fecha de la última desparasitación no puede ser anterior al nacimiento de la mascota.";
+            if (!empty($datos['edad']) && $datos['ultima_desparasitacion'] < $datos['edad']) {
+                $errores[] = "La fecha de la última desparasitación no puede ser anterior al nacimiento de la mascota.";
+            }
         }
     }
 

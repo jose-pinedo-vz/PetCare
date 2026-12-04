@@ -87,12 +87,12 @@ $paginaActiva = '';
                     <div class="formulario-rejilla">
                         <div class="campo">
                             <label class="campo__etiqueta" for="nombres">Nombre(s) <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="nombres" name="nombres" maxlength="50" value="<?= $v('nombres') ?>" required>
+                            <input class="campo__entrada" type="text" id="nombres" name="nombres" minlength="3" maxlength="50" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]*" title="Letras, espacios, punto, apóstrofo o guion" value="<?= $v('nombres') ?>" required>
                         </div>
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="apellidos">Apellidos <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="apellidos" name="apellidos" maxlength="100" value="<?= $v('apellidos') ?>" required>
+                            <input class="campo__entrada" type="text" id="apellidos" name="apellidos" maxlength="100" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]*" title="Letras, espacios, punto, apóstrofo o guion" value="<?= $v('apellidos') ?>" required>
                         </div>
 
                         <div class="campo">
@@ -109,7 +109,7 @@ $paginaActiva = '';
                     <div class="formulario-rejilla">
                         <div class="campo">
                             <label class="campo__etiqueta" for="emergencia_nombre">Nombre <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="emergencia_nombre" name="emergencia_nombre" maxlength="100" value="<?= $v('emergencia_nombre') ?>" required>
+                            <input class="campo__entrada" type="text" id="emergencia_nombre" name="emergencia_nombre" maxlength="100" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]*" title="Letras, espacios, punto, apóstrofo o guion" value="<?= $v('emergencia_nombre') ?>" required>
                         </div>
 
                         <div class="campo">

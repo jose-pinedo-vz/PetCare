@@ -55,6 +55,8 @@ if ($accion === 'datos') {
 
     $errores = [];
     $soloLetras = '/^[\p{L} ]+$/u';
+    // Nombres de persona: letras, espacios, punto, apostrofo o guion
+    $nombreValido = "/^\p{L}[\p{L} .'\-]*$/u";
 
     // Usuario: obligatorio, solo letras sin acentos, números y _, y que no lo tenga otro cliente
     if ($datos['usuario'] === '') {
@@ -73,20 +75,22 @@ if ($accion === 'datos') {
         }
     }
 
-    // Nombre y apellidos: obligatorios, solo letras
+    // Nombre y apellidos: obligatorios
     if ($datos['nombre'] === '') {
         $errores[] = 'Los nombres son obligatorios.';
+    } elseif (mb_strlen($datos['nombre']) < 3) {
+        $errores[] = 'El nombre debe tener al menos 3 caracteres.';
     } elseif (mb_strlen($datos['nombre']) > 50) {
         $errores[] = 'Los nombres no pueden tener más de 50 letras.';
-    } elseif (!preg_match($soloLetras, $datos['nombre'])) {
-        $errores[] = 'Los nombres solo pueden tener letras y espacios.';
+    } elseif (!preg_match($nombreValido, $datos['nombre'])) {
+        $errores[] = 'El nombre solo puede llevar letras, espacios, punto, apóstrofo o guion.';
     }
     if ($datos['apellido'] === '') {
         $errores[] = 'Los apellidos son obligatorios.';
     } elseif (mb_strlen($datos['apellido']) > 100) {
         $errores[] = 'Los apellidos no pueden tener más de 100 letras.';
-    } elseif (!preg_match($soloLetras, $datos['apellido'])) {
-        $errores[] = 'Los apellidos solo pueden tener letras y espacios.';
+    } elseif (!preg_match($nombreValido, $datos['apellido'])) {
+        $errores[] = 'El apellido solo puede llevar letras, espacios, punto, apóstrofo o guion.';
     }
 
     // Fecha de nacimiento: opcional; si viene, válida y mayor de edad
@@ -98,8 +102,8 @@ if ($accion === 'datos') {
             $errores[] = 'La fecha de nacimiento no puede ser posterior a hoy.';
         } elseif ($fecha->diff(new DateTime('today'))->y < 18) {
             $errores[] = 'Tienes que ser mayor de edad.';
-        } elseif ($fecha->diff(new DateTime('today'))->y > 120) {
-            $errores[] = 'La fecha de nacimiento no es válida.';
+        } elseif ($fecha->diff(new DateTime('today'))->y > 80) {
+            $errores[] = 'La edad no puede ser mayor a 80 años.';
         }
     }
 
@@ -113,6 +117,10 @@ if ($accion === 'datos') {
         require_once __DIR__ . '/validar_rfc.php';
         foreach (validarRfc($datos['rfc']) as $errorRfc) {
             $errores[] = 'RFC: ' . $errorRfc . '.';
+        }
+        // RFC sin repetir
+        if (Cliente::rfcRegistrado($datos['rfc'], $idCliente)) {
+            $errores[] = 'Ya existe un cliente registrado con ese RFC.';
         }
     }
 
@@ -232,8 +240,8 @@ if ($accion === 'datos') {
         $errores[] = 'El contacto de emergencia es obligatorio.';
     } elseif (mb_strlen($datos['contacto_emergencia']) > 100) {
         $errores[] = 'El contacto de emergencia no puede tener más de 100 letras.';
-    } elseif (!preg_match($soloLetras, $datos['contacto_emergencia'])) {
-        $errores[] = 'El contacto de emergencia solo puede tener letras y espacios.';
+    } elseif (!preg_match($nombreValido, $datos['contacto_emergencia'])) {
+        $errores[] = 'El contacto de emergencia solo puede llevar letras, espacios, punto, apóstrofo o guion.';
     }
     if (!preg_match('/^[0-9]{10}$/', $datos['telefono_emergencia'])) {
         $errores[] = 'El teléfono de emergencia debe tener 10 dígitos.';

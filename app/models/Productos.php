@@ -114,6 +114,14 @@ function obtenerDatosProductosActivos(): array {
                            WHERE lp.id_producto = p.id_producto
                        ), 0) AS precio_compra,
                        COALESCE(l.existencia, 0) AS existencia,
+                       COALESCE((
+                           SELECT LOWER(TRIM(COALESCE(o.estado, '')))
+                           FROM detalle_orden_compra AS d
+                           INNER JOIN orden_compra AS o ON o.clave_compra = d.clave_compra
+                           WHERE d.id_producto = p.id_producto
+                           ORDER BY o.clave_compra DESC
+                           LIMIT 1
+                       ), 'cancelado') NOT IN ('cancelado', 'pagado') AS tiene_pedido_bloqueante,
                        p.existencia_minima, p.existencia_maxima, p.fecha_ingreso, p.imagen, p.estado
                 FROM productos AS p
                 LEFT JOIN (

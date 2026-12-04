@@ -14,6 +14,7 @@ $veterinarios         = $veterinarios ?? [];
 $idConsulta           = $idConsulta ?? 0;
 $idVeterinario        = $idVeterinario ?? 1;
 $radiografiasPrevias  = $radiografiasPrevias ?? [];
+$radiografiasTemporales = $radiografiasTemporales ?? [];
 $catalogoVacunas      = $catalogoVacunas ?? [];
 $Datosconsulta        = $Datosconsulta ?? [];
 
@@ -247,6 +248,43 @@ $vacunasViejasStr = is_array($vacunasViejas) ? array_map('strval', $vacunasVieja
               Puedes seleccionar una o varias imágenes. Se abrirá el recortador para ajustar cada una antes de guardar.
             </p>
             <div id="contenedor-previews-radiografias" style="display: none; flex-wrap: wrap; gap: 12px; margin-top: 12px;"></div>
+            
+
+            <?php if (!empty($radiografiasTemporales)): ?>
+
+              <div class="campo-completo" style="margin-top: 12px;">
+                      
+                  <label class="label-campo">
+                      Radiografías conservadas:
+                  </label>
+                      
+                  <p>
+                      No es necesario volver a seleccionar estas imágenes.
+                  </p>
+                      
+                  <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                      
+                      <?php foreach ($radiografiasTemporales as $ruta): ?>
+                      
+                          <div>
+                              <a href="../../<?= htmlspecialchars($ruta) ?>"
+                                 target="_blank">
+                      
+                                  <img
+                                      src="../../<?= htmlspecialchars($ruta) ?>"
+                                      alt="Radiografía temporal"
+                                      style="width: 100px;
+                                             height: 100px;
+                                             object-fit: cover;
+                                             border-radius: 6px;">
+                              </a>                      
+                          </div>                      
+                      <?php endforeach; ?>                      
+                  </div>    
+              </div>
+            <?php endif; ?>
+
+
           </div>
 
           <?php if (!empty($radiografiasPrevias)): ?>

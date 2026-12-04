@@ -120,7 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pagar anticipo</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css?v=5">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=6">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -154,7 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <p class="resumen-cita__total"><span>Anticipo a pagar (10%)</span> <span>$<?= number_format($aPagar, 2) ?></span></p>
             </div>
 
-            <div class="aviso">
+            <div class="aviso aviso-banco">
                 <p>El pago es con el banco de prueba. Si no tienes tarjeta, crea una cuenta. Para ver tu CVV, consulta tu tarjeta.</p>
                 <div class="grupo-botones grupo-botones--compacto">
                     <a class="boton boton--chico boton--contorno" href="../../../banca_simulada/crear_cuenta.php" target="_blank" rel="noopener noreferrer">Crear cuenta en el banco</a>

@@ -853,9 +853,18 @@ img.foto-marcador--subir  { width: 240px; padding: 0; } /* la foto llena todo el
 
 .resumen-cita {
     flex: 1 1 320px;
+    background: var(--color-resumen);
+}
+
+/* Espacio entre el aviso del banco y el formulario de pago */
+.aviso-banco {
+    margin-bottom: 20px;
+}
+
+/* Solo el resumen de la columna lateral se queda fijo al bajar */
+.columnas__lateral.resumen-cita {
     position: sticky;
     top: 16px;
-    background: var(--color-resumen);
 }
 
 .resumen-cita__titulo {
