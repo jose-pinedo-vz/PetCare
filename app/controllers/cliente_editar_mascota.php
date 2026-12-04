@@ -47,10 +47,10 @@ if (!in_array($sexo, ['Hembra', 'Macho'])) {
     $errores[] = '¿Es macho o hembra?';
 } 
 
-// Peso de 0.01 a 100 kg
+// Peso de 0.1 a 100 kg
 $peso = str_replace(',', '.', $peso);
-if (!is_numeric($peso) || round((float) $peso, 2) < 0.01 || (float) $peso > 100) {
-    $errores[] = 'El peso debe ser de 0.01 a 100 kg.';
+if (!is_numeric($peso) || round((float) $peso, 2) < 0.1 || (float) $peso > 100) {
+    $errores[] = 'El peso debe ser de 0.1 a 100 kg.';
 } else {
     $peso = round((float) $peso, 2);
 }
