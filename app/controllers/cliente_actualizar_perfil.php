@@ -89,7 +89,7 @@ if ($accion === 'datos') {
         $errores[] = 'Los apellidos solo pueden tener letras y espacios.';
     }
 
-    // Fecha de nacimiento: opcional; si viene, válida y mayor de edad (igual que el empleado)
+    // Fecha de nacimiento: opcional; si viene, válida y mayor de edad
     if ($datos['fecha_nacimiento'] !== '') {
         $fecha = DateTime::createFromFormat('!Y-m-d', $datos['fecha_nacimiento']);
         if (!$fecha || $fecha->format('Y-m-d') !== $datos['fecha_nacimiento']) {

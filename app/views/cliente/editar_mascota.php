@@ -79,7 +79,7 @@ $foto = rutaFotoMascota($mascota['fotografia']);
                     <div class="formulario-rejilla">
                         <div class="campo">
                             <label class="campo__etiqueta" for="nombre">Nombre <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="nombre" name="nombre" placeholder="Ej. Luna" value="<?= $v('nombre') ?>" required maxlength="20" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" title="Solo letras y espacios, sin números ni símbolos">
+                            <input class="campo__entrada" type="text" id="nombre" name="nombre" placeholder="Ej. Luna" value="<?= $v('nombre') ?>" required maxlength="20" pattern="[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ ]+" title="Solo letras, números y espacios">
                         </div>
 
                         <?php
@@ -148,7 +148,7 @@ $foto = rutaFotoMascota($mascota['fotografia']);
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="temperamento">Temperamento</label>
-                            <textarea class="campo__entrada" id="temperamento" name="temperamento" rows="2" maxlength="100" placeholder="Ej. Dócil, juguetón, tímido"><?= $v('temperamento') ?></textarea>
+                            <textarea class="campo__entrada" id="temperamento" name="temperamento" rows="2" maxlength="500" placeholder="Ej. Dócil, juguetón, tímido"><?= $v('temperamento') ?></textarea>
                         </div>
 
                         <!--<div class="campo">

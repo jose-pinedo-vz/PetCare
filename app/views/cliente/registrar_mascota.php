@@ -56,7 +56,7 @@ $paginaActiva = 'mascotas';
                         <div class="campo">
                             <label class="campo__etiqueta" for="nombre">Nombre <span class="campo__obligatorio">*</span></label>
                             <input class="campo__entrada" type="text" id="nombre" name="nombre"
-                                placeholder="Ej. Luna" required maxlength="20" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" title="Solo letras y espacios, sin números ni símbolos"
+                                placeholder="Ej. Luna" required maxlength="20" pattern="[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ ]+" title="Solo letras, números y espacios"
                                 value="<?= htmlspecialchars($old['nombre'] ?? '') ?>">
                         </div>
 
@@ -126,7 +126,7 @@ $paginaActiva = 'mascotas';
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="temperamento">Temperamento</label>
-                            <textarea class="campo__entrada" id="temperamento" name="temperamento" rows="2" maxlength="100" placeholder="Ej. Dócil, juguetón, tímido"><?= htmlspecialchars($old['temperamento'] ?? '') ?></textarea>
+                            <textarea class="campo__entrada" id="temperamento" name="temperamento" rows="2" maxlength="500" placeholder="Ej. Dócil, juguetón, tímido"><?= htmlspecialchars($old['temperamento'] ?? '') ?></textarea>
                         </div>
 
                         <!--<div class="campo">

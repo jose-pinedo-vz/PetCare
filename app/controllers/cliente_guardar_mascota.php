@@ -52,7 +52,7 @@ if (!in_array($tamanio, ['Pequeño', 'Mediano', 'Grande', 'Gigante'], true)) {
 // fecha de nacimiento: obligatoria, no futura y con edad maxima segun la especie
 validarFechaNacimientoMascotaCliente($errores, $edad, $especie);
 
-// temperamento: opcional, texto con signos de puntuacion
+// temperamento: opcional, sin numeros
 validarTemperamentoMascotaCliente($errores, $temperamento);
 
 // alergias, enfermedades, medicamentos, desparasitacion, etc. (mismos campos que el empleado)
@@ -66,7 +66,7 @@ validarSaludMascotaCliente($errores, [
     'observaciones' => $observaciones,
 ], $edad);
 
-// Mascota repetida (mismo nombre y especie), igual que en el portal del empleado
+// No repetir mascota (mismo nombre y especie)
 if (!$errores && Mascota::existeMascotaActiva($nombre, $idCliente, $especie)) {
     $errores[] = 'Ya tienes una mascota registrada llamada ' . $nombre . ' (' . $especie . ').';
 }
