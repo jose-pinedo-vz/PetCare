@@ -74,6 +74,21 @@ function validarTemperamentoMascotaCliente(array &$errores, string $temperamento
     }
 }
 
+// Foto que se subió en un intento con errores y todavía no es de ninguna mascota.
+// Se guarda en la sesión para no pedirla otra vez; esto la borra del servidor y de la sesión.
+function borrarFotoPendienteMascota(): void
+{
+    $ruta = $_SESSION['foto_pendiente_mascota'] ?? '';
+    unset($_SESSION['foto_pendiente_mascota']);
+    // solo archivos que subió ImagenController (uploads/mascotas/pet_...)
+    if (is_string($ruta) && preg_match('#^uploads/mascotas/pet_[A-Za-z0-9.]+\.(jpg|png|webp|gif)$#', $ruta)) {
+        $archivo = __DIR__ . '/../../' . $ruta;
+        if (is_file($archivo)) {
+            unlink($archivo);
+        }
+    }
+}
+
 // Campos de salud y manejo (los mismos del formulario del empleado).
 // Para el cliente son opcionales; si escribe algo debe incluir texto, no solo números.
 function validarSaludMascotaCliente(array &$errores, array $datos, string $fechaNacimiento): void

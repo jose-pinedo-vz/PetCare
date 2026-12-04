@@ -1,21 +1,28 @@
 document.addEventListener("DOMContentLoaded", () => {
     const normalizar = (texto) => (texto || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     const buscador = document.querySelector(".buscador-inteligente");
-    const filas = document.querySelectorAll(".tabla-envoltura tbody tr");
+    // Por defecto filtra filas de tabla; otra página puede indicar qué filtrar con data-filas (ej. tarjetas)
+    const filas = document.querySelectorAll(buscador?.dataset.filas || ".tabla-envoltura tbody tr");
+    // Opcional: data-sin-resultados con el id de un mensaje que se muestra si nada coincide
+    const sinResultados = document.getElementById(buscador?.dataset.sinResultados || "");
 
     if (buscador && filas.length > 0) {
         buscador.addEventListener("input", (e) => {
             const textoBusqueda = normalizar(e.target.value);
+            let visibles = 0;
             
             filas.forEach(fila => {
                 const textoFila = normalizar(fila.textContent);
 
                 if (textoBusqueda === "" || textoFila.includes(textoBusqueda)) {
                     fila.style.display = ""; 
+                    visibles++;
                 } else {
                     fila.style.display = "none"; 
                 }
             });
+
+            if (sinResultados) sinResultados.hidden = visibles > 0;
         });
     }
 });

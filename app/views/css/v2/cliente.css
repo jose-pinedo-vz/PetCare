@@ -1364,3 +1364,8 @@ img.foto-marcador--subir  { width: 240px; padding: 0; } /* la foto llena todo el
     color: var(--color-texto-suave);
     cursor: pointer;
 }
+
+/* Espacio entre el buscador y los productos */
+.buscador-productos {
+    margin-bottom: 24px;
+}
