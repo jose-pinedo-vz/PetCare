@@ -54,13 +54,19 @@ try {
             'enfermedades' => trim($_POST['enfermedades'] ?? ''),
             'medicamentos' => trim($_POST['medicamentos'] ?? ''),
             'condiciones_especiales' => trim($_POST['condiciones_especiales'] ?? ''),
-            'vacunas' => (array)($_POST['vacunas'] ?? []),
-            'fechas_vacunas' => (array)($_POST['fechas_vacunas'] ?? []),
-            'ultima_desparasitacion' => $_POST['ultima_desparasitacion'] ?? '',
             'temperamento' => trim($_POST['temperamento'] ?? ''),
             'restricciones_para_manejo' => trim($_POST['restricciones_para_manejo'] ?? ''),
             'observaciones' => trim($_POST['observaciones'] ?? '')
         ];
+
+        if (array_key_exists('ultima_desparasitacion', $_POST)) {
+            $datos['ultima_desparasitacion'] = $_POST['ultima_desparasitacion'];
+        }
+
+        if (isset($_POST['vacunas']) && is_array($_POST['vacunas'])) {
+            $datos['vacunas'] = $_POST['vacunas'];
+            $datos['fechas_vacunas'] = (array)($_POST['fechas_vacunas'] ?? []);
+        }
 
         if (isset($_POST['activo'])) {
             // $camposEditables[] = 'esta_activo';
