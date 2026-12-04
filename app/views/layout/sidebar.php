@@ -36,6 +36,7 @@ $sbModulos = [
     'inventario'    => ['Inventario',        'inventario.php'],
     'ventas'        => ['Ventas',            'Ventas.php'],
     'corte_caja'    => ['Corte de caja',      'corte_caja.php'],
+    'estadisticas'  => ['Estadísticas',       'estadisticas.php'],
     'servicios'     => ['Servicios',         'servicios.php'],
     'adopcion'      => ['Adopción y venta',  'adopcion_venta.php'],
     'hotel'         => ['Hotel',             'hotel.php'],
@@ -49,12 +50,12 @@ $sbModulos = [
 $modulosPorRol = [
     'admin' => [
         'inicio', 'clientes', 'mascotas', 'citas', 'empleados', 'proveedores',
-        'inventario', 'ventas', 'corte_caja', 'servicios', 'adopcion', 'hotel',
+        'inventario', 'ventas', 'corte_caja', 'estadisticas', 'servicios', 'adopcion', 'hotel',
         'veterinaria', 'usuarios'
     ],
     'gerente' => [
         'inicio', 'clientes', 'mascotas', 'citas', 'proveedores', 'inventario',
-        'ventas', 'corte_caja', 'servicios', 'adopcion', 'hotel', 'veterinaria'
+        'ventas', 'corte_caja', 'estadisticas', 'servicios', 'adopcion', 'hotel', 'veterinaria'
     ],
     'veterinario' => [
         'inicio', 'clientes', 'mascotas', 'citas', 'servicios', 'veterinaria'
