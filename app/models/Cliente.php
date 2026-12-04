@@ -97,6 +97,17 @@ class Cliente
         }
     }
 
+    public static function obtenerEliminados(): array
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->query("SELECT * FROM clientes WHERE esta_activo = 0 ORDER BY id_cliente DESC");
+            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (Exception $e) {
+            return [];
+        }
+    }
+
     public static function obtenerPorId(int $id): ?array
     {
         try {
