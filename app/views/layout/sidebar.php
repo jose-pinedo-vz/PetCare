@@ -17,6 +17,7 @@ $sbActiva = $paginaActiva ?? '';
 
 $rolSidebar = strtolower(trim((string)($_SESSION['rol'] ?? '')));
 $puestoSidebar = strtolower(trim((string)($_SESSION['puesto_empleado'] ?? '')));
+$puedeVerEstadisticasSidebar = $rolSidebar === 'admin' && $puestoSidebar === 'gerente';
 $puestosPorRol = [
     'admin' => ['gerente'],
     'gerente' => ['gerente'],
@@ -55,7 +56,7 @@ $modulosPorRol = [
     ],
     'gerente' => [
         'inicio', 'clientes', 'mascotas', 'citas', 'proveedores', 'inventario',
-        'ventas', 'corte_caja', 'estadisticas', 'servicios', 'adopcion', 'hotel', 'veterinaria'
+        'ventas', 'corte_caja', 'servicios', 'adopcion', 'hotel', 'veterinaria'
     ],
     'veterinario' => [
         'inicio', 'clientes', 'mascotas', 'citas', 'servicios', 'veterinaria'
@@ -90,6 +91,9 @@ if ($rolSidebar !== 'admin') {
 }
 if (!$puedeOperarCajaSidebar) {
     unset($sbModulos['corte_caja']);
+}
+if (!$puedeVerEstadisticasSidebar) {
+    unset($sbModulos['estadisticas']);
 }
 ?>
     <aside class="sidebar" id="menu-principal">

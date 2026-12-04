@@ -10,7 +10,8 @@ if (empty($_SESSION['usuario'])) {
 }
 
 $rol = strtolower(trim((string)($_SESSION['rol'] ?? '')));
-if (!in_array($rol, ['admin', 'gerente'], true)) {
+$puesto = strtolower(trim((string)($_SESSION['puesto_empleado'] ?? '')));
+if ($rol !== 'admin' || $puesto !== 'gerente') {
     http_response_code(403);
     exit('No tienes permiso para consultar estas estadísticas.');
 }

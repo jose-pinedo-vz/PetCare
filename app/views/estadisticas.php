@@ -9,7 +9,8 @@ if (!isset($_SESSION['usuario'])) {
 }
 
 $rolSesion = strtolower(trim((string)($_SESSION['rol'] ?? '')));
-if (!in_array($rolSesion, ['admin', 'gerente'], true)) {
+$puestoSesion = strtolower(trim((string)($_SESSION['puesto_empleado'] ?? '')));
+if ($rolSesion !== 'admin' || $puestoSesion !== 'gerente') {
     header('Location: inicio.php');
     exit();
 }
@@ -120,11 +121,6 @@ $datosGraficaClientes = array_map(
                     <a href="#servicios">Servicios</a>
                     <a href="#mascotas-clientes">Mascotas de clientes</a>
                 </nav>
-
-                <div class="estadisticas-aviso" role="status">
-                    <span class="estadisticas-aviso-icono" aria-hidden="true">i</span>
-                    <p>Datos acumulados de la base de datos. Se cuentan las mascotas activas de clientes.</p>
-                </div>
 
                 <section class="estadisticas-kpis" aria-label="Indicadores principales">
                     <article class="estadisticas-kpi">

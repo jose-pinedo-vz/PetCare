@@ -78,37 +78,6 @@
   outline-offset: 2px;
 }
 
-.estadisticas-aviso {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 14px 17px;
-  border: 1px solid #d9c8a9;
-  border-left: 4px solid var(--estadisticas-acento);
-  border-radius: 7px;
-  background: #fffaf0;
-}
-
-.estadisticas-aviso p {
-  margin: 0;
-  color: #604d35;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.estadisticas-aviso-icono {
-  display: grid;
-  width: 25px;
-  height: 25px;
-  flex: 0 0 25px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--estadisticas-acento);
-  color: #fff;
-  font-weight: 700;
-}
-
 .estadisticas-kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
