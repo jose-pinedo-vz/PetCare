@@ -28,7 +28,8 @@ $productos = Publico::productos($buscar);
         </div>
 
         <form method="get" class="grupo-botones">
-            <input class="campo__entrada" type="search" name="q" maxlength="50" placeholder="Buscar producto" value="<?= htmlspecialchars($buscar) ?>">
+            <input class="campo__entrada buscador-inteligente" type="search" name="q" maxlength="50" placeholder="Buscar producto" autocomplete="off"
+                   data-filas=".rejilla-tarjetas > .tarjeta" data-sin-resultados="sin-resultados" value="<?= htmlspecialchars($buscar) ?>">
             <button class="boton boton--chico" type="submit">Buscar</button>
         </form>
 
@@ -52,6 +53,8 @@ $productos = Publico::productos($buscar);
             </div>
             <?php endforeach; ?>
         </div>
+        <!-- Lo muestra buscador_inteligente.js cuando lo escrito no coincide con ninguna tarjeta -->
+        <p class="aviso" id="sin-resultados" hidden>No encontramos productos con esa búsqueda.</p>
         <?php if (empty($productos)): ?>
             <p class="aviso">Por ahora no hay productos para mostrar.</p>
         <?php endif; ?>
@@ -60,6 +63,8 @@ $productos = Publico::productos($buscar);
     <footer class="pie-pagina">
         <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
     </footer>
+    <!-- El mismo buscador de inventario, mascotas y hotel: filtra mientras escribe y sin importar acentos -->
+    <script src="../js/buscador_inteligente.js?v=<?= filemtime(__DIR__ . '/../js/buscador_inteligente.js') ?>"></script>
 </body>
 
 </html>
