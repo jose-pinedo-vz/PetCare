@@ -188,8 +188,8 @@ function validar_datos($datos){
         
         if ($datos['tiempo_entrega'] < 0){
             $errores[] = "El tiempo de entrega debe ser un numero mayor a 0.";
-        }else if ($datos['tiempo_entrega'] > 60){
-            $errores[] = "El tiempo de entrega debe ser un limite de 60(2 meses).";
+        }else if ($datos['tiempo_entrega'] > 30){
+            $errores[] = "El tiempo de entrega debe ser un limite de 30(1 mes).";
         }
     }
 

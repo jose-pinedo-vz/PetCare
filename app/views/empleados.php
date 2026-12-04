@@ -13,6 +13,9 @@ if (strtolower((string)($_SESSION['rol'] ?? '')) !== 'admin') {
 
 require_once __DIR__ . '/../models/Empleados.php';
 $empleados = Empleados::Listar_empleados_activos();
+$mensaje = $_SESSION['mensaje'] ?? '';
+$error = $_SESSION['error'] ?? '';
+unset($_SESSION['mensaje'], $_SESSION['error']);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -38,6 +41,14 @@ $empleados = Empleados::Listar_empleados_activos();
       </div>
 
       <div class="tarjeta">
+
+        <?php if ($mensaje !== ''): ?>
+          <p class="msg-success"><?= htmlspecialchars($mensaje) ?></p>
+        <?php endif; ?>
+
+        <?php if ($error !== ''): ?>
+          <p class="msg-error"><?= htmlspecialchars($error) ?></p>
+        <?php endif; ?>
 
         <div class="barra-acciones-busqueda">
           <div class="busqueda-barra" role="search">

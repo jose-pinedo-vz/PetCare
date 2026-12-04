@@ -63,7 +63,7 @@ $usuario=$_SESSION['usuario'];
 
                     <div style="margin-bottom: 12px;">
                         <label class="label-campo">Contraseña (dejar en blanco para mantener la actual):</label>
-                        <input type="password" name="nueva_password" class="campo" value="">
+                        <input type="password" name="nueva_password" class="campo" minlength="6" maxlength="20" value="">
                     </div>
 
                     <div style="margin-bottom: 12px;">

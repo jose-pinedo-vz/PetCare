@@ -47,9 +47,11 @@ if (!in_array($sexo, ['Hembra', 'Macho'])) {
     $errores[] = '¿Es macho o hembra?';
 } 
 
-// Peso de 0.1 a 100 kg
+// Peso opcional (lo registra la veterinaria); si se pone, de 0.1 a 100 kg
 $peso = str_replace(',', '.', $peso);
-if (!is_numeric($peso) || round((float) $peso, 2) < 0.1 || (float) $peso > 100) {
+if ($peso === '') {
+    $peso = null;
+} elseif (!is_numeric($peso) || round((float) $peso, 2) < 0.1 || (float) $peso > 100) {
     $errores[] = 'El peso debe ser de 0.1 a 100 kg.';
 } else {
     $peso = round((float) $peso, 2);
@@ -87,7 +89,7 @@ if (count($errores) > 0) {
 //la BD guarda la fecha de nacimiento tal cual
 $fechaNacimiento = $edad;
 
-$sets = 'nombre = ?, especie = ?, raza = ?, sexo = ?, edad = ?, color = ?, peso = ?, tamanio = ?, temperamento = ?, alergias = ?, condiciones_especiales = ?, enfermedades = ?, medicamentos = ?, ultima_desparasitacion = ?, restricciones_para_manejo = ?, observaciones = ?';
+$sets = 'nombre = ?, especie = ?, raza = ?, sexo = ?, edad = ?, color = ?, peso = COALESCE(?, peso), tamanio = ?, temperamento = ?, alergias = ?, condiciones_especiales = ?, enfermedades = ?, medicamentos = ?, ultima_desparasitacion = ?, restricciones_para_manejo = ?, observaciones = ?';
 $valores = [$nombre, $especie, $raza, $sexo, $fechaNacimiento, $color, $peso, $tamanio, $temperamento, $alergias, $condiciones_especiales, $enfermedades, $medicamentos, $ultima_desparasitacion !== '' ? $ultima_desparasitacion : null, $restricciones_para_manejo, $observaciones];
 
 if (!empty($_FILES['fotografia']['name'])) {
