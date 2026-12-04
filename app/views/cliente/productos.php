@@ -14,7 +14,7 @@ $productos = Publico::productos();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Productos</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=5">
 </head>
 
 <body>
@@ -27,7 +27,7 @@ $productos = Publico::productos();
             <p class="subtitulo-pagina">Consulta lo que tenemos y su precio. La compra se hace en la tienda.</p>
         </div>
 
-        <div class="grupo-botones">
+        <div class="grupo-botones buscador-productos">
             <input class="campo__entrada buscador-inteligente" type="search" maxlength="50" placeholder="Buscar producto" autocomplete="off"
                    aria-label="Buscar producto" data-filas=".rejilla-tarjetas > .tarjeta" data-sin-resultados="sin-resultados">
         </div>
