@@ -1,6 +1,12 @@
 <?php
 session_start();
 
+$token = $_POST['registro_token'] ?? '';
+if (empty($_SESSION['registro_token']) || !hash_equals($_SESSION['registro_token'], $token)) {
+    header('Location: ../views/cliente/' . (!empty($_SESSION['id_cliente']) ? 'mis_mascotas.php' : 'crear_cuenta.php'));
+    exit;
+}
+
 $usuario  = trim($_POST['usuario'] ?? '');
 $correo   = trim($_POST['correo'] ?? '');
 $contrasena = $_POST['contrasena'] ?? '';
@@ -124,7 +130,9 @@ if (!$resultado['exito']) {
     exit;
 }
 
+unset($_SESSION['registro_token']);
 $_SESSION['id_cliente'] = $resultado['id'];
 $_SESSION['cliente_nombre'] = $nombres;
+$_SESSION['mascota_exito'] = 'Cuenta creada con éxito. Bienvenido a PetCare.';
 header('Location: ../views/cliente/mis_mascotas.php');
 exit;
