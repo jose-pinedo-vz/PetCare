@@ -7,13 +7,13 @@ require_once __DIR__ . '/../models/Mascota.php';
 // Devuelve el color final que se guarda (si eligieron "Otro", el que escribieron).
 function validarCamposMascotaCliente(array &$errores, string $nombre, string $especie, string $raza, string $color, string $colorOtro): string
 {
-    // Nombre: letras, numeros, espacios, punto, apostrofo o guion
+    // Nombre: letras, espacios, punto, apostrofo o guion
     if ($nombre === '') {
         $errores[] = 'El nombre es obligatorio.';
     } elseif (mb_strlen($nombre) > 20) {
         $errores[] = 'El nombre no puede tener más de 20 letras.';
-    } elseif (!preg_match("/^[\p{L}0-9][\p{L}0-9 .'\-]*$/u", $nombre)) {
-        $errores[] = 'El nombre solo puede llevar letras, números, espacios, punto, apóstrofo o guion.';
+    } elseif (!preg_match("/^\p{L}[\p{L} .'\-]*$/u", $nombre)) {
+        $errores[] = 'El nombre solo puede llevar letras, espacios, punto, apóstrofo o guion.';
     }
 
     // Especie y raza: deben existir en la BD y la raza debe ser de esa especie
