@@ -85,8 +85,8 @@ $paginaActiva = 'mascotas';
                         </div>
 
                         <div class="campo">
-                            <label class="campo__etiqueta" for="peso">Peso (kg) <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="number" id="peso" name="peso" placeholder="Ej. 24" min="0.1" max="100" step="0.01" required value="<?= htmlspecialchars($old['peso'] ?? '') ?>">
+                            <label class="campo__etiqueta" for="peso">Peso (kg)</label>
+                            <input class="campo__entrada" type="number" id="peso" name="peso" placeholder="Ej. 24" min="0.1" max="100" step="0.01" value="<?= htmlspecialchars($old['peso'] ?? '') ?>">
                         </div>
 
                         <div class="campo">
