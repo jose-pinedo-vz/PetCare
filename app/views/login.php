@@ -61,7 +61,10 @@ $usuarioAnterior = htmlspecialchars(is_string($old['usuario'] ?? null) ? $old['u
 
                     <div class="campo campo--ancho-completo">
                         <label class="campo__etiqueta" for="contrasena">Contraseña</label>
-                        <input class="campo__entrada" type="password" id="contrasena" name="password" placeholder="••••••••" required>
+                        <div class="campo__contrasena">
+                            <input class="campo__entrada" type="password" id="contrasena" name="password" placeholder="••••••••" required>
+                            <button class="campo__ver" type="button" data-ver="contrasena" aria-label="Mostrar contraseña"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                        </div>
                     </div>
                 </div>
 
@@ -79,5 +82,16 @@ $usuarioAnterior = htmlspecialchars(is_string($old['usuario'] ?? null) ? $old['u
     <footer class="pie-pagina">
         <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
     </footer>
+
+    <script>
+        document.querySelectorAll('.campo__ver').forEach((boton) => {
+            boton.addEventListener('click', () => {
+                const entrada = document.getElementById(boton.dataset.ver);
+                const visible = entrada.type === 'text';
+                entrada.type = visible ? 'password' : 'text';
+                boton.setAttribute('aria-label', visible ? 'Mostrar contraseña' : 'Ocultar contraseña');
+            });
+        });
+    </script>
 </body>
 </html>
