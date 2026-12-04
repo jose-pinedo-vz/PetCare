@@ -213,6 +213,20 @@ class CitasCliente
         return (int)$s->fetchColumn() > 0;
     }
 
+    // true si ya existe la misma cita (mascota, servicio, empleado, fecha y hora)
+    public static function citaIgual(int $idMascota, int $idServicio, int $idEmpleado, string $fecha, string $hora): bool
+    {
+        $db = ConexionDB::obtenerConexion();
+        $s = $db->prepare(
+            "SELECT COUNT(*) FROM citas c
+             WHERE c.mascota = ? AND c.servicio = ? AND c.empleado = ? AND DATE(c.fecha) = ?
+               AND DATE_FORMAT(" . self::momento($db, 'c') . ", '%H:%i') = ?
+               AND LOWER(c.estado_cita) NOT IN ('cancelada', 'cancelado')"
+        );
+        $s->execute([$idMascota, $idServicio, $idEmpleado, $fecha, $hora]);
+        return (int)$s->fetchColumn() > 0;
+    }
+
     // Revisa una cita nueva. Devuelve el error o ''
     public static function validarNueva(int $idCliente, int $idMascota, int $idServicio, string $fecha, string $hora, string $motivo, int $idEmpleado): string
     {
@@ -229,12 +243,20 @@ class CitasCliente
         if (!self::empleadoPuedeDarServicio($idServicio, $idEmpleado)) {
             return 'Elige un empleado válido para este servicio.';
         }
+        // Primero se avisa si ya tiene esa cita o ese servicio ese dia
+        $fechaOk = DateTime::createFromFormat('Y-m-d', $fecha);
+        if ($fechaOk && $fechaOk->format('Y-m-d') === $fecha && in_array($hora, self::HORAS, true)) {
+            if (self::citaIgual($idMascota, $idServicio, $idEmpleado, $fecha, $hora)) {
+                return 'Ya tienes esta cita agendada (' . $nombreMascota . ', ' . $srv['nombre'] . ', '
+                    . date('d/m/Y', strtotime($fecha)) . ' ' . $hora . '). Revísala en Mis citas.';
+            }
+            if (self::mismoServicioMismoDia($idMascota, $idServicio, $fecha)) {
+                return $nombreMascota . ' ya tiene ' . $srv['nombre'] . ' ese día. Elige otro día.';
+            }
+        }
         $err = self::validarHorario($idServicio, $fecha, $hora, 0, $idEmpleado);
         if ($err !== '') {
             return $err;
-        }
-        if (self::mismoServicioMismoDia($idMascota, $idServicio, $fecha)) {
-            return $nombreMascota . ' ya tiene ' . $srv['nombre'] . ' ese día. Elige otro día.';
         }
         if (self::clienteOcupado($idCliente, $idMascota, $idServicio, $fecha, $hora)) {
             return 'Tú o tu mascota ya tienen otra cita que se encima con ese horario, elige otra hora.';
