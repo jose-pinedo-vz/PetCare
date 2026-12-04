@@ -57,7 +57,12 @@ validarFechaNacimientoMascotaCliente($errores, $edad, $especie);
 // temperamento: opcional, sin numeros
 validarTemperamentoMascotaCliente($errores, $temperamento);
 
-// alergias, enfermedades, medicamentos, desparasitacion, etc. (mismos campos que el empleado)
+// Ultima desparasitacion obligatoria al registrar
+if ($ultima_desparasitacion === '') {
+    $errores[] = 'Debe especificar la última desparasitación.';
+}
+
+// alergias, enfermedades, medicamentos, desparasitacion, etc.
 validarSaludMascotaCliente($errores, [
     'alergias' => $alergias,
     'enfermedades' => $enfermedades,

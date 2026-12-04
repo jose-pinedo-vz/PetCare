@@ -34,7 +34,6 @@ $alergias = trim($_POST['alergias'] ?? '');
 $condiciones_especiales = trim($_POST['condiciones_especiales'] ?? '');
 $enfermedades = trim($_POST['enfermedades'] ?? '');
 $medicamentos = trim($_POST['medicamentos'] ?? '');
-$ultima_desparasitacion = trim($_POST['ultima_desparasitacion'] ?? '');
 $restricciones_para_manejo = trim($_POST['restricciones_para_manejo'] ?? '');
 $observaciones = trim($_POST['observaciones'] ?? '');
 
@@ -68,13 +67,12 @@ validarFechaNacimientoMascotaCliente($errores, $edad, $especie);
 // temperamento: opcional, sin numeros
 validarTemperamentoMascotaCliente($errores, $temperamento);
 
-// alergias, enfermedades, medicamentos, desparasitacion, etc. (mismos campos que el empleado)
+// alergias, enfermedades, medicamentos, etc. (la desparasitacion no se edita aqui)
 validarSaludMascotaCliente($errores, [
     'alergias' => $alergias,
     'enfermedades' => $enfermedades,
     'medicamentos' => $medicamentos,
     'condiciones_especiales' => $condiciones_especiales,
-    'ultima_desparasitacion' => $ultima_desparasitacion,
     'restricciones_para_manejo' => $restricciones_para_manejo,
     'observaciones' => $observaciones,
 ], $edad);
@@ -89,8 +87,8 @@ if (count($errores) > 0) {
 //la BD guarda la fecha de nacimiento tal cual
 $fechaNacimiento = $edad;
 
-$sets = 'nombre = ?, especie = ?, raza = ?, sexo = ?, edad = ?, color = ?, peso = COALESCE(?, peso), tamanio = ?, temperamento = ?, alergias = ?, condiciones_especiales = ?, enfermedades = ?, medicamentos = ?, ultima_desparasitacion = ?, restricciones_para_manejo = ?, observaciones = ?';
-$valores = [$nombre, $especie, $raza, $sexo, $fechaNacimiento, $color, $peso, $tamanio, $temperamento, $alergias, $condiciones_especiales, $enfermedades, $medicamentos, $ultima_desparasitacion !== '' ? $ultima_desparasitacion : null, $restricciones_para_manejo, $observaciones];
+$sets = 'nombre = ?, especie = ?, raza = ?, sexo = ?, edad = ?, color = ?, peso = COALESCE(?, peso), tamanio = ?, temperamento = ?, alergias = ?, condiciones_especiales = ?, enfermedades = ?, medicamentos = ?, restricciones_para_manejo = ?, observaciones = ?';
+$valores = [$nombre, $especie, $raza, $sexo, $fechaNacimiento, $color, $peso, $tamanio, $temperamento, $alergias, $condiciones_especiales, $enfermedades, $medicamentos, $restricciones_para_manejo, $observaciones];
 
 if (!empty($_FILES['fotografia']['name'])) {
     require_once __DIR__ . '/ImagenController.php';
