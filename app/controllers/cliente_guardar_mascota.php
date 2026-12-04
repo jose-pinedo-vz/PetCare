@@ -66,6 +66,11 @@ validarSaludMascotaCliente($errores, [
     'observaciones' => $observaciones,
 ], $edad);
 
+// Mascota repetida (mismo nombre y especie), igual que en el portal del empleado
+if (!$errores && Mascota::existeMascotaActiva($nombre, $idCliente, $especie)) {
+    $errores[] = 'Ya tienes una mascota registrada llamada ' . $nombre . ' (' . $especie . ').';
+}
+
 if (count($errores) > 0) {
     $_SESSION['errores'] = $errores;
     $_SESSION['old'] = $_POST;
