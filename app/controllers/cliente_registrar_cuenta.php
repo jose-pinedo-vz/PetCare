@@ -19,7 +19,8 @@ $emergencia_telefono  = trim($_POST['emergencia_telefono'] ?? '');
 
 $errores = [];
 // Solo letras y espacios
-$soloLetras = '/^[\p{L} ]+$/u';
+// Nombres de persona: letras, espacios, punto, apostrofo o guion
+$soloLetras = "/^\p{L}[\p{L} .'\-]*$/u";
 
 if ($usuario === '') {
     $errores[] = 'El nombre de usuario es obligatorio.';
@@ -45,10 +46,12 @@ if (strlen($contrasena) < 8) {
 
 if ($nombres === '') {
     $errores[] = 'Los nombres son obligatorios.';
+} elseif (mb_strlen($nombres) < 3) {
+    $errores[] = 'El nombre debe tener al menos 3 caracteres.';
 } elseif (mb_strlen($nombres) > 50) {
     $errores[] = 'Los nombres no pueden tener más de 50 letras.';
 } elseif (!preg_match($soloLetras, $nombres)) {
-    $errores[] = 'Los nombres solo pueden tener letras y espacios.';
+    $errores[] = 'El nombre solo puede llevar letras, espacios, punto, apóstrofo o guion.';
 }
 
 if ($apellidos === '') {
@@ -56,7 +59,7 @@ if ($apellidos === '') {
 } elseif (mb_strlen($apellidos) > 100) {
     $errores[] = 'Los apellidos no pueden tener más de 100 letras.';
 } elseif (!preg_match($soloLetras, $apellidos)) {
-    $errores[] = 'Los apellidos solo pueden tener letras y espacios.';
+    $errores[] = 'El apellido solo puede llevar letras, espacios, punto, apóstrofo o guion.';
 }
 
 // Teléfonos de 10 dígitos y distintos
@@ -79,7 +82,7 @@ if ($emergencia_nombre === '') {
 } elseif (mb_strlen($emergencia_nombre) > 100) {
     $errores[] = 'El nombre de emergencia no puede tener más de 100 letras.';
 } elseif (!preg_match($soloLetras, $emergencia_nombre)) {
-    $errores[] = 'El nombre de emergencia solo puede tener letras y espacios.';
+    $errores[] = 'El nombre de emergencia solo puede llevar letras, espacios, punto, apóstrofo o guion.';
 }
 
 if (count($errores) > 0) {

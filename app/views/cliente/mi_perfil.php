@@ -77,9 +77,11 @@ $datosVista['fecha_nacimiento'] = $fechaNacimientoTexto;
 
 // Fecha mínima para ser mayor de edad
 $fechaMaxima = date('Y-m-d', strtotime('-18 years'));
+$fechaMinima = date('Y-m-d', strtotime('-80 years'));
 
 // Reglas de los inputs que se repiten
 $soloLetras = 'pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" title="Solo letras y espacios, sin números ni símbolos"';
+$nombrePersona = 'pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ .\'\-]*" title="Letras, espacios, punto, apóstrofo o guion"';
 $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Escribe 10 dígitos, solo números" placeholder="Ej. 3312345678" oninput="this.value = this.value.replace(/[^0-9]/g, \'\')"';
 ?>
 <!DOCTYPE html>
@@ -161,12 +163,12 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
                     <div class="formulario-rejilla">
                         <div class="campo">
                             <label class="campo__etiqueta" for="nombre">Nombres <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="nombre" name="nombre" maxlength="50" <?= $soloLetras ?> placeholder="Ej. María" value="<?= valorPerfil($old, $cliente, 'nombre') ?>" required>
+                            <input class="campo__entrada" type="text" id="nombre" name="nombre" minlength="3" maxlength="50" <?= $nombrePersona ?> placeholder="Ej. María" value="<?= valorPerfil($old, $cliente, 'nombre') ?>" required>
                         </div>
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="apellido">Apellidos <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="apellido" name="apellido" maxlength="100" <?= $soloLetras ?> placeholder="Ej. López García" value="<?= valorPerfil($old, $cliente, 'apellido') ?>" required>
+                            <input class="campo__entrada" type="text" id="apellido" name="apellido" maxlength="100" <?= $nombrePersona ?> placeholder="Ej. López García" value="<?= valorPerfil($old, $cliente, 'apellido') ?>" required>
                         </div>
 
                         <div class="campo">
@@ -176,7 +178,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="fecha_nacimiento">Fecha de nacimiento</label>
-                            <input class="campo__entrada" type="date" id="fecha_nacimiento" name="fecha_nacimiento" max="<?= $fechaMaxima ?>" value="<?= substr(valorPerfil($old, $cliente, 'fecha_nacimiento'), 0, 10) ?>">
+                            <input class="campo__entrada" type="date" id="fecha_nacimiento" name="fecha_nacimiento" min="<?= $fechaMinima ?>" max="<?= $fechaMaxima ?>" value="<?= substr(valorPerfil($old, $cliente, 'fecha_nacimiento'), 0, 10) ?>">
                         </div>
 
                         <div class="campo">
@@ -261,7 +263,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
                     <div class="formulario-rejilla">
                         <div class="campo">
                             <label class="campo__etiqueta" for="contacto_emergencia">Nombre <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="contacto_emergencia" name="contacto_emergencia" maxlength="100" <?= $soloLetras ?> placeholder="Ej. María López" value="<?= valorPerfil($old, $cliente, 'contacto_emergencia') ?>" required>
+                            <input class="campo__entrada" type="text" id="contacto_emergencia" name="contacto_emergencia" maxlength="100" <?= $nombrePersona ?> placeholder="Ej. María López" value="<?= valorPerfil($old, $cliente, 'contacto_emergencia') ?>" required>
                         </div>
 
                         <div class="campo">
