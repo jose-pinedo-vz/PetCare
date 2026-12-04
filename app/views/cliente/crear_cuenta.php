@@ -6,6 +6,10 @@ $old = $_SESSION['old'] ?? [];
 $yaRegistrado = !empty($_SESSION['ya_registrado']);
 unset($_SESSION['errores'], $_SESSION['old'], $_SESSION['nombre'], $_SESSION['ya_registrado']);
 
+if (empty($_SESSION['registro_token'])) {
+    $_SESSION['registro_token'] = bin2hex(random_bytes(16));
+}
+
 // Valor anterior del formulario, ya escapado (las contraseñas nunca se guardan)
 $v = function (string $clave) use ($old): string {
     return htmlspecialchars(is_string($old[$clave] ?? null) ? $old[$clave] : '');
@@ -43,6 +47,7 @@ $paginaActiva = '';
             <?php endif; ?>
 
             <form action="../../controllers/cliente_registrar_cuenta.php" method="post">
+                <input type="hidden" name="registro_token" value="<?= htmlspecialchars($_SESSION['registro_token']) ?>">
 
                 <fieldset class="grupo-campos">
                     <legend class="tarjeta__seccion">Datos de acceso</legend>
@@ -60,12 +65,18 @@ $paginaActiva = '';
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="contrasena">Contraseña <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="password" id="contrasena" name="contrasena" placeholder="••••••••" required>
+                            <div class="campo__contrasena">
+                                <input class="campo__entrada" type="password" id="contrasena" name="contrasena" placeholder="••••••••" required>
+                                <button class="campo__ver" type="button" data-ver="contrasena" aria-label="Mostrar contraseña"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                            </div>
                         </div>
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="confirmar_contrasena">Confirmar contraseña <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="password" id="confirmar_contrasena" name="confirmar_contrasena" placeholder="••••••••" required>
+                            <div class="campo__contrasena">
+                                <input class="campo__entrada" type="password" id="confirmar_contrasena" name="confirmar_contrasena" placeholder="••••••••" required>
+                                <button class="campo__ver" type="button" data-ver="confirmar_contrasena" aria-label="Mostrar contraseña"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                            </div>
                         </div>
                     </div>
                 </fieldset>
@@ -121,5 +132,20 @@ $paginaActiva = '';
     <footer class="pie-pagina">
         <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
     </footer>
+
+    <script>
+        document.querySelectorAll('.campo__ver').forEach((boton) => {
+            boton.addEventListener('click', () => {
+                const entrada = document.getElementById(boton.dataset.ver);
+                const visible = entrada.type === 'text';
+                entrada.type = visible ? 'password' : 'text';
+                boton.setAttribute('aria-label', visible ? 'Mostrar contraseña' : 'Ocultar contraseña');
+            });
+        });
+        document.querySelector('form').addEventListener('submit', (evento) => {
+            const boton = evento.target.querySelector('button[type="submit"]');
+            if (boton) boton.disabled = true;
+        });
+    </script>
 </body>
 </html>
