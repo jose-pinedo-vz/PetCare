@@ -56,12 +56,14 @@
             <input class="campo buscador-inteligente" id="buscarCliente" type="search" placeholder="Buscar por datos del cliente..." autocomplete="off">
           </div>
           <div class="barra-acciones">
+            <button type="button" class="btn btn-secundario" id="btnHistorialEliminados">Clientes eliminados</button>
             <a class="btn" href="agregar_cliente.php">+ Agregar cliente</a>
           </div>
         </div>
 
         <?php
         $listaClientes = Cliente::obtenerTodos();
+        $listaEliminados = Cliente::obtenerEliminados();
         if (empty($listaClientes)): ?>
           <div class="vacio">
             <p>No hay clientes registrados en la base de datos.</p>
@@ -145,7 +147,48 @@
   </div>
 </dialog>
 
+  <dialog class="producto-dialog" id="modalEliminados">
+    <div class="producto-dialog-encabezado">
+      <h1>Clientes eliminados</h1>
+      <form method="dialog"><button class="producto-dialog-cerrar" aria-label="Cerrar">&times;</button></form>
+    </div>
+    <div class="detalle-cuerpo">
+      <?php if (empty($listaEliminados)): ?>
+        <p>No hay clientes eliminados.</p>
+      <?php else: ?>
+        <div class="tabla-envoltura">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Teléfono</th>
+                <th>Correo</th>
+                <th>Ciudad / Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($listaEliminados as $ce): ?>
+                <tr>
+                  <td><strong>#<?= htmlspecialchars((string)$ce['id_cliente']) ?></strong></td>
+                  <td><?= htmlspecialchars($ce['nombre'] . ' ' . $ce['apellido']) ?></td>
+                  <td><?= htmlspecialchars($ce['telefono']) ?></td>
+                  <td><?= htmlspecialchars($ce['correo']) ?></td>
+                  <td><?= htmlspecialchars(($ce['ciudad'] ?? '') . ', ' . ($ce['estado'] ?? '')) ?></td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
+    </div>
+  </dialog>
+
 <script>
+  document.getElementById('btnHistorialEliminados')?.addEventListener('click', () => {
+    document.getElementById('modalEliminados').showModal();
+  });
+
   const cuerpoTablaClientes = document.querySelector('.tabla-envoltura tbody');
   const buscarCliente = document.getElementById('buscarCliente');
 
