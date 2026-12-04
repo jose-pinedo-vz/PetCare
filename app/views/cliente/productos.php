@@ -3,8 +3,8 @@ session_start();
 require_once __DIR__ . '/../../models/Publico.php';
 
 $paginaActiva = 'productos';
-$buscar = trim((string)($_GET['q'] ?? ''));
-$productos = Publico::productos($buscar);
+// la búsqueda se hace en el navegador con buscador_inteligente.js
+$productos = Publico::productos();
 
 ?>
 <!DOCTYPE html>
@@ -27,11 +27,10 @@ $productos = Publico::productos($buscar);
             <p class="subtitulo-pagina">Consulta lo que tenemos y su precio. La compra se hace en la tienda.</p>
         </div>
 
-        <form method="get" class="grupo-botones">
-            <input class="campo__entrada buscador-inteligente" type="search" name="q" maxlength="50" placeholder="Buscar producto" autocomplete="off"
-                   data-filas=".rejilla-tarjetas > .tarjeta" data-sin-resultados="sin-resultados" value="<?= htmlspecialchars($buscar) ?>">
-            <button class="boton boton--chico" type="submit">Buscar</button>
-        </form>
+        <div class="grupo-botones">
+            <input class="campo__entrada buscador-inteligente" type="search" maxlength="50" placeholder="Buscar producto" autocomplete="off"
+                   aria-label="Buscar producto" data-filas=".rejilla-tarjetas > .tarjeta" data-sin-resultados="sin-resultados">
+        </div>
 
         <div class="rejilla-tarjetas">
             <?php foreach ($productos as $pr):
