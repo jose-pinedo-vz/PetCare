@@ -258,7 +258,7 @@ if (session_status() === PHP_SESSION_NONE)
                       <th>Nombre del dueño:</th>
                       <th>Mascota:</th>
                       <th>Fecha:</th>
-                      <th>Motivo de consulta:</th>
+                      <th>Observaciones del cliente:</th>
                       <th>Servicio:</th>
                       <th>Responsable:</th>
                       <th>Acciones:</th>
@@ -282,7 +282,7 @@ if (session_status() === PHP_SESSION_NONE)
                       <th>Nombre del dueño:</th>
                       <th>Mascota:</th>
                       <th>Fecha:</th>
-                      <th>Motivo de consulta:</th>
+                      <th>Observaciones del cliente:</th>
                       <th>Servicio:</th>
                       <th>Acciones:</th>
                     </tr>
@@ -303,7 +303,7 @@ if (session_status() === PHP_SESSION_NONE)
                       <th>Nombre del dueño:</th>
                       <th>Mascota:</th>
                       <th>Fecha:</th>
-                      <th>Motivo de consulta:</th>
+                      <th>Observaciones del cliente:</th>
                       <th>Servicio:</th>
                       <th>Responsable:</th>
                     </tr>
@@ -324,7 +324,7 @@ if (session_status() === PHP_SESSION_NONE)
                       <th>Nombre del dueño:</th>
                       <th>Mascota:</th>
                       <th>Fecha:</th>
-                      <th>Motivo de consulta:</th>
+                      <th>Observaciones del cliente:</th>
                       <th>Servicio:</th>
                       <th>Responsable:</th>
                     </tr>

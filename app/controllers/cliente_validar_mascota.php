@@ -7,13 +7,13 @@ require_once __DIR__ . '/../models/Mascota.php';
 // Devuelve el color final que se guarda (si eligieron "Otro", el que escribieron).
 function validarCamposMascotaCliente(array &$errores, string $nombre, string $especie, string $raza, string $color, string $colorOtro): string
 {
-    // Nombre: solo letras (con acentos y ñ) y espacios; sin números ni símbolos
+    // Nombre: letras, numeros y espacios
     if ($nombre === '') {
         $errores[] = 'El nombre es obligatorio.';
     } elseif (mb_strlen($nombre) > 20) {
         $errores[] = 'El nombre no puede tener más de 20 letras.';
-    } elseif (!preg_match('/^[\p{L} ]+$/u', $nombre)) {
-        $errores[] = 'El nombre solo puede tener letras y espacios (sin números ni símbolos).';
+    } elseif (!preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s]+$/u', $nombre)) {
+        $errores[] = 'El nombre no puede contener caracteres especiales.';
     }
 
     // Especie y raza: deben existir en la BD y la raza debe ser de esa especie
@@ -63,16 +63,14 @@ function validarFechaNacimientoMascotaCliente(array &$errores, string $fechaNaci
     }
 }
 
-// Temperamento: opcional; letras, numeros, espacios y signos comunes (debe tener alguna letra)
+// Temperamento: opcional, sin numeros
 function validarTemperamentoMascotaCliente(array &$errores, string $temperamento): void
 {
     if ($temperamento === '') {
         return;
     }
-    if (!preg_match('/^[\p{L}0-9\s,.;:¡!¿?()\-]+$/u', $temperamento) || !preg_match('/\p{L}/u', $temperamento)) {
-        $errores[] = 'El temperamento solo puede tener letras, números, espacios y signos de puntuación.';
-    } elseif (mb_strlen($temperamento) > 100) {
-        $errores[] = 'El temperamento no puede tener más de 100 caracteres.';
+    if (preg_match('/\d/', $temperamento)) {
+        $errores[] = 'El temperamento no puede contener números.';
     }
 }
 
