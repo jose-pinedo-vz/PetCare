@@ -72,6 +72,7 @@ if ($_SERVER["REQUEST_METHOD"] === "GET") {
     $mascotas = $ficha->agarraMascotas($idCliente);
     $veterinarios = $ficha->obtenerVeterinarios();
     $radiografiasPrevias = $ficha->obtenerRadiografias($idConsulta);
+    $radiografiasTemporales = $_SESSION['radiografias_temporales'][$idConsulta] ?? [];
     $catalogoVacunas = $ficha->obtenerCatalogoVacunas();
     require __DIR__ . '/../views/FichaMedica.php';   // la vista usa $mascotas e $idConsulta
     exit();
@@ -249,6 +250,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
     }
 
     // Validar imágenes de radiografías (opcionales)
+    $radiografiasTemporales = $_SESSION['radiografias_temporales'][$idConsulta] ?? [];
     $archivosRadiografias = [];
     if (isset($_FILES['radiografias'])) {
         $archivosRadiografias = ImagenController::normalizarArchivosMultiples($_FILES['radiografias']);
@@ -258,6 +260,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
     $maxSizeImg = 10485760 / 2; // 5 MB
 
     foreach ($archivosRadiografias as $archivoRx) {
+        if ($archivoRx['error'] === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
         if ($archivoRx['error'] !== UPLOAD_ERR_OK) {
             $errores[] = "Error al transferir la radiografía '{$archivoRx['name']}' (código: {$archivoRx['error']}).";
             continue;
@@ -271,8 +276,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         finfo_close($finfo);
         if (!in_array($tipoMime, $tiposPermitidosImg, true)) {
             $errores[] = "El archivo '{$archivoRx['name']}' no es un formato de imagen permitido (solo JPG, PNG, WEBP o GIF).";
+            continue;
+        }
+        $subida = ImagenController::subir(
+            $archivoRx,
+            'radiografias',
+            'rx_'
+        );
+
+        if ($subida['exito']) {
+            $radiografiasTemporales[] = $subida['ruta'];
+        } else {
+            $errores[] = $subida['mensaje'];
         }
     }
+
+    $_SESSION['radiografias_temporales'][$idConsulta]=$radiografiasTemporales;
 
     $vacunasAplicadas = [];
     $vacunasRaw = $_POST['vacunas'] ?? [];
@@ -390,7 +409,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         'costo' => $costoVal,
     ];
 
-    $resultado = $ficha->insertar($datos, $vacunasAplicadas);
+    $resultado = $ficha->insertar($datos,$vacunasAplicadas,$radiografiasTemporales);
 
     if ($resultado['exito'] === false) {
         guardarErroresYSesion(["No se logró guardar la ficha médica en la base de datos: " . ($resultado['mensaje'] ?? '')], $idConsulta);
@@ -398,15 +417,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
 
     $idFicha = $resultado['id_ficha'] ?? null;
 
-    // Subir y registrar las imágenes de radiografías
-    foreach ($archivosRadiografias as $archivoRx) {
-        $subida = ImagenController::subir($archivoRx, 'radiografias', 'rx_');
-        if ($subida['exito']) {
-            $ficha->guardarRadiografia((int)$consulta, $idFicha, (int)$mascota, $subida['ruta']);
-        } else {
-            error_log("Error al subir radiografía: " . $subida['mensaje']);
-        }
-    }
+    unset($_SESSION['radiografias_temporales'][$idConsulta]);
 
     actualzarCita($idConsulta);
 
