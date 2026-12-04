@@ -120,7 +120,7 @@ $maxFecha = CitasCliente::fechaMaxima();
                     </div>
 
                     <div class="grupo-botones">
-                        <button class="boton" type="submit">Confirmar cita</button>
+                        <button class="boton" type="submit">Continuar al pago</button>
                         <a class="boton boton--contorno" href="mis_citas.php">Cancelar</a>
                     </div>
                 </form>
