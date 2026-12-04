@@ -114,9 +114,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($edad < 18) {
         errorSession("El cliente tiene que ser mayor de edad.");
     }
-    else if ($edad > 120)
+    else if ($edad > 80)
     {
-        errorSession("La fecha de nacimiento no es válida.");
+        errorSession("La edad del cliente no puede ser mayor a 80 años.");
     }
 
     // El sexo solo puede ser una de las opciones de la lista
@@ -133,6 +133,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (empty($nombre)) {
         errorSession("El nombre del cliente es obligatorio.");
         //$errores[] = "El nombre del cliente es obligatorio.";
+    } elseif (mb_strlen($nombre) < 3) {
+        errorSession("El nombre debe tener al menos 3 caracteres.");
     } elseif (!preg_match("/^\p{L}[\p{L} .'\-]*$/u", trim($_POST['nombre'] ?? ''))) {
         errorSession("El nombre solo puede llevar letras, espacios, punto, apóstrofo o guion.");
     } elseif (mb_strlen($nombre) > 50) {
@@ -272,6 +274,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if (Cliente::estaRegistrado($correo, $telefono, $id_cliente)) {
         errorSession("Ya existe un cliente registrado con el mismo correo electrónico o número de teléfono");
+    }
+
+    if (Cliente::rfcRegistrado($rfc, $id_cliente)) {
+        errorSession("Ya existe un cliente registrado con ese RFC.");
     }
 
     $datos = [

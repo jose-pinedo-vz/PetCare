@@ -177,7 +177,9 @@ $listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion())
                     <td style="padding: 10px; text-align: center; white-space: nowrap;">
                       <?php if (!$esCliente): ?>
                         <a class="btn btn-chico" href="editar_usuarios.php?id_usuario=<?= urlencode((string)$u['id_registro']) ?>">Editar</a>
-                        <a class="btn btn-chico btn-peligro" href="../controllers/eliminar_usuario.php?id=<?= urlencode((string)$u['id_registro']) ?>" style="margin-left: 6px;" onclick="return confirm('¿Seguro que quieres eliminar este usuario?');">Eliminar</a>
+                        <?php if ($estado === 'activo'): ?>
+                          <a class="btn btn-chico btn-peligro" href="../controllers/eliminar_usuario.php?id=<?= urlencode((string)$u['id_registro']) ?>" style="margin-left: 6px;" onclick="return confirm('¿Seguro que quieres desactivar este usuario? Ya no podrá iniciar sesión.');">Desactivar</a>
+                        <?php endif; ?>
                       <?php else: ?>
                         <span style="font-size: 12px; opacity: 0.75;">Cuenta de cliente</span>
                       <?php endif; ?>

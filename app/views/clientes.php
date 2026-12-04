@@ -42,6 +42,12 @@
         <h1>Clientes</h1>
       </div>
 
+      <?php if (isset($_SESSION['error'])): ?>
+        <div class="msg-error">
+          <?php echo htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?>
+        </div>
+      <?php endif; ?>
+
       <div class="tarjeta">
 
         <div class="barra-acciones-busqueda">

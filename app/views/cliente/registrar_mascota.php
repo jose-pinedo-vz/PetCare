@@ -8,6 +8,14 @@ $errores = $_SESSION['errores'] ?? [];
 $old = $_SESSION['old'] ?? [];
 unset($_SESSION['errores'], $_SESSION['old']);
 
+// Foto elegida en un intento con errores: se muestra para no perderla.
+// Si entra al formulario de nuevo (sin errores), esa foto ya no se usa y se borra.
+require_once __DIR__ . '/../../controllers/cliente_validar_mascota.php';
+if (!$errores) {
+    borrarFotoPendienteMascota();
+}
+$fotoPendiente = $_SESSION['foto_pendiente_mascota'] ?? '';
+
 $paginaActiva = 'mascotas';
 ?>
 <!DOCTYPE html>
@@ -43,12 +51,18 @@ $paginaActiva = 'mascotas';
 
                 <div class="formulario-con-foto">
                     <div>
-                        <div class="foto-marcador foto-marcador--subir" id="foto-actual">Foto de tu mascota</div>
+                        <?php if ($fotoPendiente): ?>
+                            <img class="foto-marcador foto-marcador--subir" id="foto-actual" src="../../../<?= htmlspecialchars($fotoPendiente) ?>" alt="Foto de tu mascota">
+                        <?php else: ?>
+                            <div class="foto-marcador foto-marcador--subir" id="foto-actual">Foto de tu mascota</div>
+                        <?php endif; ?>
                         <img id="preview-crop" class="foto-marcador foto-marcador--subir" alt="Vista previa de la foto recortada">
                         <div class="campo">
                             <label class="campo__etiqueta" for="fotografia">Subir foto</label>
                             <input class="campo__entrada" type="file" id="fotografia" name="fotografia" accept="image/*">
-                            <small class="campo__ayuda">Al elegir una foto se abrirá un cuadro para recortarla en cuadrado.</small>
+                            <small class="campo__ayuda">
+                                <?= $fotoPendiente ? 'Ya guardamos esta foto; si eliges otra, se cambia.' : 'Al elegir una foto se abrirá un cuadro para recortarla en cuadrado.' ?>
+                            </small>
                         </div>
                     </div>
 
@@ -85,8 +99,8 @@ $paginaActiva = 'mascotas';
                         </div>
 
                         <div class="campo">
-                            <label class="campo__etiqueta" for="peso">Peso (kg) <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="number" id="peso" name="peso" placeholder="Ej. 24" min="0.1" max="100" step="0.01" required value="<?= htmlspecialchars($old['peso'] ?? '') ?>">
+                            <label class="campo__etiqueta" for="peso">Peso (kg)</label>
+                            <input class="campo__entrada" type="number" id="peso" name="peso" placeholder="Ej. 24" min="0.1" max="100" step="0.01" value="<?= htmlspecialchars($old['peso'] ?? '') ?>">
                         </div>
 
                         <div class="campo">

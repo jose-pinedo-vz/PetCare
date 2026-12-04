@@ -144,6 +144,15 @@ if ($modalError === 'eliminar') {
         <div class="columna-lateral">
           <div class="tarjeta"> <!-- Al darle clic en agregar te va a abrir un text ahi pones el nombre de la nueva vacuna y ya, despues veo como se hace eso-->
             <h2>Lista de Vacunas</h2>
+
+            <div class="barra-acciones-busqueda">           
+                <div class="busqueda-barra" role="search">
+                    <label class="visualmente-oculto" for="buscarVacuna">Buscar vacuna</label>
+                    <input class="campo buscador-inteligente" id="buscarVacuna" type="search" placeholder="Buscar vacunas" autocomplete="off">
+                </div>
+
+                <button type="button" class="btn" onclick="abrirAgregar()">Agregar vacuna</button>    
+            </div>
             
             <div class="tabla-envoltura">
                 <table id="listaVacuna">
@@ -156,7 +165,7 @@ if ($modalError === 'eliminar') {
                   </thead>
                   <tbody>
                     <?php foreach ($lista_vacunas as $v): ?>
-                          <tr>
+                          <tr class="fila-vacuna">
                             <td><?= htmlspecialchars($v['nombre']) ?></td>
                             <td><?= htmlspecialchars($v['nombre_especie']) ?></td>
                             <td> 
@@ -167,8 +176,7 @@ if ($modalError === 'eliminar') {
                     <?php endforeach; ?>
                   </tbody>
                 </table>  
-            </div>
-            <button type="button" class="btn" onclick="abrirAgregar()">Agregar vacuna</button>              
+            </div>          
           </div>
         </div>
 
@@ -364,6 +372,51 @@ if ($modalError === 'eliminar') {
 
 
 <script>
+    
+const cuerpoTablaVacunas = document.querySelector('#listaVacuna tbody');
+const buscarVacuna = document.getElementById('buscarVacuna');
+
+const normalizarTexto = (texto) => (texto || '')
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+if (cuerpoTablaVacunas && buscarVacuna) {
+
+    const filaSinResultados = document.createElement('tr');
+
+    filaSinResultados.innerHTML = `
+        <td colspan="3" style="text-align: center;">
+            No se encontraron vacunas con esa búsqueda.
+        </td>
+    `;
+
+    filaSinResultados.hidden = true;
+    cuerpoTablaVacunas.appendChild(filaSinResultados);
+
+    buscarVacuna.addEventListener('input', () => {
+
+        const termino = normalizarTexto(buscarVacuna.value);
+        let coincidencias = 0;
+
+        cuerpoTablaVacunas.querySelectorAll('tr.fila-vacuna').forEach((fila) => {
+
+            const texto = normalizarTexto(
+                Array.from(fila.cells)
+                    .slice(0, 2)
+                    .map(celda => celda.textContent)
+                    .join(' ')
+            );
+
+            fila.hidden = !texto.includes(termino);
+
+            if (!fila.hidden) coincidencias++;
+        });
+
+        filaSinResultados.hidden = coincidencias > 0;
+    });
+}
 
 function limpiarError(idModal) {
     const msj_error = document.querySelector('#' + idModal + ' .msg-error');

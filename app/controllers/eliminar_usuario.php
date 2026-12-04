@@ -6,17 +6,13 @@ if (strtolower((string)($_SESSION['rol'] ?? '')) !== 'admin') {
 }
 require_once '../models/usuarios_db.php';
 
-if (isset($_GET['id'])) {
-    $id_usuario = $_GET['id'];
-    $conexion = ConexionDB::obtenerConexion();
-
-    try {
-        UsuariosDB::eliminar($id_usuario);
-        //$_SESSION['mensaje']="Usuario eliminado con éxito.";
-    }
-    catch (PDOException $e)
-    {
-        $_SESSION['error'] = "Error al eliminar el usuario: " . $e->getMessage();
+// Desactiva el usuario (no lo borra)
+$id_usuario = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+if ($id_usuario !== false && $id_usuario !== null && $id_usuario > 0) {
+    if (UsuariosDB::eliminar($id_usuario)) {
+        $_SESSION['mensaje'] = "Usuario desactivado con éxito.";
+    } else {
+        $_SESSION['error'] = "No se pudo desactivar el usuario.";
     }
 }
 

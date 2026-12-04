@@ -363,7 +363,7 @@ foreach ($especies as $registroEspecie) {
 
               <div>
                 <label class="label-campo" for="ultima_desparasitacion" >Última desparasitación *:</label>
-                <input type="date" class="campo" id="ultima_desparasitacion" name="ultima_desparasitacion" value="<?= htmlspecialchars($old['ultima_desparasitacion'] ?? '') ?>">
+                <input type="date" class="campo" id="ultima_desparasitacion" name="ultima_desparasitacion" max="<?= date('Y-m-d') ?>" value="<?= htmlspecialchars($old['ultima_desparasitacion'] ?? '') ?>" required>
               </div>
 
               <div>

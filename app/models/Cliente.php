@@ -52,6 +52,27 @@ class Cliente
         }
     }
 
+    public static function rfcRegistrado(string $rfc, ?int $id_cliente = null): bool
+    {
+        if (trim($rfc) === '') {
+            return false;
+        }
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $sql = "SELECT COUNT(*) FROM clientes WHERE UPPER(rfc) = UPPER(?)";
+            $params = [trim($rfc)];
+            if ($id_cliente !== null) {
+                $sql .= " AND id_cliente != ?";
+                $params[] = $id_cliente;
+            }
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            return (int) $stmt->fetchColumn() > 0;
+        } catch (Exception $e) {
+            return false;
+        }
+    }
+
     public static function generarIdCliente(PDO $db): int
     {
          try {
@@ -298,6 +319,36 @@ class Cliente
             return false;
         }
     }
+
+    public static function motivoNoEliminable(int $id): ?string
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->prepare("SELECT COUNT(*) FROM citas WHERE cliente = ? AND estado_cita = 'pendiente'");
+            $stmt->execute([$id]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                return 'No se puede eliminar el cliente porque tiene citas pendientes.';
+            }
+            $stmt = $db->prepare("SELECT COUNT(*) FROM hotel WHERE cliente = ? AND LOWER(TRIM(estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')");
+            $stmt->execute([$id]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                return 'No se puede eliminar el cliente porque tiene mascotas en hotel.';
+            }
+            $stmt = $db->prepare("SELECT COUNT(*) FROM ventas WHERE cliente = ? AND (LOWER(TRIM(estado)) = 'pendiente' OR COALESCE(saldo, 0) > 0)");
+            $stmt->execute([$id]);
+            $pagosVentas = (int) $stmt->fetchColumn();
+            $stmt = $db->prepare("SELECT COUNT(*) FROM hotel WHERE cliente = ? AND saldo > 0 AND LOWER(TRIM(estado)) NOT IN ('cancelada', 'cancelado', 'finalizada', 'finalizado')");
+            $stmt->execute([$id]);
+            if ($pagosVentas > 0 || (int) $stmt->fetchColumn() > 0) {
+                return 'No se puede eliminar el cliente porque tiene pagos pendientes.';
+            }
+            return null;
+        } catch (Exception $e) {
+            return 'No se pudo verificar si el cliente tiene registros pendientes.';
+        }
+    }
+
+    // UwU
 
     public static function eliminar(int $id): bool
     {

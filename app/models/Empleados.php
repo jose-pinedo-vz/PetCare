@@ -221,16 +221,51 @@ class Empleados {
         }
     }
 
-    public static function Cambiar_estado_empleado (int $id_empleado) : bool {
-        $conexion = ConexionDB::obtenerConexion();
-        $consulta_sql = "
-            UPDATE empleados
-            SET esta_activo = 0
-            WHERE id_empleado = ?
-        ";
+    // Nombres de usuario del sistema vinculados al empleado
+    public static function Usuarios_de_empleado (int $id_empleado) : array {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $consulta = $conexion -> prepare("SELECT usuario FROM usuarios WHERE empleado_asociado = ? ORDER BY usuario");
+            $consulta -> execute([$id_empleado]);
+            return $consulta -> fetchAll(PDO::FETCH_COLUMN) ?: [];
+        } catch (Exception $error) {
+            error_log("Error al consultar usuarios del empleado: " . $error -> getMessage());
+            return [];
+        }
+    }
 
-        $consulta = $conexion -> prepare($consulta_sql);
-        return $consulta -> execute([$id_empleado]);
+    // Da de baja al empleado; su usuario se desactiva y se desvincula (todo o nada).
+    // Devuelve ['exito' => bool, 'usuarios' => nombres de usuario desactivados]
+    public static function Cambiar_estado_empleado (int $id_empleado) : array {
+        $conexion = ConexionDB::obtenerConexion();
+        try {
+            $conexion -> beginTransaction();
+
+            $consulta = $conexion -> prepare("SELECT usuario FROM usuarios WHERE empleado_asociado = ? ORDER BY usuario");
+            $consulta -> execute([$id_empleado]);
+            $usuarios = $consulta -> fetchAll(PDO::FETCH_COLUMN) ?: [];
+
+            $conexion -> prepare("
+                UPDATE empleados
+                SET esta_activo = 0
+                WHERE id_empleado = ?
+            ") -> execute([$id_empleado]);
+
+            $conexion -> prepare("
+                UPDATE usuarios
+                SET estado = 'inactivo', empleado_asociado = NULL
+                WHERE empleado_asociado = ?
+            ") -> execute([$id_empleado]);
+
+            $conexion -> commit();
+            return ['exito' => true, 'usuarios' => $usuarios];
+        } catch (Exception $error) {
+            if ($conexion -> inTransaction()) {
+                $conexion -> rollBack();
+            }
+            error_log("Error al dar de baja al empleado: " . $error -> getMessage());
+            return ['exito' => false, 'usuarios' => []];
+        }
     }
 
     public static function Listar_empleados_activos() : array {

@@ -56,7 +56,7 @@ $usuario=$_SESSION['usuario'];
         <div class="grid-formulario">
           <div>
             <label class="label-campo" for="nombre">Nombre*:</label>
-            <input type="text" class="campo" id="nombre" name="nombre" maxlength="50" required placeholder="Ej. Juan Carlos"
+            <input type="text" class="campo" id="nombre" name="nombre" minlength="3" maxlength="50" required placeholder="Ej. Juan Carlos"
               value="<?php echo htmlspecialchars((string)($_SESSION['oldnombre_clientes'] ?? '')); unset($_SESSION['oldnombre_clientes']); ?>">
 
           </div>
@@ -69,7 +69,7 @@ $usuario=$_SESSION['usuario'];
 
           <div>
             <label class="label-campo" for="fecha_nacimiento">Fecha de nacimiento*:</label>
-            <input type="date" class="campo" id="fecha_nacimiento" name="fecha_nacimiento"
+            <input type="date" class="campo" id="fecha_nacimiento" name="fecha_nacimiento" min="<?= date('Y-m-d', strtotime('-80 years')) ?>" max="<?= date('Y-m-d', strtotime('-18 years')) ?>"
 
               value="<?php echo htmlspecialchars((string)($_SESSION['oldFechaNacimiento_clientes'] ?? '')); unset($_SESSION['oldFechaNacimiento_clientes']); ?>">
           </div>
