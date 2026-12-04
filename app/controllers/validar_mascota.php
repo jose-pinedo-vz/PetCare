@@ -73,9 +73,11 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
         $errores[] = "El nombre de la mascota es obligatorio.";
     }else if (mb_strlen($datos['nombre'], 'UTF-8') > 20) {
         $errores[] = "El nombre no puede tener más de 20 letras.";
+    } else if (!preg_match("/^\p{L}[\p{L} .'\-]*$/u", trim($datos['nombre'] ?? ''))){
+        $errores[] = "El nombre solo puede llevar letras, espacios, punto, apóstrofo o guion.";
     }else if (!preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s]+$/u', $datos['nombre'])) {
         $errores[] = "El nombre no puede contener caracteres especiales.";
-    }
+    } 
 
     // Especie obligatorio
     if (empty(trim($datos['especie']))) {
@@ -155,9 +157,9 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
         $datos['peso'] = (float)$pesoLimpio;
         if ($datos['peso'] <= 0) {
             $errores[] = "El peso debe ser un número mayor a 0 (ejemplo: 5.5).";
-        } elseif (round($datos['peso'], 2) < 0.01) {
+        } elseif (round($datos['peso'], 2) < 0.1) {
             // Se guarda con 2 decimales: menos de 0.01 quedaria en 0.00
-            $errores[] = "El peso mínimo es 0.01 kg.";
+            $errores[] = "El peso mínimo es 0.1 kg.";
         }
         if ($datos['peso'] > 100) {
           $errores[] = "El peso no puede ser mayor a 100 kg.";
