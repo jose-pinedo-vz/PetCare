@@ -70,7 +70,7 @@ $usuario = $_SESSION['usuario'];
 
                     <div style="margin-bottom: 12px;">
                         <label class="label-campo">Contraseña (Obligatorio):</label>
-                        <input type="password" name="nueva_password" class="campo" required>
+                        <input type="password" name="nueva_password" class="campo" minlength="6" maxlength="20" required>
                     </div>
 
                     <div style="margin-bottom: 12px;">
