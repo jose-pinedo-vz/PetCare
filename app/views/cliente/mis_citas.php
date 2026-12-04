@@ -87,6 +87,11 @@ unset($_SESSION['exito_cita']);
             <?php endforeach; ?>
         </section>
 
+        <div style="margin-top: 20px; text-align: right;">
+        <a href="../../../banca_simulada/banca_cliente.php" target="_blank" rel="noopener noreferrer">
+          Banca simulada
+        </a>
+      </div>
     </main>
 
     <footer class="pie-pagina">
