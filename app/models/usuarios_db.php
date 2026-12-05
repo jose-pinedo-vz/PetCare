@@ -46,6 +46,16 @@ class UsuariosDB
     
     public static function obtenerTodosUsuarios(PDO $conexion): array
     {
+        // Ultimo acceso de clientes: solo si la base ya tiene la columna clientes.ultimo_acceso
+        $accesoCliente = 'NULL';
+        try {
+            if ($conexion->query("SHOW COLUMNS FROM clientes LIKE 'ultimo_acceso'")->fetch()) {
+                $accesoCliente = 'c.ultimo_acceso';
+            }
+        } catch (Throwable $e) {
+            $accesoCliente = 'NULL';
+        }
+
         $sql = "SELECT  u.id_usuario AS id_registro,
                         CONCAT('usr_', u.id_usuario) AS clave_fila,
                         'sistema' AS origen,
@@ -65,7 +75,7 @@ class UsuariosDB
                         TRIM(CONCAT_WS(' ', c.nombre, c.apellido)) AS nombre_asociado,
                         'cliente' AS rol,
                         c.fecha_registro AS fecha_creacion,
-                        NULL AS ultimo_acceso,
+                        " . $accesoCliente . " AS ultimo_acceso,
                         CASE WHEN c.esta_activo = 1 THEN 'activo' ELSE 'inactivo' END AS estado
             FROM clientes c
             WHERE c.usuario IS NOT NULL AND TRIM(c.usuario) <> ''
@@ -82,22 +92,44 @@ class UsuariosDB
         }
     }
 
+    // Empleado ligado al usuario (null si no tiene)
+    public static function empleadoDeUsuario (int $id) : ?int
+    {
+        $conexion = ConexionDB::obtenerConexion();
+        $consulta = $conexion -> prepare("SELECT empleado_asociado FROM usuarios WHERE id_usuario = ?");
+        $consulta -> execute([$id]);
+        $empleado = $consulta -> fetchColumn();
+        return ($empleado === false || $empleado === null || (int)$empleado <= 0) ? null : (int)$empleado;
+    }
+
+    // Desactiva el usuario y, si tiene empleado, tambien da de baja al empleado (todo o nada).
+    // Las reglas de baja del empleado (caja abierta, citas pendientes) se revisan antes en el controlador.
     public static function eliminar (int $id) : bool
     {
+        $conexion = ConexionDB::obtenerConexion();
         try
         {
-            $conexion = ConexionDB::obtenerConexion();
+            $conexion -> beginTransaction();
+            $empleado = self::empleadoDeUsuario($id);
             $consulta = $conexion -> prepare(
             "
             UPDATE usuarios
-            SET estado = 'inactivo',empleado_asociado = NULL
+            SET estado = 'inactivo'
             WHERE id_usuario = ?
             AND estado = 'activo'
             "
             );
-            return $consulta -> execute([$id]);
+            $consulta -> execute([$id]);
+            if ($empleado !== null) {
+                $conexion -> prepare("UPDATE empleados SET esta_activo = 0 WHERE id_empleado = ?") -> execute([$empleado]);
+            }
+            $conexion -> commit();
+            return true;
         }
         catch (Exception $error) {
+            if ($conexion -> inTransaction()) {
+                $conexion -> rollBack();
+            }
             return false;
         }
     }
@@ -182,7 +214,8 @@ class UsuariosDB
             $empleado_asociado=($empleado !== '' && $empleado !== '0')?(int)$empleado : null;
             $base=$conexion->prepare("INSERT INTO usuarios (id_usuario, usuario, contrasena, empleado_asociado, rol, permisos, estado) 
                                     VALUES ((SELECT COALESCE(MAX(id_usuario), 0) + 1 FROM usuarios AS u), ?, ?, ?, ?, ?, ?)");
-            $base->execute([$nuevo_usuario, $nueva_password, $empleado_asociado, $rol, $permisos, $estado]);
+            // La contrasena siempre se guarda cifrada
+            $base->execute([$nuevo_usuario, password_hash($nueva_password, PASSWORD_DEFAULT), $empleado_asociado, $rol, $permisos, $estado]);
 
             $_SESSION['mensaje']="Usuario actualizado con éxito.";
         }
@@ -229,10 +262,12 @@ class UsuariosDB
 
             if ($usuario)
             {
-                $update = $conexion->prepare("UPDATE clientes SET token_recuperacion = NULL, token_expiracion = NULL WHERE id_cliente = ?");
-                $update->execute([$usuario['id_cliente']]);
-                $update = $conexion->prepare("UPDATE usuarios SET contrasena = ? WHERE usuario = ?");
-                $update->execute([$nuevoPassword, $nombre_usuario]);
+                // Solo cambia la contrasena del cliente dueno del enlace (cifrada), y solo si el usuario es el suyo
+                $update = $conexion->prepare("UPDATE clientes SET contrasena = ?, token_recuperacion = NULL, token_expiracion = NULL WHERE id_cliente = ? AND usuario = ?");
+                $update->execute([password_hash($nuevoPassword, PASSWORD_DEFAULT), $usuario['id_cliente'], $nombre_usuario]);
+                if ($update->rowCount() === 0) {
+                    return false;
+                }
             }
         }
         else
@@ -243,10 +278,14 @@ class UsuariosDB
 
             if ($usuario)
             {
+                // Solo cambia la contrasena del usuario del empleado dueno del enlace (cifrada)
+                $update = $conexion->prepare("UPDATE usuarios SET contrasena = ? WHERE usuario = ? AND empleado_asociado = ?");
+                $update->execute([password_hash($nuevoPassword, PASSWORD_DEFAULT), $nombre_usuario, $usuario['id_empleado']]);
+                if ($update->rowCount() === 0) {
+                    return false;
+                }
                 $update = $conexion->prepare("UPDATE empleados SET token_recuperacion = NULL, token_expiracion = NULL WHERE id_empleado = ?");
                 $update->execute([$usuario['id_empleado']]);
-                $update = $conexion->prepare("UPDATE usuarios SET contrasena = ? WHERE usuario = ?");
-                $update->execute([$nuevoPassword, $nombre_usuario]);
             }
         }
         return $usuario;

@@ -326,7 +326,7 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
             <div class="perfil-seccion__encabezado">
                 <div>
                     <h2 class="perfil-seccion__titulo">Seguridad</h2>
-                    <p class="perfil-seccion__texto">Cambia tu contraseña. Debe tener mínimo 8 caracteres.</p>
+                    <p class="perfil-seccion__texto">Cambia tu contraseña. Debe tener de 6 a 20 caracteres.</p>
                 </div>
             </div>
 
@@ -341,12 +341,12 @@ $diezDigitos = 'inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]
 
                     <div class="campo">
                         <label class="campo__etiqueta" for="contrasena_nueva">Nueva contraseña <span class="campo__obligatorio">*</span></label>
-                        <input class="campo__entrada" type="password" id="contrasena_nueva" name="contrasena_nueva" minlength="8" autocomplete="new-password" required>
+                        <input class="campo__entrada" type="password" id="contrasena_nueva" name="contrasena_nueva" minlength="6" maxlength="20" autocomplete="new-password" required>
                     </div>
 
                     <div class="campo">
                         <label class="campo__etiqueta" for="confirmar_contrasena">Confirmar nueva contraseña <span class="campo__obligatorio">*</span></label>
-                        <input class="campo__entrada" type="password" id="confirmar_contrasena" name="confirmar_contrasena" minlength="8" autocomplete="new-password" required>
+                        <input class="campo__entrada" type="password" id="confirmar_contrasena" name="confirmar_contrasena" minlength="6" maxlength="20" autocomplete="new-password" required>
                     </div>
                 </div>
 

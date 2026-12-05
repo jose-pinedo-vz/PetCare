@@ -4,6 +4,15 @@ require_once __DIR__ . '/../models/adopcion_venta.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+// Solo personal con sesion y con el mismo rol que puede ver la lista
+if (!isset($_SESSION['usuario'])) {
+    header('Location: login.php');
+    exit();
+}
+if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero'], true)) {
+    header('Location: inicio.php');
+    exit();
+}
 
 $id = (int)($_GET['id'] ?? $_GET['id_adopcion_venta'] ?? 0);
 $animal = $id > 0 ? obtenerPorId($id) : null;

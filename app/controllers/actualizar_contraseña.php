@@ -18,7 +18,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 
-    $usuario = UsuariosDB::obtenerUsuario($nombre_usuario);
+    // Mismo largo en todo el sistema: de 6 a 20 caracteres
+    $largo = mb_strlen($nuevoPassword, 'UTF-8');
+    $errorLargo = '';
+    if ($largo < 6) {
+        $errorLargo = "La contraseña debe tener al menos 6 caracteres.";
+    } elseif ($largo > 20) {
+        $errorLargo = "La contraseña no puede tener más de 20 caracteres.";
+    }
+    if ($errorLargo !== '')
+    {
+        $_SESSION['error'] = $errorLargo;
+        header("Location: ../views/restablecer_contraseña.php?token=" . urlencode($token));
+        exit();
+    }
+
+    $usuario = $tipo === 'cliente' ? true : UsuariosDB::obtenerUsuario($nombre_usuario);
     if (!$usuario)
     {
         $_SESSION['error'] = "Usuario no encontrado.";
@@ -35,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     else
     {
-        $_SESSION['error'] = "El enlace es inválido o ha expirado.";
+        $_SESSION['error'] = "El enlace es inválido o ha expirado, o el usuario no corresponde a este enlace.";
         header("Location: ../views/restablecer_contraseña.php?token=" . urlencode($token));
         exit();
     }

@@ -234,7 +234,31 @@ class Empleados {
         }
     }
 
-    // Da de baja al empleado; su usuario se desactiva y se desvincula (todo o nada).
+    // Motivo por el que el empleado NO se puede dar de baja (misma idea que con clientes), o null si si se puede
+    public static function motivoNoEliminable (int $id_empleado) : ?string {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+
+            $consulta = $conexion -> prepare("SELECT COUNT(*) FROM corte_de_caja WHERE empleado_apertura = ? AND estado = 'abierto'");
+            $consulta -> execute([$id_empleado]);
+            if ((int) $consulta -> fetchColumn() > 0) {
+                return 'tiene una caja abierta. Primero debe cerrar su caja en Corte de caja.';
+            }
+
+            $consulta = $conexion -> prepare("SELECT COUNT(*) FROM citas WHERE empleado = ? AND estado_cita = 'pendiente'");
+            $consulta -> execute([$id_empleado]);
+            $citas = (int) $consulta -> fetchColumn();
+            if ($citas > 0) {
+                return 'tiene ' . $citas . ($citas === 1 ? ' cita pendiente' : ' citas pendientes') . '. Primero se deben atender, cancelar o reprogramar con otro responsable.';
+            }
+            return null;
+        } catch (Exception $error) {
+            error_log("Error al revisar si el empleado se puede dar de baja: " . $error -> getMessage());
+            return 'no se pudo revisar si tiene caja abierta o citas pendientes. Intenta de nuevo.';
+        }
+    }
+
+    // Da de baja al empleado y desactiva su usuario (todo o nada).
     // Devuelve ['exito' => bool, 'usuarios' => nombres de usuario desactivados]
     public static function Cambiar_estado_empleado (int $id_empleado) : array {
         $conexion = ConexionDB::obtenerConexion();
@@ -251,9 +275,10 @@ class Empleados {
                 WHERE id_empleado = ?
             ") -> execute([$id_empleado]);
 
+            // El usuario del empleado tambien se da de baja (se desactiva y queda ligado al empleado)
             $conexion -> prepare("
                 UPDATE usuarios
-                SET estado = 'inactivo', empleado_asociado = NULL
+                SET estado = 'inactivo'
                 WHERE empleado_asociado = ?
             ") -> execute([$id_empleado]);
 

@@ -38,8 +38,10 @@ if ($activar) {
         $errores[] = 'Ese nombre de usuario ya está en uso.';
     }
 }
-if (strlen($contrasena) < 8) {
-    $errores[] = 'La contraseña debe contener mínimo 8 caracteres.';
+if (mb_strlen($contrasena, 'UTF-8') < 6) {
+    $errores[] = 'La contraseña debe tener al menos 6 caracteres.';
+} elseif (mb_strlen($contrasena, 'UTF-8') > 20) {
+    $errores[] = 'La contraseña no puede tener más de 20 caracteres.';
 } elseif ($contrasena !== $confirmar) {
     $errores[] = 'Las contraseñas no coinciden.';
 }

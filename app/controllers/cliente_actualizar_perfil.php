@@ -277,8 +277,10 @@ if ($accion === 'contrasena') {
     if (!$cliente || empty($cliente['contrasena']) || !password_verify($actual, $cliente['contrasena'])) {
         $errores[] = 'La contraseña actual no es correcta.';
     }
-    if (strlen($nueva) < 8) {
-        $errores[] = 'La nueva contraseña debe tener mínimo 8 caracteres.';
+    if (mb_strlen($nueva, 'UTF-8') < 6) {
+        $errores[] = 'La nueva contraseña debe tener al menos 6 caracteres.';
+    } elseif (mb_strlen($nueva, 'UTF-8') > 20) {
+        $errores[] = 'La nueva contraseña no puede tener más de 20 caracteres.';
     } elseif ($nueva !== $confirmar) {
         $errores[] = 'Las contraseñas nuevas no coinciden.';
     }

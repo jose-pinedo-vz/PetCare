@@ -1,4 +1,16 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+// Solo personal con sesion y con el mismo rol que puede ver la lista
+if (!isset($_SESSION['usuario'])) {
+    header('Location: login.php');
+    exit();
+}
+if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente', 'vendedor'], true)) {
+    header('Location: inicio.php');
+    exit();
+}
 require_once __DIR__ . '/../models/Productos.php';
 
 $id_producto = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);

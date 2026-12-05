@@ -1,5 +1,13 @@
 <?php
 // procesar_venta.php
+// Codigo viejo (Ventas usa controllers/ventas.php): sin sesion no se registra nada
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+if (!isset($_SESSION['usuario'])) {
+    header('Location: ../views/login.php');
+    exit;
+}
 require_once '../models/conexion_db.php';
 $conexion = ConexionDB::obtenerConexion();
 
