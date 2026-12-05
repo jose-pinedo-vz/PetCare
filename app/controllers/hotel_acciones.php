@@ -201,8 +201,11 @@ try {
             if ($largoCausa < 10 || $largoCausa > 500) {
                 errorHotelAccion(422, 'Escribe cómo o por qué falleció (de 10 a 500 caracteres).');
             }
+            // Cada mascota tiene su seguro; sin monto capturado no se puede marcar fallecida
+            if ($reservacion['mascota_seguro'] === null) {
+                errorHotelAccion(409, 'Esta mascota no tiene seguro capturado. Un administrador o gerente debe capturarlo en Editar mascota antes de marcarla fallecida.');
+            }
             require_once __DIR__ . '/../models/CorteCaja.php';
-            require_once __DIR__ . '/../models/Parametros.php';
             $db = ConexionDB::obtenerConexion();
             $idEmpleado = (int) ($_SESSION['id_empleado'] ?? 0);
             $corte = $idEmpleado > 0 ? CorteCaja::obtenerCorteAbierto($db, $idEmpleado) : null;
@@ -212,24 +215,23 @@ try {
             if (CorteCaja::arqueoPendiente((int) $corte['id'])) {
                 errorHotelAccion(409, CorteCaja::AVISO_ARQUEO);
             }
-            $seguro = Parametros::seguroMascota();
-            try {
+            $seguro = round((float) $reservacion['mascota_seguro'], 2);
+            // Marcar fallecida y pagar el seguro van juntos: si algo falla no se guarda nada
+            $resultado = Hotel::marcarFallecida($id, $causa, function (PDO $conexion) use ($corte, $idEmpleado, $reservacion, $id, $seguro) {
                 CorteCaja::registrarMovimiento(
-                    $db,
+                    $conexion,
                     (int) $corte['id'],
                     $idEmpleado,
                     'gasto',
                     'Pago de seguro por fallecimiento: ' . $reservacion['mascota_nombre'] . ' (HT-' . $id . ')',
                     $seguro,
                     null,
-                    'Seguro de mascota del hotel'
+                    'Seguro de mascota del hotel',
+                    false
                 );
-            } catch (DomainException $e) {
-                errorHotelAccion(409, $e->getMessage());
-            }
-            $resultado = Hotel::marcarFallecida($id, $causa);
+            });
             if (isset($resultado['error'])) {
-                errorHotelAccion(409, $resultado['error'] . ' El pago del seguro ya quedó registrado en caja; avisa al administrador.');
+                errorHotelAccion(409, $resultado['error']);
             }
             $mensaje = 'Se registró el fallecimiento y el pago del seguro ($' . number_format($seguro, 2) . ').';
             try {

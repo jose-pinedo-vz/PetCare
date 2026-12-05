@@ -482,10 +482,7 @@ class Hotel
                 $conexion->rollBack();
                 return ['error' => 'Solo se pueden extender reservaciones activas.'];
             }
-            if ((int) $reservacion['mensaje'] !== 1) {
-                $conexion->rollBack();
-                return ['error' => 'Solo se pueden extender reservaciones que ya recibieron el aviso de salida.'];
-            }
+            // Ya no hace falta el aviso de salida: cualquier estadia abierta se puede extender
 
             $salidaActual = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', (string) $reservacion['fecha_salida'])
                 ?: DateTimeImmutable::createFromFormat('Y-m-d', substr((string) $reservacion['fecha_salida'], 0, 10));
@@ -967,7 +964,7 @@ class Hotel
             $abiertos = "'" . implode("', '", self::ESTADOS_ABIERTOS) . "'";
             $stmt = $conexion->query("
                 SELECT h.id_reservacion, h.fecha_entrada, h.fecha_salida, h.estado, h.mensaje, h.saldo, h.id_jaula,
-                       m.id_mascota, COALESCE(m.nombre, 'Mascota no disponible') AS mascota, m.especie, m.raza, m.fotografia,
+                       m.id_mascota, COALESCE(m.nombre, 'Mascota no disponible') AS mascota, m.especie, m.raza, m.fotografia, m.seguro,
                        c.id_cliente, COALESCE(CONCAT_WS(' ', c.nombre, c.apellido), 'Cliente no disponible') AS cliente,
                        c.correo, c.telefono
                 FROM hotel h
@@ -990,7 +987,7 @@ class Hotel
         $conexion = ConexionDB::obtenerConexion();
         $stmt = $conexion->prepare("
             SELECT h.id_reservacion, h.fecha_entrada, h.fecha_salida, h.estado, h.mensaje, h.id_jaula, h.mascota,
-                   COALESCE(m.nombre, 'su mascota') AS mascota_nombre,
+                   COALESCE(m.nombre, 'su mascota') AS mascota_nombre, m.seguro AS mascota_seguro,
                    COALESCE(c.nombre, 'cliente') AS cliente, c.correo
             FROM hotel h
             LEFT JOIN mascotas m ON m.id_mascota = h.mascota
@@ -1094,8 +1091,9 @@ class Hotel
         return ['exito' => true];
     }
 
-    // Marca la mascota como fallecida: cierra la reservacion, guarda la causa y desactiva a la mascota
-    public static function marcarFallecida(int $id, string $causa): array
+    // Marca la mascota como fallecida: cierra la reservacion, guarda la causa, desactiva a la mascota
+    // y (si se pasa $pagarSeguro) registra la salida de caja del seguro, todo en la misma transaccion.
+    public static function marcarFallecida(int $id, string $causa, ?callable $pagarSeguro = null): array
     {
         $conexion = ConexionDB::obtenerConexion();
         try {
@@ -1107,6 +1105,11 @@ class Hotel
                 $conexion->rollBack();
                 return ['error' => 'La reservación ya no está abierta.'];
             }
+            // Solo una mascota que ya llego al hotel (En jaula) puede marcarse como fallecida
+            if (strtolower(trim((string) $r['estado'])) !== 'en jaula') {
+                $conexion->rollBack();
+                return ['error' => 'Solo se puede marcar fallecida una mascota que ya está en su jaula.'];
+            }
             $conexion->prepare("
                 UPDATE hotel
                 SET estado = 'Fallecida',
@@ -1114,7 +1117,15 @@ class Hotel
                 WHERE id_reservacion = ?
             ")->execute(['Falleció: ' . $causa, $id]);
             $conexion->prepare("UPDATE mascotas SET esta_activo = 0 WHERE id_mascota = ?")->execute([(int) $r['mascota']]);
+            if ($pagarSeguro !== null) {
+                $pagarSeguro($conexion);
+            }
             $conexion->commit();
+        } catch (DomainException $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            return ['error' => $e->getMessage()];
         } catch (Throwable $e) {
             if ($conexion->inTransaction()) {
                 $conexion->rollBack();

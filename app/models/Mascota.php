@@ -34,12 +34,12 @@ function insertar(array $datos) {
         id_mascota, nombre, especie, raza, sexo, edad, color, peso, tamanio, fotografia,
         id_cliente, id_veterinario, alergias, enfermedades, medicamentos,
         condiciones_especiales, temperamento, restricciones_para_manejo,
-        vacunas, ultima_desparasitacion, observaciones, esta_activo
+        vacunas, ultima_desparasitacion, observaciones, esta_activo, seguro
     ) VALUES (
         :id, :nombre, :especie, :raza, :sexo, :edad, :color, :peso, :tamanio, :fotografia,
         :id_cliente, :id_veterinario, :alergias, :enfermedades, :medicamentos,
         :condiciones_especiales, :temperamento, :restricciones,
-        :vacunas, :ultima_desparasitacion, :observaciones, 1
+        :vacunas, :ultima_desparasitacion, :observaciones, 1, :seguro
     )";
 
     // id_mascota no es autoincremental: si dos registros toman el mismo id, se reintenta con el siguiente
@@ -70,7 +70,8 @@ function insertar(array $datos) {
                 // ':vacunas'                => $datos['vacunas'] ?? null,
                 ':vacunas'                => null,
                 ':ultima_desparasitacion' => $datos['ultima_desparasitacion'] ?? null,
-                ':observaciones'          => $datos['observaciones'] ?? null
+                ':observaciones'          => $datos['observaciones'] ?? null,
+                ':seguro'                 => $datos['seguro'] ?? null
             ]);
 
             $insertarVacuna = $conexion->prepare("

@@ -59,6 +59,12 @@ function resolverFotoMascota(string $contexto, $foto, string $rutaTemporal): arr
     return ['ruta' => $temporal, 'error' => null];
 }
 
+// El seguro de cada mascota (lo que se paga si fallece en el hotel) solo lo capturan admin y gerente
+function puedeEditarSeguroMascota(): bool
+{
+    return in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente'], true);
+}
+
 function validacion(array $datos, bool $actualizacion, int $idMascota, string $sets){
 
     if (session_status() === PHP_SESSION_NONE) {
@@ -397,6 +403,22 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     }
 
 
+    // Seguro de la mascota: opcional (vacio = sin capturar); solo admin y gerente lo mandan
+    if (array_key_exists('seguro', $datos)) {
+        if (!puedeEditarSeguroMascota()) {
+            unset($datos['seguro']);
+        } else {
+            $seguroTexto = trim((string)$datos['seguro']);
+            if ($seguroTexto === '') {
+                $datos['seguro'] = null;
+            } elseif (!preg_match('/^\d{1,6}(\.\d{1,2})?$/', $seguroTexto)) {
+                $errores[] = "El seguro debe ser un monto entre $0.00 y $999,999.99 con máximo dos decimales.";
+            } else {
+                $datos['seguro'] = round((float)$seguroTexto, 2);
+            }
+        }
+    }
+
     // subida de la imagen usando el controlador ImagenController
     require_once __DIR__ . '/../controllers/ImagenController.php';
 
@@ -459,6 +481,12 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
             if (isset($datos['esta_activo'])) {
                 /* $camposEditables[] = 'esta_activo'; */
                 $sets .= ", esta_activo = " . ((int)$datos['esta_activo'] === 1 ? 1 : 0);
+            }
+
+            // Solo si lo mando admin o gerente (si no, el seguro se queda como estaba)
+            if (array_key_exists('seguro', $datos)) {
+                $sets .= ", seguro = ?";
+                $valoresFinales[] = $datos['seguro'];
             }
 
             $exito = Mascota::actualizar($idMascota, $sets, $valoresFinales);
