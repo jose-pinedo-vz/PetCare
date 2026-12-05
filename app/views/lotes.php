@@ -2,6 +2,14 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+// Mismos puestos que Inventario en el menu
+if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente', 'vendedor'], true)) {
+    header('Location: ' . (isset($_SESSION['usuario']) ? 'inicio.php' : 'login.php'));
+    exit();
+}
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 if (!isset($_SESSION['usuario'])) {
     header("Location: ../views/login.php");
