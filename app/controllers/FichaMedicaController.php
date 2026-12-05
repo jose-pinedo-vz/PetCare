@@ -134,17 +134,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         }
     }
 
-    // Validar costo
-    $costoLimpio = str_replace(',', '.', $costoRaw);
-    $costoVal = null;
-    if ($costoLimpio === '' || !is_numeric($costoLimpio)) {
-        $errores[] = "El costo de la consulta debe ser numérico.";
-    } else {
-        $costoNum = (float)$costoLimpio;
-        if ($costoNum < 1.00 || $costoNum > 100000.00) {
-            $errores[] = "El costo de la consulta debe estar entre $1.00 y $100,000.00.";
-        } else {
-            $costoVal = $costoNum;
+    // El costo ya no se pide en la ficha: es el precio del servicio de la cita
+    $costoVal = 0.00;
+    $citaDelCosto = ConexionesClientes::obtenerDetalleCita((int)$consulta);
+    if ($citaDelCosto) {
+        $precioServicio = ConexionesClientes::datosServicio((int)$citaDelCosto['servicio']);
+        if (is_numeric($precioServicio)) {
+            $costoVal = (float)$precioServicio;
         }
     }
 

@@ -140,9 +140,56 @@
         const adopcion = fila.dataset.adopcion === '1';
         const precio = Number(fila.dataset.precio);
         const metodo = selMetodo.value;
-        if (!adopcion && metodo === 'efectivo' && !(Number(inputRecibido.value) >= precio)) {
-            mostrarError('El monto recibido debe cubrir ' + dinero.format(precio) + '.');
-            return;
+        if (!adopcion && metodo === 'efectivo') {
+            const recibidoTexto = inputRecibido.value.trim();
+            if (!/^\d+(\.\d{1,2})?$/.test(recibidoTexto)) {
+                mostrarError('Escribe el monto recibido con máximo dos decimales.');
+                return;
+            }
+            if (!(Number(recibidoTexto) >= precio)) {
+                mostrarError('El monto recibido debe cubrir ' + dinero.format(precio) + '.');
+                return;
+            }
+            if (Number(recibidoTexto) > 999999.99) {
+                mostrarError('El monto recibido no es válido.');
+                return;
+            }
+        }
+        // Mismas reglas que el servidor para tarjeta y transferencia
+        if (!adopcion && metodo === 'tarjeta') {
+            const numero = document.getElementById('numeroTarjetaMascota').value.replace(/\D/g, '');
+            const titular = document.getElementById('titularTarjetaMascota').value.trim().replace(/\s+/g, ' ');
+            const vencimiento = document.getElementById('vencimientoTarjetaMascota').value;
+            const cvv = document.getElementById('cvvTarjetaMascota').value;
+            const hoy = new Date();
+            const mesActual = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0');
+            if (!/^\d{13,19}$/.test(numero)) {
+                mostrarError('El número de tarjeta debe tener de 13 a 19 dígitos.');
+                return;
+            }
+            if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'-]{2,59}$/.test(titular)) {
+                mostrarError('El titular debe tener de 3 a 60 caracteres y solo letras, espacios, punto, apóstrofo o guion.');
+                return;
+            }
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(vencimiento)) {
+                mostrarError('Selecciona el mes y año de vencimiento.');
+                return;
+            }
+            if (vencimiento < mesActual) {
+                mostrarError('La tarjeta está vencida.');
+                return;
+            }
+            if (!/^\d{3,4}$/.test(cvv)) {
+                mostrarError('El CVV debe tener 3 o 4 dígitos.');
+                return;
+            }
+        }
+        if (!adopcion && metodo === 'transferencia') {
+            const referencia = document.getElementById('referenciaMascota').value.trim();
+            if (!/^(?=.*[A-Za-z0-9])[A-Za-z0-9-]{6,30}$/.test(referencia)) {
+                mostrarError('La referencia debe tener de 6 a 30 caracteres, con letras o números (puede llevar guiones).');
+                return;
+            }
         }
 
         btnConfirmar.disabled = true;

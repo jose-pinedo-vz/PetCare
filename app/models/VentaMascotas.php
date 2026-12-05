@@ -13,7 +13,7 @@ if (file_exists(__DIR__ . '/../../banca_simulada/banco_servicio.php')) {
 class VentaMascotas
 {
     // Roles que pueden vender o dar en adopcion
-    const ROLES = ['admin', 'gerente', 'vendedor'];
+    const ROLES = ['admin', 'gerente', 'vendedor', 'cajero'];
     const TAMANIOS = ['Pequeño', 'Mediano', 'Grande', 'Gigante'];
 
     // Misma regla que usa Adopcion y venta: estado Adopcion o precio 0 es adopcion
@@ -69,7 +69,7 @@ class VentaMascotas
                 return [$especie, (string)$r];
             }
         }
-        $db->prepare("INSERT INTO razas (especie, raza) VALUES (?, ?)")->execute([$idEsp, mb_substr($raza, 0, 20)]);
+        $db->prepare("INSERT INTO razas (especie, raza) VALUES (?, ?)")->execute([$idEsp, mb_substr($raza, 0, 30)]);
         return [$especie, $raza];
     }
 
@@ -259,7 +259,7 @@ class VentaMascotas
             )->execute([
                 $idMascota, $nombre,
                 $corta($especieCat, 20, 'Sin dato'),
-                $corta($razaCat, 20, 'Sin dato'),
+                $corta($razaCat, 30, 'Sin dato'),
                 $corta($a['sexo'], 10, 'Sin dato'),
                 substr((string)$a['fecha_de_nacimiento'], 0, 10),
                 $corta($a['color'], 50),

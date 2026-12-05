@@ -19,7 +19,7 @@ class Ventas
         try {
             $db = ConexionDB::obtenerConexion();
             $stmt = $db->prepare(
-                                "SELECT p.id_producto, p.codigo, p.nombre, p.precio_venta,
+                                "SELECT p.id_producto, p.codigo, p.nombre, p.precio_venta, p.imagen,
                         COALESCE((SELECT SUM(l.cantidad) FROM lote_productos l
                                 WHERE l.id_producto = p.id_producto
                                     AND (l.fecha_caducidad IS NULL OR l.fecha_caducidad >= CURDATE())), 0) AS existencia
@@ -44,7 +44,7 @@ class Ventas
         try {
             $db = ConexionDB::obtenerConexion();
             $stmt = $db->prepare(
-                                "SELECT p.id_producto, p.codigo, p.nombre, p.precio_venta,
+                                "SELECT p.id_producto, p.codigo, p.nombre, p.precio_venta, p.imagen,
                         COALESCE((SELECT SUM(l.cantidad) FROM lote_productos l
                                   WHERE l.id_producto = p.id_producto
                                     AND (l.fecha_caducidad IS NULL OR l.fecha_caducidad >= CURDATE())), 0) AS existencia

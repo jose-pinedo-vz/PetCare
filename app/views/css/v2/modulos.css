@@ -2417,6 +2417,19 @@
   margin: 4px 0 0;
 }
 
+/* Entregar mascota: los campos de cobro estan dentro de bloques; se les da el mismo espacio
+   que al resto del formulario para que las etiquetas no queden tapadas por las cajas */
+#formEntregarMascota #cobroMascota:not([hidden]),
+#formEntregarMascota #cobroMascota > div:not([hidden]) {
+  display: grid;
+  gap: 10px;
+}
+
+/* Sin cliente buscado no se muestra el recuadro vacio */
+#formEntregarMascota #clienteMascotaEncontrado:empty {
+  display: none;
+}
+
 .pago-empleado-dialog {
   width: min(520px, calc(100% - 32px));
 }

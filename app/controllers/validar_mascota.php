@@ -89,8 +89,9 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     // Raza obligatorio
     if (empty(trim($datos['raza']))) {
         $errores[] = "Debe especificar la raza.";
-    }else if (mb_strlen($datos['raza'], 'UTF-8') > 20) {
-        $errores[] = "La raza no puede tener más de 20 caracteres.";
+    }else if (mb_strlen($datos['raza'], 'UTF-8') > 30) {
+        // Mismo largo que el catalogo de razas (hay razas de hasta 25 letras)
+        $errores[] = "La raza no puede tener más de 30 caracteres.";
     }else if (preg_match('/\d/', $datos['raza'])) {
         $errores[] = "La raza no puede contener números.";
     }

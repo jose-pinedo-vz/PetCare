@@ -97,6 +97,32 @@ class Cliente
         }
     }
 
+    // Guarda la fecha del ultimo inicio de sesion del cliente (columna clientes.ultimo_acceso)
+    public static function registrarUltimoAcceso(int $idCliente): void
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $db->prepare("UPDATE clientes SET ultimo_acceso = NOW() WHERE id_cliente = ?")->execute([$idCliente]);
+        } catch (Exception $e) {
+            // Si la columna aun no existe en la base, el inicio de sesion sigue normal
+            error_log("Cliente::registrarUltimoAcceso: " . $e->getMessage());
+        }
+    }
+
+    // Nombres de las mascotas activas de cada cliente (detalle del cliente)
+    public static function mascotasPorCliente(): array
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->query("SELECT id_cliente, GROUP_CONCAT(nombre ORDER BY nombre SEPARATOR ', ') AS mascotas
+                                FROM mascotas WHERE esta_activo = 1 AND id_cliente IS NOT NULL
+                                GROUP BY id_cliente");
+            return $stmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
+        } catch (Exception $e) {
+            return [];
+        }
+    }
+
     public static function obtenerEliminados(): array
     {
         try {
@@ -340,7 +366,7 @@ class Cliente
             if ((int) $stmt->fetchColumn() > 0) {
                 return 'No se puede eliminar el cliente porque tiene citas pendientes.';
             }
-            $stmt = $db->prepare("SELECT COUNT(*) FROM hotel WHERE cliente = ? AND LOWER(TRIM(estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')");
+            $stmt = $db->prepare("SELECT COUNT(*) FROM hotel WHERE cliente = ? AND LOWER(TRIM(estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')");
             $stmt->execute([$id]);
             if ((int) $stmt->fetchColumn() > 0) {
                 return 'No se puede eliminar el cliente porque tiene mascotas en hotel.';

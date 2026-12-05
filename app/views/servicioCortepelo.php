@@ -81,7 +81,7 @@ function old(string $clave): string
           
           <div>
             <label class="label-campo" for="Longitud">Longitud (cm) *:</label>
-            <input type="number" class="campo" id="Longitud" name="Longitud" step="0.01" min="0" placeholder="Ej. 5.50" value="<?= old('oldLongitud'); unset($_SESSION['oldLongitud']);?>">
+            <input type="number" class="campo" id="Longitud" name="Longitud" step="0.01" min="0" max="30" placeholder="Ej. 5.50" value="<?= old('oldLongitud'); unset($_SESSION['oldLongitud']);?>">
           </div>
 
           <div>

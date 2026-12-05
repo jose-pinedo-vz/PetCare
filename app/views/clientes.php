@@ -85,8 +85,15 @@
                 </tr>
               </thead>
               <tbody>
+                <?php $mascotasCliente = Cliente::mascotasPorCliente(); ?>
                 <?php foreach ($listaClientes as $c): ?>
-                  <tr class="fila-clic" data-registro="<?= htmlspecialchars(json_encode($c), ENT_QUOTES) ?>">
+                  <?php
+                    // Datos del detalle: sin contrasena ni token, con sus mascotas
+                    $detalleCliente = $c;
+                    unset($detalleCliente['contrasena'], $detalleCliente['token_recuperacion'], $detalleCliente['token_expiracion']);
+                    $detalleCliente['mascotas'] = $mascotasCliente[$c['id_cliente']] ?? '';
+                  ?>
+                  <tr class="fila-clic" data-registro="<?= htmlspecialchars(json_encode($detalleCliente), ENT_QUOTES) ?>">
                     <td><strong>#<?php echo htmlspecialchars((string)$c['id_cliente']); ?></strong></td>
                     <td><?php echo htmlspecialchars($c['nombre'] . ' ' . $c['apellido']); ?></td>
                     <td><?php echo htmlspecialchars($c['telefono']); ?></td>
@@ -143,6 +150,7 @@
     <div><span class="label-campo">Estado</span><span data-campo="estado"></span></div>
     <div><span class="label-campo">Contacto de emergencia</span><span data-campo="contacto_emergencia"></span></div>
     <div><span class="label-campo">Teléfono de emergencia</span><span data-campo="telefono_emergencia"></span></div>
+    <div class="campo-completo"><span class="label-campo">Mascotas</span><span data-campo="mascotas"></span></div>
     <div class="campo-completo"><span class="label-campo">Observaciones</span><span data-campo="observaciones"></span></div>
   </div>
 </dialog>

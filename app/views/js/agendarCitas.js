@@ -709,6 +709,9 @@ document.addEventListener("DOMContentLoaded", () => {
         // ocultar el "Cód. 12345"
         const codigo = document.querySelector('#tablaResumenPago .pago-producto-detalle small');
         if (codigo) codigo.style.display = 'none';
+        // ocultar el cuadro vacio que sale a lado del servicio
+        const iconoServicio = document.querySelector('#tablaResumenPago .pago-producto-icono');
+        if (iconoServicio) iconoServicio.style.display = 'none';
 
 
 

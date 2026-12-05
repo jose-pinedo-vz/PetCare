@@ -2,6 +2,34 @@
 require_once __DIR__ . '/../models/adopcion_venta.php';
 require_once __DIR__ . '/ImagenController.php';
 
+// Foto temporal de Agregar adopcion y venta: ya subida en un intento con errores, aun no guardada en la BD.
+// Solo se acepta la ruta que el servidor guardo en la sesion.
+// $rutaEnviada: la que trae el formulario (null = solo consultar para mostrarla en la vista).
+function fotoTemporalAdopcion(?string $rutaEnviada = null): ?string
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    $rutaSesion = (string)($_SESSION['foto_temporal_adopcion'] ?? '');
+    if ($rutaSesion === '' || ($rutaEnviada !== null && !hash_equals($rutaSesion, $rutaEnviada))) {
+        return null;
+    }
+    return is_file(__DIR__ . '/../../' . $rutaSesion) ? $rutaSesion : null;
+}
+
+// $borrarArchivo = false cuando la foto ya quedo guardada en la BD
+function descartarFotoTemporalAdopcion(bool $borrarArchivo): void
+{
+    $ruta = (string)($_SESSION['foto_temporal_adopcion'] ?? '');
+    unset($_SESSION['foto_temporal_adopcion']);
+    if ($borrarArchivo && strpos($ruta, 'uploads/') === 0 && strpos($ruta, '..') === false) {
+        $archivo = __DIR__ . '/../../' . $ruta;
+        if (is_file($archivo)) {
+            @unlink($archivo);
+        }
+    }
+}
+
 function validar_datos($datos) {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
@@ -251,18 +279,27 @@ function validar_datos($datos) {
     $obs = $validarTextoLibre($datos['observaciones'] ?? '', 'Observaciones', 5, 500);
     if ($obs !== null) $datos['observaciones'] = $obs;
 
+    // Foto: si hubo errores de validacion se conserva la que ya se subio (igual que en Agregar mascota)
     $foto = $_FILES['fotografia'] ?? null;
-    $datos['fotografia'] = null;
+    $datos['fotografia'] = fotoTemporalAdopcion((string)($_POST['fotografia_temporal'] ?? ''));
+    unset($datos['fotografia_temporal']);
     if (is_array($foto) && !empty($foto['name']) && $foto['error'] !== UPLOAD_ERR_NO_FILE) {
         $resultadoImagen = ImagenController::subir($foto);
         if ($resultadoImagen['exito']) {
+            // La foto nueva reemplaza a la que se habia conservado
+            descartarFotoTemporalAdopcion(true);
             $datos['fotografia'] = $resultadoImagen['ruta'];
         } else {
             $errores[] = "Error en la foto: " . $resultadoImagen['mensaje'];
         }
+    } elseif ($datos['fotografia'] === null) {
+        descartarFotoTemporalAdopcion(true);
     }
 
     if (count($errores) > 0) {
+        if ($datos['fotografia'] !== null) {
+            $_SESSION['foto_temporal_adopcion'] = $datos['fotografia'];
+        }
         $_SESSION['errores'] = $errores;
         $_SESSION['old']     = $_POST;
         header("Location: ../views/agregar_adopcion_venta.php");
@@ -275,10 +312,15 @@ function validar_datos($datos) {
             } else if ($advert[0] === "Error al Insertar") {
                 $_SESSION['errores'] = ["Error al guardar en la base de datos: " . $advert[1]];
             }
+            if ($datos['fotografia'] !== null) {
+                $_SESSION['foto_temporal_adopcion'] = $datos['fotografia'];
+            }
             $_SESSION['old'] = $_POST;
             header("Location: ../views/agregar_adopcion_venta.php");
             exit;
         } else {
+            // La foto ya quedo guardada en la BD: deja de ser temporal
+            descartarFotoTemporalAdopcion(false);
             $_SESSION['exito_adopcion_venta'] = "Registro guardado correctamente.";
             header('Location: ../views/adopcion_venta.php');
             exit;

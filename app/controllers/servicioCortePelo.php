@@ -56,6 +56,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         exit();
     }
 
+    // Longitud del corte: numero de 0 a 30 cm
+    if (!is_numeric($Longitud) || (float)$Longitud < 0 || (float)$Longitud > 30) {
+        errorSession("La longitud debe ser un número entre 0 y 30 cm.", $id_cita);
+        exit();
+    }
+
     if (!preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s\.,]+$/u', $Observaciones)) 
     {
         errorSession("Los campos contienen caracteres no válidos.", $id_cita);

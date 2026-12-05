@@ -26,6 +26,13 @@ if ($id_proveedor == null || count($productosOrden) === 0) {
 
 $errores = validarCantidadesOrdenCompra($productosOrden, $_SESSION['orden_cantidades'] ?? []);
 
+// Ningun producto de la orden puede tener ya otra orden de compra pendiente
+foreach ($productosOrden as $idProductoOrden => $productoOrden) {
+    if (Productos::tienePedidoPendiente((int) $idProductoOrden)) {
+        $errores[] = 'El producto ' . ($productoOrden['nombre'] ?? ('#' . $idProductoOrden)) . ' ya tiene una orden de compra pendiente; quítalo de esta orden.';
+    }
+}
+
 if(count($errores) > 0) {
     $_SESSION['error_orden'] = implode("\n\n", $errores);
     header('Location: ../views/orden_compra.php?proveedor=' . (int) $id_proveedor);

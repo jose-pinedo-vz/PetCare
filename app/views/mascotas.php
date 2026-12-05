@@ -138,6 +138,7 @@ $usuario=$_SESSION['usuario'];
 
     <div class="detalle-cuerpo grid-formulario" style="text-align: center;">
       <div><span class="label-campo">Nombre</span><span data-campo="nombre"></span></div>
+      <div><span class="label-campo">Dueño</span><span data-campo="duenio"></span></div>
       <div><span class="label-campo">Especie</span><span data-campo="especie"></span></div>
       <div><span class="label-campo">Raza</span><span data-campo="raza"></span></div>
       <div><span class="label-campo">Sexo</span><span data-campo="sexo"></span></div>

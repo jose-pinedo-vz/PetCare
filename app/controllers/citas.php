@@ -6,6 +6,7 @@ date_default_timezone_set('America/Mexico_City');
 
 require_once __DIR__ . '/../models/citas.php';
 require_once __DIR__ . '/../models/PagosAdmin.php';
+require_once __DIR__ . '/../models/CitasCliente.php';
 // session_start();
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -200,6 +201,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
         errorSession("La fecha intregada se enceunta mal. Revise formato.");
     }
     
+
+    // misma regla que el portal: la mascota no puede tener el mismo servicio el mismo dia
+    if (CitasCliente::mismoServicioMismoDia((int)$mascota, (int)$servicio, $fecha))
+    {
+        errorSession("Esta mascota ya tiene ese mismo servicio ese día. Elige otro día.");
+        exit();
+    }
 
     // echo "hola " . $fecha . "<br>". $horaLimpia . "<br>";
 
@@ -421,10 +429,26 @@ if ($accion === "cancelarCita")
 {
     cancelarCita();
 }
+// Misma regla que la tabla de citas: solo el responsable de la cita o un admin
+function puedeModificarCita(int $idCita): bool
+{
+    if (strtolower((string)($_SESSION['rol'] ?? '')) === 'admin') {
+        return true;
+    }
+    $cita = ConexionesClientes::obtenerDetalleCita($idCita);
+    return $cita && (int)$cita['empleado'] > 0 && (int)$cita['empleado'] === (int)($_SESSION['id_empleado'] ?? 0);
+}
+
 function cancelarCita()
 {
-    $idCita = $_GET['id_cita'] ?? '';
+    $idCita = (int)($_GET['id_cita'] ?? 0);
+    if (!puedeModificarCita($idCita)) {
+        http_response_code(403);
+        echo json_encode(false);
+        exit();
+    }
     $res = ConexionesClientes::cancelarCita($idCita);
+    if (!$res) { http_response_code(409); }
 
     echo json_encode($res);
     exit();
@@ -438,6 +462,11 @@ if ($accion === "noAsistio")
 function noAsistio()
 {
     $idCita = (int)($_GET['id_cita'] ?? 0);              
+    if (!puedeModificarCita($idCita)) {
+        http_response_code(403);
+        echo json_encode(false);
+        exit();
+    }
     $res = ConexionesClientes::noAsistioCita($idCita);
 
     if (!$res) { http_response_code(500); }            
@@ -546,6 +575,13 @@ function actualizarConsulta($idConsulta, $nuevaFecha, $responsable, $nuevoHorari
     if ($HayMasHoras)
     {
         erroresDeReprogramarCitas("Ya hay una consulta registrada para este horario (el responsable, el cliente o la mascota ya tienen cita a esta hora).", $nuevaFecha, $responsable, $nuevoHorario, $idConsulta);
+        exit();
+    }
+
+    // misma regla que el portal: la mascota no puede tener el mismo servicio el mismo dia
+    if ($citaDetalle && CitasCliente::mismoServicioMismoDia((int)$citaDetalle['mascota'], (int)$citaDetalle['servicio'], $nuevaFecha, (int)$idConsulta))
+    {
+        erroresDeReprogramarCitas("Esta mascota ya tiene ese mismo servicio ese día. Elige otro día.", $nuevaFecha, $responsable, $nuevoHorario, $idConsulta);
         exit();
     }
 

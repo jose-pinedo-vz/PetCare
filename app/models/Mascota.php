@@ -150,8 +150,10 @@ function obtenerDatosMascotas(): array {
                             FROM vacunas v JOIN lista_vacunas lv ON lv.id = v.vacuna_puesta
                             WHERE v.id_mascota = m.id_mascota),
                            NULLIF(m.vacunas, '')
-                       ) AS vacunas
+                       ) AS vacunas,
+                       NULLIF(TRIM(CONCAT_WS(' ', c.nombre, c.apellido)), '') AS duenio
                 FROM mascotas m
+                LEFT JOIN clientes c ON c.id_cliente = m.id_cliente
                 WHERE m.esta_activo = 1
                 ORDER BY m.id_mascota DESC";
 
@@ -490,7 +492,7 @@ class Mascota {
         $hotel = $conexion->prepare("
             SELECT COUNT(*) FROM hotel
             WHERE mascota = ?
-              AND LOWER(TRIM(estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
+              AND LOWER(TRIM(estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
               AND fecha_salida >= CURDATE()
         ");
         $hotel->execute([$idMascota]);

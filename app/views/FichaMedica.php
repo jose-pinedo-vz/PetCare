@@ -153,11 +153,6 @@ $vacunasViejasStr = is_array($vacunasViejas) ? array_map('strval', $vacunasVieja
             </select>
           </div>
 
-          <div>
-            <label class="label-campo" for="precio">Costo ($) *:</label>
-            <input type="number" step="0.01" min="1" max="100000" class="campo" id="precio" name="precio"
-              placeholder="Ingresa el costo (ej. 350.00)" required value="<?= old('oldPrecio') ?>">
-          </div>
         </div>
       </fieldset>
 
