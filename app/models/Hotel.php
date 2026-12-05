@@ -114,29 +114,33 @@ class Hotel
                 return ['error' => 'El cliente ya tiene una reservación registrada para esta mascota.'];
             }
 
-            $actualizarJaula = $conexion->prepare("
-                UPDATE jaula j
-                SET estado = 'ocupado'
-                WHERE j.id = :id_jaula
-                    AND LOWER(TRIM(j.estado)) = 'disponible'
-                    AND NOT EXISTS (
-                        SELECT 1
-                        FROM hotel h
-                        WHERE h.id_jaula = j.id
-                            AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
-                            AND :fecha_entrada < h.fecha_salida
-                            AND :fecha_salida > h.fecha_entrada
-                    )
+            // La jaula puede tener otras reservaciones: solo se rechaza si esta en
+            // mantenimiento o si alguna estancia abierta se empalma con estas fechas
+            $bloquearJaula = $conexion->prepare("SELECT LOWER(TRIM(estado)) FROM jaula WHERE id = ? FOR UPDATE");
+            $bloquearJaula->execute([(int) $datos['id_jaula']]);
+            $estadoJaula = $bloquearJaula->fetchColumn();
+
+            $empalme = $conexion->prepare("
+                SELECT 1
+                FROM hotel h
+                WHERE h.id_jaula = :id_jaula
+                    AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
+                    AND :fecha_entrada < h.fecha_salida
+                    AND :fecha_salida > h.fecha_entrada
+                LIMIT 1
             ");
-            $actualizarJaula->execute([
+            $empalme->execute([
                 ':id_jaula' => (int) $datos['id_jaula'],
                 ':fecha_entrada' => $datos['fecha_entrada'],
                 ':fecha_salida' => $datos['fecha_salida'],
             ]);
-            if ($actualizarJaula->rowCount() !== 1) {
+            if (!in_array($estadoJaula, ['disponible', 'ocupado'], true) || $empalme->fetchColumn() !== false) {
                 $conexion->rollBack();
                 return ['error' => 'La jaula seleccionada ya no está disponible para esas fechas. Elige otra jaula.'];
             }
+
+            $conexion->prepare("UPDATE jaula SET estado = 'ocupado' WHERE id = ?")
+                ->execute([(int) $datos['id_jaula']]);
 
             $stmt = $conexion->prepare($insertar);
             // El formulario no cobra anticipo; una reservación nueva queda pendiente del total.
@@ -194,13 +198,19 @@ class Hotel
             $tieneHotelEnJaula = self::tieneColumna($conexion, 'jaula', 'hotel');
             $sql = "SELECT j.id, j.tamano, j.estado FROM jaula j WHERE LOWER(TRIM(j.estado)) = 'disponible'";
             if ($tieneIdJaula) {
-                $sql .= "
-                    AND NOT EXISTS (
-                        SELECT 1
-                        FROM hotel h
-                        WHERE h.id_jaula = j.id
-                            AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
-                    )";
+                // Una jaula con reservaciones se puede volver a reservar en otras fechas:
+                // se manda cada estancia abierta (entrada|salida) para que el formulario
+                // oculte las jaulas que se empalman; el empalme se revisa otra vez al guardar
+                $sql = "
+                    SELECT j.id, j.tamano, j.estado,
+                        (
+                            SELECT GROUP_CONCAT(CONCAT(h.fecha_entrada, '|', h.fecha_salida) ORDER BY h.fecha_entrada SEPARATOR ',')
+                            FROM hotel h
+                            WHERE h.id_jaula = j.id
+                                AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
+                        ) AS reservas
+                    FROM jaula j
+                    WHERE LOWER(TRIM(j.estado)) <> 'mantenimiento'";
             } elseif ($tieneHotelEnJaula) {
                 $sql .= "
                     AND NOT EXISTS (
@@ -227,6 +237,9 @@ class Hotel
             $conexion = ConexionDB::obtenerConexion();
             $tieneIdJaula = self::tieneColumna($conexion, 'hotel', 'id_jaula');
             $tieneHotelEnJaula = self::tieneColumna($conexion, 'jaula', 'hotel');
+
+            // Una jaula marcada ocupada sin ninguna reservacion abierta vuelve a quedar disponible
+            self::liberarJaulasSinReservacion($conexion);
 
             if ($tieneIdJaula) {
                 $sql = "

@@ -184,9 +184,15 @@ $horariosMedicamentosComunes = [
                   required>
                 <ul id="lista_jaulas" class="lista-resultados">
                   <?php foreach ($jaulas as $registroJaula): ?>
+                    <?php
+                      // Fechas ya reservadas de la jaula (entrada|salida,...); el JS oculta la jaula si se empalman
+                      $reservasJaula = (string)($registroJaula['reservas'] ?? '');
+                      $textoEstadoJaula = $reservasJaula === '' ? 'Disponible' : 'Disponible en otras fechas';
+                    ?>
                     <li
                       data-id="<?= (int)$registroJaula['id'] ?>"
-                      data-tamano="<?= htmlspecialchars((string)$registroJaula['tamano'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars('Jaula ID: ' . $registroJaula['id'] . ' - Tamaño: ' . ucfirst((string)$registroJaula['tamano']) . ' - ' . ucfirst((string)$registroJaula['estado']), ENT_QUOTES, 'UTF-8') ?></li>
+                      data-reservas="<?= htmlspecialchars($reservasJaula, ENT_QUOTES, 'UTF-8') ?>"
+                      data-tamano="<?= htmlspecialchars((string)$registroJaula['tamano'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars('Jaula ID: ' . $registroJaula['id'] . ' - Tamaño: ' . ucfirst((string)$registroJaula['tamano']) . ' - ' . $textoEstadoJaula, ENT_QUOTES, 'UTF-8') ?></li>
                   <?php endforeach; ?>
                 </ul>
                 <input type="hidden" id="jaula_id_oculto" name="id_jaula" value="<?= $jaulaSeleccionada ? (int)$jaulaAnterior : '' ?>">
