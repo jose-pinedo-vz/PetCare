@@ -647,7 +647,7 @@
                 $query = "SELECT p.id_producto, p.nombre
                         FROM productos p
                         INNER JOIN categoria_productos c ON p.id_categoria = c.id_categoria
-                        WHERE c.nombre = 'Desparasitante' AND c.estado = 'Activo' AND p.estado = 1
+                        WHERE c.nombre IN ('Desparasitante', 'Desparasitantes') AND c.estado = 'Activo' AND p.estado = 1
                           AND EXISTS (
                               SELECT 1 FROM lote_productos l
                               WHERE l.id_producto = p.id_producto AND l.cantidad > 0
