@@ -280,6 +280,10 @@ $rutaFotoAnimal = function (string $foto): string {
                     if (!empty($ps['a_favor'])) {
                         $txtEstado .= ' · saldo a favor $' . number_format($ps['a_favor'], 2);
                     }
+                    // Cita cancelada: el anticipo se queda en el negocio
+                    if (!empty($ps['retenido'])) {
+                        $txtEstado .= ' · anticipo retenido $' . number_format($ps['retenido'], 2);
+                    }
                                 ?>
                                 <tr data-kind="<?= $ps['tipo'] ?>" data-id="<?= (int)$ps['id'] ?>" data-tipo="<?= htmlspecialchars(strtolower((string)$ps['categoria'])) ?>" data-estado="<?= $ps['estado'] ?>" data-fecha="<?= htmlspecialchars(substr((string)$ps['fecha'], 0, 10)) ?>" data-total="<?= $ps['total'] ?>" data-pagado="<?= $ps['abonado'] ?>" data-saldo="<?= $ps['saldo'] ?>">
                                     <td><?= $ps['fecha'] ? date('d/m/Y', strtotime($ps['fecha'])) : '' ?></td>
