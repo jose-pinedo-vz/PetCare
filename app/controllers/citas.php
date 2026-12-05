@@ -284,6 +284,38 @@ function horarios()
 
     $arrayConFechas = ConexionesClientes::citasDelDia($fechaSeleccionada, $empleado);
 
+    // distingi si es domingo
+    if ($Veterinarios && (int)(new DateTime($fechaSeleccionada)) -> format('N') === 7)
+    {
+        $currentMatutino = DateTime::createFromFormat('H:i:s', '10:00:00');
+        $limiteMatutino = DateTime::createFromFormat('H:i:s', '16:00:00');
+        while ($currentMatutino < $limiteMatutino)
+        {
+            $fechaHoraActual = $fechaSeleccionada . " " . $currentMatutino->format('H:i:s');
+            $hora = $currentMatutino->format('H:i:s'); 
+
+            if (isset($arrayConFechas[$hora]))
+            {
+                $duracionMinutos = ($arrayConFechas[$hora] > 0) ? $arrayConFechas[$hora] : 60;
+                $currentMatutino->modify("+{$duracionMinutos} minutes");
+            }
+            else
+            {
+                $Horarios[] = $currentMatutino->format('g:i A');
+                if ((int)$currentMatutino->format('i') > 0) {
+                    $currentMatutino->setTime((int)$currentMatutino->format('H'), 0, 0);
+                    $currentMatutino->modify('+1 hour');
+                } else {
+                    $currentMatutino->modify('+1 hour');
+                }
+            }
+        }
+        echo json_encode($Horarios);   
+        exit();
+    }
+
+
+    // resto de dias de lunes a sabado
     if ($Veterinarios)
     {
         $currentMatutino = DateTime::createFromFormat('H:i:s', '09:00:00');
