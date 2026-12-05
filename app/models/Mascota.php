@@ -488,11 +488,11 @@ class Mascota {
 
         $citas = $conexion->prepare("
             SELECT COUNT(*) FROM citas
-            WHERE (mascota = ? OR id_mascota = ?)
+            WHERE mascota = ?
               AND LOWER(TRIM(estado_cita)) = 'pendiente'
               AND fecha >= CURDATE()
         ");
-        $citas->execute([$idMascota, $idMascota]);
+        $citas->execute([$idMascota]);
 
         $hotel = $conexion->prepare("
             SELECT COUNT(*) FROM hotel
