@@ -1,5 +1,10 @@
 <?php
     session_start();
+    // Solo personal con sesion puede eliminar clientes
+    if (!isset($_SESSION['usuario'])) {
+        header('Location: ../views/login.php');
+        exit;
+    }
     require_once __DIR__ . '/../models/Cliente.php';
 
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

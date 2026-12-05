@@ -4,6 +4,7 @@ use PHPMailer\PHPMailer\Exception;
 
 
 session_start();
+require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 
 require __DIR__ . '/../../vendor/autoload.php';
 require_once __DIR__ . '/../models/Productos.php';

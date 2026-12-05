@@ -1,5 +1,6 @@
 <?php
     declare(strict_types=1);
+require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
     ini_set('display_startup_errors', 1);
     error_reporting(E_ALL);
     require_once __DIR__ . '/../models/citas.php';
