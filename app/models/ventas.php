@@ -204,8 +204,10 @@ class Ventas
 
                 $precio = (float)$prod['precio_venta'];
                 $desc = round($precio * $cantidad * $descuento / 100, 2);
-                $subtotal = round($precio * $cantidad - $desc, 2);
-                $iva = round($subtotal * 0.16, 2);
+                // Precio con IVA incluido: solo se desglosa
+                $totalLinea = round($precio * $cantidad - $desc, 2);
+                $subtotal = round($totalLinea / 1.16, 2);
+                $iva = round($totalLinea - $subtotal, 2);
 
                 $subtotalVenta += $subtotal;
                 $ivaVenta += $iva;
@@ -280,8 +282,10 @@ class Ventas
 
                 $precio = (float)$srv['precio'];
                 $desc = round($precio * $descServ / 100, 2);
-                $subtotal = round($precio - $desc, 2);
-                $iva = round($subtotal * 0.16, 2);
+                // Precio con IVA incluido: solo se desglosa
+                $totalLinea = round($precio - $desc, 2);
+                $subtotal = round($totalLinea / 1.16, 2);
+                $iva = round($totalLinea - $subtotal, 2);
 
                 $subtotalVenta += $subtotal;
                 $ivaVenta += $iva;

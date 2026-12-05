@@ -83,7 +83,9 @@
     function dinero(n) { return '$' + n.toFixed(2); }
     function descuentoLinea(i) { return redondear(i.precio * i.cantidad * i.descuento / 100); }
     function subtotalLinea(i) { return redondear(i.precio * i.cantidad - descuentoLinea(i)); }
-    function ivaLinea(i) { return redondear(subtotalLinea(i) * IVA); }
+    // Precio con IVA incluido: solo se desglosa
+    function baseLinea(i) { return redondear(subtotalLinea(i) / (1 + IVA)); }
+    function ivaLinea(i) { return redondear(subtotalLinea(i) - baseLinea(i)); }
 
     function celda(contenido) {
         const td = document.createElement('td');
@@ -290,7 +292,7 @@
         let items = 0, subtotal = 0, iva = 0;
         carrito.forEach(function (i) {
             items += i.cantidad;
-            subtotal += subtotalLinea(i);
+            subtotal += baseLinea(i);
             iva += ivaLinea(i);
         });
         subtotal = redondear(subtotal);
@@ -485,7 +487,7 @@
             id_cita: Number(ci.id_cita),
             codigo: ci.folio + ' · ' + ci.mascota,
             nombre: ci.servicio + ' (saldo ' + ci.folio + ')',
-            precio: Math.round(Number(ci.saldo) / 1.16 * 100) / 100,
+            precio: Number(ci.saldo),
             cantidad: 1,
             descuento: 0
         });
