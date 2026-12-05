@@ -14,6 +14,9 @@ if (!in_array($rolSesion, ['admin', 'gerente', 'hotelero', 'recepcionista'], tru
 
 require_once __DIR__ . '/../models/Hotel.php';
 require_once __DIR__ . '/../models/Parametros.php';
+require_once __DIR__ . '/../models/CorteCaja.php';
+// Marcar fallecida paga el seguro desde caja: solo lo ve quien puede operar caja
+$puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(), (int)($_SESSION['id_empleado'] ?? 0), $rolSesion);
 
 if (empty($_SESSION['csrf_hotel'])) {
     $_SESSION['csrf_hotel'] = bin2hex(random_bytes(32));
@@ -420,7 +423,9 @@ $estadosReservacion = [
                                                     <button type="button" class="btn btn-aviso btn-chico" data-detalle-accion="detalle_adopcion" data-id="<?= (int) $h['id_reservacion'] ?>" data-mascota="<?= $escapar($h['mascota']) ?>"
                                                         <?= $avisoEnviado ? '' : 'disabled title="Primero envía el aviso al dueño"' ?>>Pasar a adopción y venta</button>
                                                 <?php endif; ?>
-                                                <?php if (strtolower(trim((string) $h['estado'])) === 'en jaula'): ?>
+                                                <?php if (strtolower(trim((string) $h['estado'])) === 'en jaula' && !$puedeOperarCajaSesion): ?>
+                                                <span class="nota-campo">Si falleció, lo marca alguien con caja abierta (pago del seguro).</span>
+                                                <?php elseif (strtolower(trim((string) $h['estado'])) === 'en jaula'): ?>
                                                 <button type="button" class="btn btn-peligro btn-chico" data-detalle-fallecida data-id="<?= (int) $h['id_reservacion'] ?>" data-mascota="<?= $escapar($h['mascota']) ?>">Marcar fallecida</button>
                                                 <?php endif; ?>
                                             </td>
