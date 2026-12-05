@@ -99,6 +99,10 @@ function insertar(array $datos) {
             if ($codigo === 1452) {
                 return ["Error ID"];
             }
+            if ($codigo === 1054) {
+                error_log("La tabla mascotas no coincide con el esquema requerido: " . $e->getMessage());
+                return ["Error esquema"];
+            }
             error_log("Error al insertar mascota: " . $e->getMessage());
             return ["Error al aguardar"];
         }

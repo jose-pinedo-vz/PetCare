@@ -527,6 +527,8 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
                     $_SESSION['errores'] = ["El Cliente (ID: " . (int)$datos['id_cliente'] . ") o el Veterinario no existen en el sistema."];
                 } else if ($advert[0] === "Error conexion") {
                     $_SESSION['errores'] = ["No se pudo conectar a la base de datos. La mascota no se guardó; intenta de nuevo."];
+                } else if ($advert[0] === "Error esquema") {
+                    $_SESSION['errores'] = ["La base de datos de mascotas está desactualizada. Aplica la migración para agregar la columna seguro y vuelve a intentar."];
                 } else {
                     $_SESSION['errores'] = ["No se pudo guardar la mascota. Intenta de nuevo."];
                 }
