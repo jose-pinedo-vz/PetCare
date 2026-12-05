@@ -505,6 +505,48 @@ class Mascota {
         return ['citas' => (int)$citas->fetchColumn(), 'hotel' => (int)$hotel->fetchColumn()];
     }
 
+    // Mascotas dadas de baja, con el motivo
+    public static function obtenerDesactivadas(): array {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $stmt = $conexion->query("
+                SELECT m.id_mascota, m.nombre, m.especie, m.raza,
+                       CONCAT(c.nombre, ' ', c.apellido) AS duenio,
+                       c.esta_activo + 0 AS duenio_activo,
+                       (SELECT h.estado FROM hotel h
+                        WHERE h.mascota = m.id_mascota AND h.estado IN ('Fallecida', 'Abandonada')
+                        ORDER BY h.id_reservacion DESC LIMIT 1) AS baja_hotel
+                FROM mascotas m
+                LEFT JOIN clientes c ON c.id_cliente = m.id_cliente
+                WHERE m.esta_activo + 0 = 0
+                ORDER BY m.id_mascota DESC
+            ");
+            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (Exception $e) {
+            error_log("Error al listar mascotas desactivadas: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    // Reactiva si no fallecio, no paso a adopcion y el dueño esta activo
+    public static function reactivar(int $id): bool {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $stmt = $conexion->prepare("
+                UPDATE mascotas m
+                SET m.esta_activo = 1
+                WHERE m.id_mascota = ? AND m.esta_activo + 0 = 0
+                  AND EXISTS (SELECT 1 FROM clientes c WHERE c.id_cliente = m.id_cliente AND c.esta_activo + 0 = 1)
+                  AND NOT EXISTS (SELECT 1 FROM hotel h WHERE h.mascota = m.id_mascota AND h.estado IN ('Fallecida', 'Abandonada'))
+            ");
+            $stmt->execute([$id]);
+            return $stmt->rowCount() > 0;
+        } catch (Exception $e) {
+            error_log("Error al reactivar mascota: " . $e->getMessage());
+            return false;
+        }
+    }
+
     public static function obtenerTodos(): array {
         return obtenerDatosMascotas();
     }
