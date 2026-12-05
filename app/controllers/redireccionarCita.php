@@ -36,7 +36,7 @@ require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
         {
             header("Location: ../views/corte_unias.php?id_consulta=" . urlencode((string)$id_consulta));
             exit();
-        } else if ($esrvicio['nombre'] === 'Baño') 
+        } else if (mb_stripos((string)$esrvicio['nombre'], 'Baño') === 0) // "Baño" o "Baño y secado"
         {
             header("Location: ../views/servicioBanio.php?id_consulta=" . urlencode((string)$id_consulta));
             exit();
