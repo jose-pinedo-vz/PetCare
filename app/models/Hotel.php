@@ -12,6 +12,16 @@ class Hotel
         return $stmt->rowCount() > 0;
     }
 
+    // Fecha (Y-m-d) de la ultima desparasitacion de la mascota, o null si no tiene
+    public static function ultimaDesparasitacion(int $idMascota): ?string
+    {
+        $conexion = ConexionDB::obtenerConexion();
+        $stmt = $conexion->prepare("SELECT DATE(ultima_desparasitacion) FROM mascotas WHERE id_mascota = ?");
+        $stmt->execute([$idMascota]);
+        $fecha = $stmt->fetchColumn();
+        return ($fecha === false || $fecha === null || $fecha === '' || $fecha === '0000-00-00') ? null : (string)$fecha;
+    }
+
     public static function existeCliente(int $id)
     {
         $conexion = ConexionDB::obtenerConexion();
@@ -42,7 +52,8 @@ class Hotel
                    'activo',
                    'pendiente de pago',
                    'pendiente cartilla',
-                   'confirmada'
+                   'confirmada',
+                   'en jaula'
                )
              LIMIT 1"
         );
@@ -89,7 +100,8 @@ class Hotel
                        'activo',
                        'pendiente de pago',
                        'pendiente cartilla',
-                       'confirmada'
+                       'confirmada',
+                       'en jaula'
                    )
                  LIMIT 1"
             );
@@ -111,7 +123,7 @@ class Hotel
                         SELECT 1
                         FROM hotel h
                         WHERE h.id_jaula = j.id
-                            AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
+                            AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                             AND :fecha_entrada < h.fecha_salida
                             AND :fecha_salida > h.fecha_entrada
                     )
@@ -187,8 +199,7 @@ class Hotel
                         SELECT 1
                         FROM hotel h
                         WHERE h.id_jaula = j.id
-                            AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
-                            AND DATE(h.fecha_salida) >= CURRENT_DATE()
+                            AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                     )";
             } elseif ($tieneHotelEnJaula) {
                 $sql .= "
@@ -196,8 +207,7 @@ class Hotel
                         SELECT 1
                         FROM hotel h
                         WHERE h.id_reservacion = j.hotel
-                            AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
-                            AND DATE(h.fecha_salida) >= CURRENT_DATE()
+                            AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                     )";
             }
             $sql .= ' ORDER BY j.tamano, j.id';
@@ -226,9 +236,8 @@ class Hotel
                             FROM hotel h
                             INNER JOIN mascotas m ON m.id_mascota = h.mascota
                             WHERE h.id_jaula = j.id
-                                AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
+                                AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                                 AND CURRENT_DATE() >= DATE(h.fecha_entrada)
-                                AND CURRENT_DATE() < DATE(h.fecha_salida)
                             ORDER BY DATE(h.fecha_salida) DESC, h.id_reservacion DESC
                             LIMIT 1
                         ) AS mascota_actual,
@@ -236,9 +245,12 @@ class Hotel
                             SELECT MAX(DATE(h.fecha_salida))
                             FROM hotel h
                             WHERE h.id_jaula = j.id
-                                AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
-                                AND DATE(h.fecha_salida) >= CURRENT_DATE()
+                                AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                         ) AS libre_a_partir,
+                        EXISTS (
+                            SELECT 1 FROM hotel h
+                            WHERE h.id_jaula = j.id AND LOWER(TRIM(h.estado)) = 'en jaula'
+                        ) AS en_jaula,
                         CASE
                             WHEN LOWER(TRIM(j.estado)) = 'mantenimiento' THEN 'mantenimiento'
                             WHEN LOWER(TRIM(j.estado)) = 'ocupado'
@@ -246,8 +258,7 @@ class Hotel
                                     SELECT 1
                                     FROM hotel h
                                     WHERE h.id_jaula = j.id
-                                        AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
-                                        AND DATE(h.fecha_salida) >= CURRENT_DATE()
+                                        AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                                 ) THEN 'ocupado'
                             ELSE LOWER(TRIM(j.estado))
                         END AS estado_actual
@@ -262,7 +273,7 @@ class Hotel
                             FROM hotel h
                             INNER JOIN mascotas m ON m.id_mascota = h.mascota
                             WHERE h.id_reservacion = j.hotel
-                                AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
+                                AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                                 AND CURRENT_DATE() >= DATE(h.fecha_entrada)
                                 AND CURRENT_DATE() < DATE(h.fecha_salida)
                             ORDER BY DATE(h.fecha_salida) DESC, h.id_reservacion DESC
@@ -272,8 +283,7 @@ class Hotel
                             SELECT MAX(DATE(h.fecha_salida))
                             FROM hotel h
                             WHERE h.id_reservacion = j.hotel
-                                AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
-                                AND DATE(h.fecha_salida) >= CURRENT_DATE()
+                                AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                         ) AS libre_a_partir,
                         CASE
                             WHEN LOWER(TRIM(j.estado)) = 'mantenimiento' THEN 'mantenimiento'
@@ -282,8 +292,7 @@ class Hotel
                                     SELECT 1
                                     FROM hotel h
                                     WHERE h.id_reservacion = j.hotel
-                                        AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
-                                        AND DATE(h.fecha_salida) >= CURRENT_DATE()
+                                        AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                                 ) THEN 'ocupado'
                             ELSE LOWER(TRIM(j.estado))
                         END AS estado_actual
@@ -468,7 +477,7 @@ class Hotel
                 return ['error' => 'No se encontró la reservación.'];
             }
 
-            $estadosAbiertos = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada'];
+            $estadosAbiertos = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula'];
             if (!in_array(strtolower(trim((string) $reservacion['estado'])), $estadosAbiertos, true)) {
                 $conexion->rollBack();
                 return ['error' => 'Solo se pueden extender reservaciones activas.'];
@@ -511,7 +520,7 @@ class Hotel
                     FROM {$tablaReservacionesJaula}
                     WHERE {$relacionJaula} = ?
                         AND h.id_reservacion <> ?
-                        AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
+                        AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                         AND h.fecha_entrada < ?
                         AND h.fecha_salida > ?
                     LIMIT 1
@@ -773,10 +782,14 @@ class Hotel
             }
 
             $estadoActual = strtolower(trim((string) $reservacion['estado']));
-            $estadosAbiertos = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada'];
+            $estadosAbiertos = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula'];
             if (!in_array($estadoActual, $estadosAbiertos, true)) {
                 $conexion->rollBack();
                 return ['error' => 'La reservación ya no permite esta acción.'];
+            }
+            if ($accion === 'no_asistio' && $estadoActual === 'en jaula') {
+                $conexion->rollBack();
+                return ['error' => 'La mascota ya llegó y está en su jaula.'];
             }
             if (
                 $accion === 'finalizar' &&
@@ -801,8 +814,7 @@ class Hotel
                         AND NOT EXISTS (
                             SELECT 1 FROM hotel h
                             WHERE {$relacionReservacion}
-                                AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
-                                AND DATE(h.fecha_salida) >= CURRENT_DATE()
+                                AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                         )
                 ");
                 $jaula->execute([(int) $reservacion['id_jaula']]);
@@ -854,7 +866,7 @@ class Hotel
             $stmt = $conexion->prepare("
                 SELECT h.id_reservacion, h.mascota
                 FROM hotel h
-                WHERE LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
+                WHERE LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                     AND h.fecha_salida < DATE_SUB(NOW(), INTERVAL " . self::DIAS_ABANDONO . " DAY)
             ");
             $stmt->execute();
@@ -867,6 +879,27 @@ class Hotel
         foreach ($pendientes as $r) {
             try {
                 $conexion->beginTransaction();
+                self::moverMascotaAAdopcion($conexion, $r);
+                $conexion->commit();
+                $movidas++;
+            } catch (Throwable $e) {
+                if ($conexion->inTransaction()) {
+                    $conexion->rollBack();
+                }
+                error_log('Error al pasar una mascota abandonada a adopcion: ' . $e->getMessage());
+            }
+        }
+
+        if ($movidas > 0) {
+            self::liberarJaulasSinReservacion($conexion);
+        }
+        return $movidas;
+    }
+
+    // Copia la mascota de la reservacion a Adopcion y venta, la desactiva y marca la reservacion como Abandonada.
+    // Se llama dentro de una transaccion abierta.
+    private static function moverMascotaAAdopcion(PDO $conexion, array $r): void
+    {
                 $m = $conexion->prepare("SELECT * FROM mascotas WHERE id_mascota = ?");
                 $m->execute([(int) $r['mascota']]);
                 $mascota = $m->fetch(PDO::FETCH_ASSOC);
@@ -901,18 +934,11 @@ class Hotel
                 }
                 $conexion->prepare("UPDATE hotel SET estado = 'Abandonada' WHERE id_reservacion = ?")
                     ->execute([(int) $r['id_reservacion']]);
-                $conexion->commit();
-                $movidas++;
-            } catch (Throwable $e) {
-                if ($conexion->inTransaction()) {
-                    $conexion->rollBack();
-                }
-                error_log('Error al pasar una mascota abandonada a adopcion: ' . $e->getMessage());
-            }
-        }
+    }
 
-        if ($movidas > 0) {
-            // Libera las jaulas que ya no tienen reservaciones abiertas
+    // Libera las jaulas que ya no tienen reservaciones abiertas
+    private static function liberarJaulasSinReservacion(PDO $conexion): void
+    {
             try {
                 $col = self::tieneColumna($conexion, 'hotel', 'id_jaula');
                 if ($col) {
@@ -921,16 +947,183 @@ class Hotel
                         WHERE LOWER(TRIM(j.estado)) <> 'mantenimiento'
                             AND NOT EXISTS (
                                 SELECT 1 FROM hotel h WHERE h.id_jaula = j.id
-                                    AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada')
-                                    AND DATE(h.fecha_salida) >= CURRENT_DATE()
+                                    AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
                             )
                     ");
                 }
             } catch (Throwable $e) {
                 error_log('Error al liberar jaulas: ' . $e->getMessage());
             }
+    }
+
+    // ---------- Hotel > Detalles hotel ----------
+    public const ESTADOS_ABIERTOS = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula'];
+
+    // Mascotas que ya estan hospedadas (entrada hoy o antes) con reservacion abierta
+    public static function obtenerHospedadas(): array
+    {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $abiertos = "'" . implode("', '", self::ESTADOS_ABIERTOS) . "'";
+            $stmt = $conexion->query("
+                SELECT h.id_reservacion, h.fecha_entrada, h.fecha_salida, h.estado, h.mensaje, h.saldo, h.id_jaula,
+                       m.id_mascota, COALESCE(m.nombre, 'Mascota no disponible') AS mascota, m.especie, m.raza, m.fotografia,
+                       c.id_cliente, COALESCE(CONCAT_WS(' ', c.nombre, c.apellido), 'Cliente no disponible') AS cliente,
+                       c.correo, c.telefono
+                FROM hotel h
+                LEFT JOIN mascotas m ON m.id_mascota = h.mascota
+                LEFT JOIN clientes c ON c.id_cliente = h.cliente
+                WHERE LOWER(TRIM(h.estado)) IN ($abiertos)
+                  AND DATE(h.fecha_entrada) <= CURDATE()
+                ORDER BY h.fecha_salida ASC, h.id_reservacion ASC
+            ");
+            return $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+        } catch (Throwable $e) {
+            error_log('Error al cargar mascotas hospedadas: ' . $e->getMessage());
+            return ['error' => 'No fue posible cargar las mascotas hospedadas.'];
         }
-        return $movidas;
+    }
+
+    // Datos de una reservacion abierta para avisos y acciones de Detalles hotel (null si no esta abierta)
+    public static function reservacionAbierta(int $id): ?array
+    {
+        $conexion = ConexionDB::obtenerConexion();
+        $stmt = $conexion->prepare("
+            SELECT h.id_reservacion, h.fecha_entrada, h.fecha_salida, h.estado, h.mensaje, h.id_jaula, h.mascota,
+                   COALESCE(m.nombre, 'su mascota') AS mascota_nombre,
+                   COALESCE(c.nombre, 'cliente') AS cliente, c.correo
+            FROM hotel h
+            LEFT JOIN mascotas m ON m.id_mascota = h.mascota
+            LEFT JOIN clientes c ON c.id_cliente = h.cliente
+            WHERE h.id_reservacion = ?
+        ");
+        $stmt->execute([$id]);
+        $fila = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$fila || !in_array(strtolower(trim((string) $fila['estado'])), self::ESTADOS_ABIERTOS, true)) {
+            return null;
+        }
+        return $fila;
+    }
+
+    // La mascota llego al hotel: la reservacion pasa a 'En jaula' y su jaula queda ocupada
+    public static function marcarEnJaula(int $id): array
+    {
+        $conexion = ConexionDB::obtenerConexion();
+        try {
+            $conexion->beginTransaction();
+            $stmt = $conexion->prepare("SELECT estado, fecha_entrada, id_jaula FROM hotel WHERE id_reservacion = ? FOR UPDATE");
+            $stmt->execute([$id]);
+            $r = $stmt->fetch(PDO::FETCH_ASSOC);
+            $estado = $r ? strtolower(trim((string) $r['estado'])) : '';
+            if (!$r || !in_array($estado, self::ESTADOS_ABIERTOS, true)) {
+                $conexion->rollBack();
+                return ['error' => 'La reservación ya no está abierta.'];
+            }
+            if ($estado === 'en jaula') {
+                $conexion->rollBack();
+                return ['error' => 'La mascota ya está en su jaula.'];
+            }
+            if (substr((string) $r['fecha_entrada'], 0, 10) > date('Y-m-d')) {
+                $conexion->rollBack();
+                return ['error' => 'La mascota solo se puede recibir a partir de su fecha de entrada.'];
+            }
+            $conexion->prepare("UPDATE hotel SET estado = 'En jaula' WHERE id_reservacion = ?")->execute([$id]);
+            if (!empty($r['id_jaula'])) {
+                $conexion->prepare("UPDATE jaula SET estado = 'ocupado' WHERE id = ? AND LOWER(TRIM(estado)) <> 'mantenimiento'")
+                    ->execute([(int) $r['id_jaula']]);
+            }
+            $conexion->commit();
+            return ['estado' => 'En jaula'];
+        } catch (Throwable $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            error_log('Error al marcar la mascota en jaula: ' . $e->getMessage());
+            return ['error' => 'No fue posible registrar la llegada de la mascota.'];
+        }
+    }
+
+    // Marca que al cliente ya se le mando el aviso de estadia
+    public static function marcarAvisoEnviado(int $id): void
+    {
+        $conexion = ConexionDB::obtenerConexion();
+        $conexion->prepare("UPDATE hotel SET mensaje = '1' WHERE id_reservacion = ?")->execute([$id]);
+    }
+
+    // Dias completos que han pasado desde la fecha de salida (0 si aun no vence)
+    public static function diasDespuesDeSalida(string $fechaSalida): int
+    {
+        $salida = new DateTimeImmutable(substr($fechaSalida, 0, 10));
+        $hoy = new DateTimeImmutable('today');
+        $dias = (int) $salida->diff($hoy)->format('%r%a');
+        return max($dias, 0);
+    }
+
+    // Pasa a Adopcion y venta una mascota abandonada (con un clic desde Detalles hotel).
+    // Reglas: lleva mas de 10 dias despues de su salida y ya se le aviso al cliente.
+    public static function pasarReservacionAAdopcion(int $id): array
+    {
+        $conexion = ConexionDB::obtenerConexion();
+        try {
+            $conexion->beginTransaction();
+            $stmt = $conexion->prepare("SELECT id_reservacion, mascota, estado, fecha_salida, mensaje FROM hotel WHERE id_reservacion = ? FOR UPDATE");
+            $stmt->execute([$id]);
+            $r = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$r || !in_array(strtolower(trim((string) $r['estado'])), self::ESTADOS_ABIERTOS, true)) {
+                $conexion->rollBack();
+                return ['error' => 'La reservación ya no está abierta.'];
+            }
+            if (self::diasDespuesDeSalida((string) $r['fecha_salida']) <= self::DIAS_ABANDONO) {
+                $conexion->rollBack();
+                return ['error' => 'Solo se puede pasar a adopción si lleva más de ' . self::DIAS_ABANDONO . ' días después de su fecha de salida.'];
+            }
+            if ((string) $r['mensaje'] !== '1') {
+                $conexion->rollBack();
+                return ['error' => 'Primero envía el aviso de estadía al dueño.'];
+            }
+            self::moverMascotaAAdopcion($conexion, $r);
+            $conexion->commit();
+        } catch (Throwable $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            error_log('Error al pasar la mascota a adopcion: ' . $e->getMessage());
+            return ['error' => 'No fue posible pasar la mascota a adopción y venta.'];
+        }
+        self::liberarJaulasSinReservacion($conexion);
+        return ['exito' => true];
+    }
+
+    // Marca la mascota como fallecida: cierra la reservacion, guarda la causa y desactiva a la mascota
+    public static function marcarFallecida(int $id, string $causa): array
+    {
+        $conexion = ConexionDB::obtenerConexion();
+        try {
+            $conexion->beginTransaction();
+            $stmt = $conexion->prepare("SELECT id_reservacion, mascota, estado FROM hotel WHERE id_reservacion = ? FOR UPDATE");
+            $stmt->execute([$id]);
+            $r = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$r || !in_array(strtolower(trim((string) $r['estado'])), self::ESTADOS_ABIERTOS, true)) {
+                $conexion->rollBack();
+                return ['error' => 'La reservación ya no está abierta.'];
+            }
+            $conexion->prepare("
+                UPDATE hotel
+                SET estado = 'Fallecida',
+                    observaciones = CONCAT_WS(' | ', NULLIF(TRIM(observaciones), ''), ?)
+                WHERE id_reservacion = ?
+            ")->execute(['Falleció: ' . $causa, $id]);
+            $conexion->prepare("UPDATE mascotas SET esta_activo = 0 WHERE id_mascota = ?")->execute([(int) $r['mascota']]);
+            $conexion->commit();
+        } catch (Throwable $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            error_log('Error al marcar mascota fallecida: ' . $e->getMessage());
+            return ['error' => 'No fue posible marcar la mascota como fallecida.'];
+        }
+        self::liberarJaulasSinReservacion($conexion);
+        return ['exito' => true];
     }
 
 }

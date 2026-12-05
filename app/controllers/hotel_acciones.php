@@ -127,6 +127,19 @@ try {
         responderHotelAccion(200, ['exito' => true]);
     }
 
+    // La mascota llego: queda en su jaula
+    if ($accion === 'reservacion_en_jaula') {
+        $id = filter_var($datos['id'] ?? null, FILTER_VALIDATE_INT);
+        if ($id === false || $id === null || $id < 1) {
+            errorHotelAccion(422, 'La reservación seleccionada no es válida.');
+        }
+        $resultado = Hotel::marcarEnJaula($id);
+        if (isset($resultado['error'])) {
+            errorHotelAccion(409, $resultado['error']);
+        }
+        responderHotelAccion(200, ['exito' => true, 'estado' => $resultado['estado']]);
+    }
+
     if (in_array($accion, ['reservacion_cancelar', 'reservacion_no_asistio', 'reservacion_finalizar'], true)) {
         $id = filter_var($datos['id'] ?? null, FILTER_VALIDATE_INT);
         if ($id === false || $id === null || $id < 1) {
@@ -141,10 +154,160 @@ try {
         responderHotelAccion(200, ['exito' => true, 'estado' => $resultado['estado']]);
     }
 
+    // ---------- Detalles hotel ----------
+    if (in_array($accion, ['detalle_aviso', 'detalle_adopcion', 'detalle_fallecida'], true)) {
+        $id = filter_var($datos['id'] ?? null, FILTER_VALIDATE_INT);
+        if ($id === false || $id === null || $id < 1) {
+            errorHotelAccion(422, 'La reservación seleccionada no es válida.');
+        }
+        $reservacion = Hotel::reservacionAbierta($id);
+        if ($reservacion === null) {
+            errorHotelAccion(409, 'La reservación ya no está abierta.');
+        }
+
+        // Aviso al dueno: la estadia esta por vencer o ya se vencio
+        if ($accion === 'detalle_aviso') {
+            try {
+                enviarCorreoHotel(
+                    (string) $reservacion['correo'],
+                    (string) $reservacion['cliente'],
+                    'Estadía de ' . $reservacion['mascota_nombre'] . ' - PetCare',
+                    'Su mascota ' . $reservacion['mascota_nombre'] . ' está cerca de superar los días de estadía '
+                        . '(fecha de salida: ' . date('d/m/Y', strtotime((string) $reservacion['fecha_salida'])) . '). '
+                        . 'Repórtese a la sucursal o pague más tiempo de estadía. '
+                        . 'De lo contrario, su mascota será puesta en adopción y venta dentro del negocio.'
+                );
+            } catch (Throwable $e) {
+                error_log('No se pudo enviar el aviso de estadia: ' . $e->getMessage());
+                errorHotelAccion(502, 'No se pudo enviar el correo al dueño: ' . $e->getMessage());
+            }
+            Hotel::marcarAvisoEnviado($id);
+            responderHotelAccion(200, ['exito' => true, 'mensaje' => 'Aviso enviado a ' . $reservacion['correo'] . '.']);
+        }
+
+        // Abandono: mas de 10 dias despues de la salida y ya avisado -> Adopcion y venta
+        if ($accion === 'detalle_adopcion') {
+            $resultado = Hotel::pasarReservacionAAdopcion($id);
+            if (isset($resultado['error'])) {
+                errorHotelAccion(409, $resultado['error']);
+            }
+            responderHotelAccion(200, ['exito' => true, 'mensaje' => $reservacion['mascota_nombre'] . ' pasó a Adopción y venta.']);
+        }
+
+        // Fallecimiento: se paga el seguro desde la caja abierta, se avisa al dueno y la mascota se desactiva
+        if ($accion === 'detalle_fallecida') {
+            $causa = trim((string) ($datos['causa'] ?? ''));
+            $largoCausa = mb_strlen($causa, 'UTF-8');
+            if ($largoCausa < 10 || $largoCausa > 500) {
+                errorHotelAccion(422, 'Escribe cómo o por qué falleció (de 10 a 500 caracteres).');
+            }
+            require_once __DIR__ . '/../models/CorteCaja.php';
+            require_once __DIR__ . '/../models/Parametros.php';
+            $db = ConexionDB::obtenerConexion();
+            $idEmpleado = (int) ($_SESSION['id_empleado'] ?? 0);
+            $corte = $idEmpleado > 0 ? CorteCaja::obtenerCorteAbierto($db, $idEmpleado) : null;
+            if (!$corte) {
+                errorHotelAccion(409, 'Abre tu caja en Corte de caja para pagar el seguro de la mascota.');
+            }
+            if (CorteCaja::arqueoPendiente((int) $corte['id'])) {
+                errorHotelAccion(409, CorteCaja::AVISO_ARQUEO);
+            }
+            $seguro = Parametros::seguroMascota();
+            try {
+                CorteCaja::registrarMovimiento(
+                    $db,
+                    (int) $corte['id'],
+                    $idEmpleado,
+                    'gasto',
+                    'Pago de seguro por fallecimiento: ' . $reservacion['mascota_nombre'] . ' (HT-' . $id . ')',
+                    $seguro,
+                    null,
+                    'Seguro de mascota del hotel'
+                );
+            } catch (DomainException $e) {
+                errorHotelAccion(409, $e->getMessage());
+            }
+            $resultado = Hotel::marcarFallecida($id, $causa);
+            if (isset($resultado['error'])) {
+                errorHotelAccion(409, $resultado['error'] . ' El pago del seguro ya quedó registrado en caja; avisa al administrador.');
+            }
+            $mensaje = 'Se registró el fallecimiento y el pago del seguro ($' . number_format($seguro, 2) . ').';
+            try {
+                enviarCorreoHotel(
+                    (string) $reservacion['correo'],
+                    (string) $reservacion['cliente'],
+                    'Lamentamos informarle sobre ' . $reservacion['mascota_nombre'] . ' - PetCare',
+                    'Con mucha pena le informamos que su mascota ' . $reservacion['mascota_nombre']
+                        . ' falleció durante su estadía en nuestro hotel. ' . $causa . ' '
+                        . 'Se le paga el seguro de la mascota por $' . number_format($seguro, 2) . ' MXN. '
+                        . 'Le pedimos que se comunique con la sucursal o acuda a ella. Lamentamos profundamente su pérdida.'
+                );
+                $mensaje .= ' Se le envió un correo al dueño.';
+            } catch (Throwable $e) {
+                error_log('No se pudo enviar el correo de fallecimiento: ' . $e->getMessage());
+                $mensaje .= ' No se pudo enviar el correo al dueño; avísale por teléfono.';
+            }
+            responderHotelAccion(200, ['exito' => true, 'mensaje' => $mensaje]);
+        }
+    }
+
+    // Monto del seguro por mascota (parametro de configuracion)
+    if ($accion === 'seguro_guardar') {
+        if (!in_array($rol, ['admin', 'gerente'], true)) {
+            errorHotelAccion(403, 'Solo administrador o gerente pueden cambiar el seguro.');
+        }
+        $monto = $datos['monto'] ?? null;
+        if (!is_numeric($monto) || !preg_match('/^\d+(\.\d{1,2})?$/', (string) $monto)) {
+            errorHotelAccion(422, 'El seguro debe ser un número con máximo dos decimales.');
+        }
+        require_once __DIR__ . '/../models/Parametros.php';
+        $error = Parametros::guardarSeguroMascota((float) $monto);
+        if ($error !== '') {
+            errorHotelAccion(422, $error);
+        }
+        responderHotelAccion(200, ['exito' => true, 'mensaje' => 'Seguro actualizado.']);
+    }
+
     errorHotelAccion(422, 'La acción solicitada no es válida.');
 } catch (Throwable $e) {
     error_log('Error al procesar una acción del hotel: ' . $e->getMessage());
     errorHotelAccion(500, 'No fue posible completar la acción. Intenta nuevamente.');
+}
+
+// Correo sencillo del hotel al dueno de la mascota (misma configuracion que el aviso de salida)
+function enviarCorreoHotel(string $correo, string $nombre, string $asunto, string $texto): void
+{
+    $correo = trim($correo);
+    if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+        throw new RuntimeException('El cliente no tiene un correo válido registrado.');
+    }
+
+    require_once __DIR__ . '/../../vendor/autoload.php';
+    $configuracion = require __DIR__ . '/../../config_correo.php';
+    if (!is_array($configuracion)) {
+        throw new RuntimeException('No está disponible la configuración del correo.');
+    }
+
+    $nombre = trim($nombre) !== '' ? trim($nombre) : 'cliente';
+    $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+    $mail->isSMTP();
+    $mail->CharSet = 'UTF-8';
+    $mail->Host = (string) ($configuracion['host'] ?? '');
+    $mail->SMTPAuth = true;
+    $mail->Username = (string) ($configuracion['username'] ?? '');
+    $mail->Password = (string) ($configuracion['password'] ?? '');
+    $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+    $mail->Port = (int) ($configuracion['port'] ?? 587);
+    $mail->setFrom($mail->Username, (string) ($configuracion['from_name'] ?? 'PetCare'));
+    $mail->addAddress($correo, $nombre);
+    $mail->addReplyTo($mail->Username, (string) ($configuracion['from_name'] ?? 'PetCare'));
+    $mail->isHTML(true);
+    $mail->Subject = $asunto;
+    $mail->Body = '<p>Hola, <strong>' . htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') . '</strong>.</p>'
+        . '<p>' . nl2br(htmlspecialchars($texto, ENT_QUOTES, 'UTF-8')) . '</p>'
+        . '<p>Atentamente,<br>Veterinaria PetCare</p>';
+    $mail->AltBody = 'Hola, ' . $nombre . ".\n" . $texto . "\n\nAtentamente,\nVeterinaria PetCare";
+    $mail->send();
 }
 
 function enviarAvisoSalidaHotel(array $aviso): void

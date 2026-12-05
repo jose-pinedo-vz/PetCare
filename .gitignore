@@ -75,3 +75,6 @@ app/config/correo.local.php
 
 # archivos pptx
 *.pptx
+
+# Parametros del negocio que se cambian desde el sistema (seguro de mascota)
+app/config/parametros.json

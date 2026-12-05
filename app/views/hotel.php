@@ -13,11 +13,12 @@ if (!in_array($rolSesion, ['admin', 'gerente', 'hotelero', 'recepcionista'], tru
 }
 
 require_once __DIR__ . '/../models/Hotel.php';
+require_once __DIR__ . '/../models/Parametros.php';
 
 if (empty($_SESSION['csrf_hotel'])) {
     $_SESSION['csrf_hotel'] = bin2hex(random_bytes(32));
 }
-Hotel::pasarAbandonadasAAdopcion();
+// Ya no se pasan solas a adopcion: se hace con un clic desde Detalles hotel
 $jaulas = Hotel::obtenerJaulasParaListado();
 $reservaciones = Hotel::obtenerReservacionesParaListado();
 $errorJaulas = is_array($jaulas) && isset($jaulas['error']);
@@ -33,6 +34,18 @@ if ($errorReservaciones || !is_array($reservaciones)) {
 }
 
 $escapar = static fn($valor) => htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
+
+// Detalles hotel: mascotas hospedadas y seguro
+$hospedadas = Hotel::obtenerHospedadas();
+$errorHospedadas = isset($hospedadas['error']);
+if ($errorHospedadas) {
+    $mensajeErrorHospedadas = $hospedadas['error'];
+    $hospedadas = [];
+}
+$seguroMascota = Parametros::seguroMascota();
+// El seguro lo ven admin, gerente, hotelero y veterinario; solo admin y gerente lo cambian
+$puedeVerSeguro = in_array($rolSesion, ['admin', 'gerente', 'hotelero', 'veterinario'], true);
+$puedeCambiarSeguro = in_array($rolSesion, ['admin', 'gerente'], true);
 $fechaCorta = static function ($fecha) use ($escapar) {
     $timestamp = $fecha ? strtotime((string) $fecha) : false;
     return $timestamp === false ? '—' : $escapar(date('Y-m-d', $timestamp));
@@ -69,6 +82,8 @@ $estadosReservacion = [
     //'pendiente cartilla' => 'Pendiente cartilla',
     //'vencida' => 'Vencida',
     'abandonada' => 'Abandonada',
+    'fallecida' => 'Fallecida',
+    'en jaula' => 'En jaula',
     //'activo' => 'Activo',
     //'inactivo' => 'Inactivo',
     //'pendiente de pago' => 'Pendiente de pago',
@@ -102,6 +117,11 @@ $estadosReservacion = [
             <div class="encabezado-pagina">
                 <h1>Hotel de mascotas</h1>
             </div>
+            <nav class="inventario-pestanas" aria-label="Secciones del hotel">
+                <a href="#hotel" class="activa" id="pestanaHotel" aria-controls="panel-hotel" aria-current="page">1. Hotel</a>
+                <a href="#detalles" id="pestanaDetalles" aria-controls="panel-detalles">2. Detalles hotel</a>
+            </nav>
+            <section id="panel-hotel" aria-labelledby="pestanaHotel">
             <div class="tarjeta">
                 <div class="barra-acciones-busqueda">
                     <h2>Disponibilidad de jaulas</h2>
@@ -156,7 +176,7 @@ $estadosReservacion = [
                                     $estado = $jaula['estado_actual'];
                                     $textoEstado = [
                                         'disponible' => 'Disponible',
-                                        'ocupado' => 'Reservada',
+                                        'ocupado' => !empty($jaula['en_jaula']) ? 'Ocupada' : 'Reservada',
                                         'mantenimiento' => 'Mantenimiento',
                                     ][$estado] ?? ucfirst($estado);
                                     $claseEstado = $estado === 'disponible'
@@ -253,14 +273,17 @@ $estadosReservacion = [
                                         $textoEstado = $estadosReservacion[$estado] ?? ucfirst($estado);
                                         $claseEstado = $estado === 'pagado' || $estado === 'finalizado'
                                             ? 'pagada'
-                                            : (in_array($estado, ['cancelado', 'cancelada', 'no asistio', 'inactivo', 'vencida', 'abandonada'], true)
+                                            : (in_array($estado, ['cancelado', 'cancelada', 'no asistio', 'inactivo', 'vencida', 'abandonada', 'fallecida'], true)
                                                 ? 'cancelada'
                                                 : 'pendiente');
-                                        $estadosAbiertos = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada'];
+                                        $estadosAbiertos = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula'];
                                         $fechaSalidaISO = substr((string) $reservacion['fecha_salida'], 0, 10);
-                                        $puedeFinalizar = $estado === 'pagado'
+                                        $puedeFinalizar = in_array($estado, ['pagado', 'en jaula'], true)
                                             && $fechaSalidaISO !== ''
                                             && $fechaSalidaISO <= date('Y-m-d');
+                                        // Ya llego la mascota: se puede marcar en jaula desde su fecha de entrada
+                                        $puedeRecibir = $estado !== 'en jaula'
+                                            && substr((string) $reservacion['fecha_entrada'], 0, 10) <= date('Y-m-d');
                                     ?>
                                         <tr
                                             data-reservacion
@@ -284,8 +307,13 @@ $estadosReservacion = [
                                             <td><span class="historial-estado <?= $claseEstado ?>"><?= $escapar($textoEstado) ?></span></td>
                                             <td class="acciones">
                                                 <?php if (in_array($estado, $estadosAbiertos, true)): ?>
+                                                    <?php if ($puedeRecibir): ?>
+                                                        <button type="button" class="btn btn-chico" data-hotel-accion="reservacion_en_jaula" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Llegó (en jaula)</button>
+                                                    <?php endif; ?>
                                                     <button type="button" class="btn btn-secundario btn-chico" data-hotel-accion="reservacion_cancelar" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Cancelar</button>
-                                                    <button type="button" class="btn btn-secundario btn-chico" data-hotel-accion="reservacion_no_asistio" data-id="<?= (int) $reservacion['id_reservacion'] ?>">No asistió</button>
+                                                    <?php if ($estado !== 'en jaula'): ?>
+                                                        <button type="button" class="btn btn-secundario btn-chico" data-hotel-accion="reservacion_no_asistio" data-id="<?= (int) $reservacion['id_reservacion'] ?>">No asistió</button>
+                                                    <?php endif; ?>
                                                     
                                                     <?php if ($puedeFinalizar): ?>
                                                         <button type="button" class="btn btn-chico" data-hotel-accion="reservacion_finalizar" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Finalizar</button>
@@ -308,6 +336,100 @@ $estadosReservacion = [
                     <?php endif; ?>
                 </section>
             </div>
+            </section>
+
+            <section id="panel-detalles" aria-labelledby="pestanaDetalles" hidden>
+                <div class="tarjeta">
+                    <div class="barra-acciones-busqueda">
+                        <h2>Detalles hotel</h2>
+                    </div>
+                    <p>Mascotas que están hospedadas ahora. Cuando la estadía está por vencer o ya venció, envía el aviso al dueño.
+                        Si pasan más de <?= (int) Hotel::DIAS_ABANDONO ?> días después de su salida y el dueño no respondió, se puede pasar a Adopción y venta.</p>
+
+                    <?php if ($puedeVerSeguro): ?>
+                    <div class="inventario-tarjeta" style="margin-bottom: 14px;">
+                        <h3>Seguro por mascota</h3>
+                        <p>$<?= number_format($seguroMascota, 2) ?></p>
+                        <?php if ($puedeCambiarSeguro): ?>
+                            <div class="barra-acciones" style="margin-top: 8px;">
+                                <label class="visualmente-oculto" for="monto-seguro">Nuevo monto del seguro</label>
+                                <input class="campo" id="monto-seguro" type="number" min="0" max="999999.99" step="0.01" value="<?= $escapar(number_format($seguroMascota, 2, '.', '')) ?>" style="max-width: 160px;">
+                                <button type="button" class="btn btn-chico" id="btn-guardar-seguro">Cambiar seguro</button>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                    <?php endif; ?>
+
+                    <p id="mensaje-detalles-hotel" role="alert" hidden></p>
+
+                    <?php if ($errorHospedadas): ?>
+                        <p class="msg-error" role="alert"><?= $escapar($mensajeErrorHospedadas) ?></p>
+                    <?php elseif (!$hospedadas): ?>
+                        <p class="vacio">No hay mascotas hospedadas en este momento.</p>
+                    <?php else: ?>
+                        <div class="tabla-envoltura">
+                            <table id="tabla-detalles-hotel">
+                                <thead>
+                                    <tr>
+                                        <th>Folio</th>
+                                        <th>Mascota</th>
+                                        <th>Dueño</th>
+                                        <th>Entrada</th>
+                                        <th>Salida</th>
+                                        <th>Días que lleva</th>
+                                        <th>Días que faltan</th>
+                                        <?php if ($puedeVerSeguro): ?><th>Seguro</th><?php endif; ?>
+                                        <th>Aviso</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($hospedadas as $h):
+                                        $hoy = new DateTimeImmutable('today');
+                                        $entrada = new DateTimeImmutable(substr((string) $h['fecha_entrada'], 0, 10));
+                                        $salida = new DateTimeImmutable(substr((string) $h['fecha_salida'], 0, 10));
+                                        $diasLleva = max((int) $entrada->diff($hoy)->format('%r%a'), 0);
+                                        $diasFaltan = (int) $hoy->diff($salida)->format('%r%a');
+                                        $diasVencida = $diasFaltan < 0 ? -$diasFaltan : 0;
+                                        $avisoEnviado = (string) ($h['mensaje'] ?? '0') === '1';
+                                        $puedeAdopcion = $diasVencida > Hotel::DIAS_ABANDONO;
+                                    ?>
+                                        <tr>
+                                            <td><?= $escapar('HT-' . $h['id_reservacion']) ?></td>
+                                            <td><strong><?= $escapar($h['mascota']) ?></strong><br><small><?= $escapar(trim(($h['especie'] ?? '') . ' ' . ($h['raza'] ?? ''))) ?></small></td>
+                                            <td><?= $escapar($h['cliente']) ?><br><small><?= $escapar($h['correo'] ?? '') ?></small></td>
+                                            <td><?= $fechaCorta($h['fecha_entrada']) ?></td>
+                                            <td><?= $fechaCorta($h['fecha_salida']) ?></td>
+                                            <td><?= $diasLleva ?> <?= $diasLleva === 1 ? 'día' : 'días' ?></td>
+                                            <td>
+                                                <?php if ($diasFaltan > 0): ?>
+                                                    <?= $diasFaltan ?> <?= $diasFaltan === 1 ? 'día' : 'días' ?>
+                                                <?php elseif ($diasFaltan === 0): ?>
+                                                    <span class="historial-estado pendiente">Sale hoy</span>
+                                                <?php else: ?>
+                                                    <span class="historial-estado cancelada">Vencida hace <?= $diasVencida ?> <?= $diasVencida === 1 ? 'día' : 'días' ?></span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <?php if ($puedeVerSeguro): ?><td>$<?= number_format($seguroMascota, 2) ?></td><?php endif; ?>
+                                            <td><?= $avisoEnviado ? 'Enviado' : 'Sin enviar' ?></td>
+                                            <td class="acciones">
+                                                <?php if ($diasFaltan <= 1): ?>
+                                                    <button type="button" class="btn btn-chico" data-detalle-accion="detalle_aviso" data-id="<?= (int) $h['id_reservacion'] ?>"><?= $avisoEnviado ? 'Reenviar aviso' : 'Enviar aviso' ?></button>
+                                                <?php endif; ?>
+                                                <?php if ($puedeAdopcion): ?>
+                                                    <button type="button" class="btn btn-aviso btn-chico" data-detalle-accion="detalle_adopcion" data-id="<?= (int) $h['id_reservacion'] ?>" data-mascota="<?= $escapar($h['mascota']) ?>"
+                                                        <?= $avisoEnviado ? '' : 'disabled title="Primero envía el aviso al dueño"' ?>>Pasar a adopción y venta</button>
+                                                <?php endif; ?>
+                                                <button type="button" class="btn btn-peligro btn-chico" data-detalle-fallecida data-id="<?= (int) $h['id_reservacion'] ?>" data-mascota="<?= $escapar($h['mascota']) ?>">Marcar fallecida</button>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -331,6 +453,24 @@ $estadosReservacion = [
             </div>
         </div>
     </dialog>
+    <dialog class="jaula-dialog" id="modal-fallecida" aria-labelledby="titulo-modal-fallecida">
+        <div class="jaula-dialog-encabezado">
+            <h2 id="titulo-modal-fallecida">Marcar como fallecida</h2>
+            <button type="button" class="jaula-dialog-cerrar" data-cerrar-fallecida aria-label="Cerrar">×</button>
+        </div>
+        <div class="jaula-dialog-contenido">
+            <p id="texto-modal-fallecida"></p>
+            <label class="label-campo" for="causa-fallecida">¿Cómo o por qué falleció? *</label>
+            <textarea class="campo" id="causa-fallecida" rows="4" minlength="10" maxlength="500" required></textarea>
+            <p class="jaula-dialog-nota">Se le enviará al dueño por correo. Se registra una salida de caja por el seguro<?= $puedeVerSeguro ? ' de $' . number_format($seguroMascota, 2) : '' ?> (necesitas tu caja abierta) y la mascota queda deshabilitada en el sistema.</p>
+            <p class="jaula-dialog-nota" id="mensaje-modal-fallecida" role="alert" hidden></p>
+            <div class="jaula-dialog-acciones">
+                <button type="button" class="btn-secundario btn-chico" data-cerrar-fallecida>Cancelar</button>
+                <button type="button" class="btn btn-peligro btn-chico" id="btn-confirmar-fallecida">Confirmar</button>
+            </div>
+        </div>
+    </dialog>
+    <script src="js/hotel_detalles.js?v=<?= filemtime(__DIR__ . '/js/hotel_detalles.js') ?>"></script>
     <script src="js/buscador_inteligente.js?v=<?= filemtime(__DIR__ . '/js/buscador_inteligente.js') ?>"></script>
     <script src="js/hotel_filtros.js?v=<?= filemtime(__DIR__ . '/js/hotel_filtros.js') ?>"></script>
     <script src="js/hotel_acciones.js?v=<?= filemtime(__DIR__ . '/js/hotel_filtros.js') ?>"></script>

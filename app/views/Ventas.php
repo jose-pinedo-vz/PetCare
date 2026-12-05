@@ -7,7 +7,7 @@ if (!isset($_SESSION['usuario']))
   exit();
 }
 $rolSesion = strtolower(trim((string)($_SESSION['rol'] ?? '')));
-if (!in_array($rolSesion, ['admin', 'gerente', 'vendedor', 'recepcionista'], true)) {
+if (!in_array($rolSesion, ['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero'], true)) {
   header("Location: inicio.php");
   exit();
 }
@@ -35,12 +35,15 @@ if (!empty($id_empleado)) {
     }
 }
 require_once __DIR__ . '/../models/PagosAdmin.php';
-$periodoNomina = date('Y-m');
+// La nomina se paga por quincena: 1 al 15 (Q1) y 16 a fin de mes (Q2)
+$periodoNomina = PagosAdmin::periodoQuincena();
 $mesesEs = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-$etiquetaPeriodo = ucfirst($mesesEs[(int)date('n') - 1]) . ' ' . date('Y');
+$etiquetaPeriodo = ((int)date('j') <= 15 ? '1ª quincena (1 al 15) de ' : '2ª quincena (16 al ' . date('t') . ') de ')
+    . $mesesEs[(int)date('n') - 1] . ' ' . date('Y');
 $pagosServicios = [];
 $pedidosPorPagar = [];
 $nominaFilas = [];
+$pagosExternos = [];
 $cajaPagos = ['abierta' => false, 'efectivo' => 0.0, 'movimientos' => []];
 $puedeAdminPagos = in_array($rolSesion, ['admin', 'gerente'], true);
 try {
@@ -48,6 +51,7 @@ try {
     $pagosServicios = PagosAdmin::servicios($dbPagos);
     $pedidosPorPagar = PagosAdmin::pedidosPorPagar($dbPagos);
     $nominaFilas = PagosAdmin::nomina($dbPagos, $periodoNomina);
+    $pagosExternos = PagosAdmin::pagosExternos($dbPagos);
     if (!empty($id_empleado)) {
         $cajaPagos = PagosAdmin::resumenCaja($dbPagos, (int)$id_empleado);
     }
@@ -112,6 +116,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 <a href="#pagos-hotel" id="pestanaPagosHotel" aria-controls="panel-pagos-hotel">4. Pagos de hotel</a>
                 <a href="#pagos-pedidos" id="pestanaPagosPedidos" aria-controls="panel-pagos-pedidos">5. Pagos de pedidos</a>
                 <a href="#mascotas" id="pestanaMascotas" aria-controls="panel-mascotas">6. Mascotas</a>
+                <a href="#pagos-externos" id="pestanaPagosExternos" aria-controls="panel-pagos-externos">7. Pagos externos</a>
             </nav>
 
             <section id="panel-ventas" class="ventas-panel" aria-labelledby="pestanaVentas">
@@ -462,6 +467,62 @@ $rutaFotoAnimal = function (string $foto): string {
                 </section>
             </section>
 
+            <section id="panel-pagos-externos" class="ventas-panel" aria-labelledby="pestanaPagosExternos" hidden>
+                <div class="inventario-resumen pagos-resumen" aria-label="Resumen de pagos externos">
+                    <article class="inventario-tarjeta">
+                        <h3>Pagos sin meter a caja</h3>
+                        <p><?= count($pagosExternos) ?></p>
+                    </article>
+                    <article class="inventario-tarjeta">
+                        <h3>Total de ingresos</h3>
+                        <p>$<?= number_format(array_sum(array_column($pagosExternos, 'monto')), 2) ?></p>
+                    </article>
+                </div>
+
+                <section class="tarjeta" aria-labelledby="tituloPagosExternos">
+                    <div class="pagos-encabezado">
+                        <div>
+                            <h2 id="tituloPagosExternos">Pagos externos</h2>
+                            <p>Pagos con tarjeta que los clientes hicieron desde el portal. No entran a ningún corte de caja hasta que, con tu caja abierta, decidas meterlos.</p>
+                        </div>
+                    </div>
+                    <div class="tabla-envoltura pagos-tabla-envoltura">
+                        <table class="pagos-tabla">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Cliente</th>
+                                    <th>Folio</th>
+                                    <th>Concepto</th>
+                                    <th>Forma de pago</th>
+                                    <th>Referencia</th>
+                                    <th>Ingreso</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaPagosExternos">
+                                <?php if (empty($pagosExternos)): ?>
+                                    <tr><td colspan="8">No hay pagos externos por meter a caja.</td></tr>
+                                <?php endif; ?>
+                                <?php foreach ($pagosExternos as $pe): ?>
+                                <tr data-tipo="<?= htmlspecialchars($pe['tipo']) ?>" data-id="<?= (int)$pe['id_pago'] ?>">
+                                    <td><?= $pe['fecha'] ? date('d/m/Y H:i', strtotime($pe['fecha'])) : '' ?></td>
+                                    <td><?= htmlspecialchars((string)$pe['cliente']) ?></td>
+                                    <td><?= htmlspecialchars((string)$pe['folio']) ?></td>
+                                    <td><?= htmlspecialchars((string)$pe['concepto']) ?></td>
+                                    <td><?= htmlspecialchars(ucfirst((string)$pe['metodo'])) ?></td>
+                                    <td><?= htmlspecialchars((string)($pe['referencia'] ?? '')) ?></td>
+                                    <td><strong>$<?= number_format($pe['monto'], 2) ?></strong></td>
+                                    <td><button class="btn btn-info btn-chico" type="button" data-meter-pago-externo <?= $tieneCajaAbierta ? '' : 'disabled title="Abre tu caja en Corte de caja"' ?>>Meter a caja</button></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="mensajePagoExterno" class="venta-mensaje" role="status" aria-live="polite"><?= $tieneCajaAbierta ? '' : 'Abre tu caja en Corte de caja para meter estos pagos.' ?></p>
+                </section>
+            </section>
+
             <section id="panel-mascotas" class="ventas-panel" aria-labelledby="pestanaMascotas" hidden>
                 <section class="tarjeta" aria-labelledby="tituloMascotasVenta">
                     <div class="pagos-encabezado">
@@ -527,7 +588,7 @@ $rutaFotoAnimal = function (string $foto): string {
                         </div>
                         <?php if ($puedeAdminPagos): ?><button class="btn btn-secundario btn-chico" id="btnAbonarCaja" type="button">Abonar a caja</button><?php endif; ?>
                     </div>
-                    <p class="nomina-nota">Periodo: <?= htmlspecialchars($etiquetaPeriodo) ?>. <?= $cajaPagos['abierta'] ? 'Los pagos salen del efectivo de tu caja abierta.' : 'Abre caja en Corte de caja para poder pagar nómina.' ?><?= $puedeAdminPagos ? ' Captura el sueldo de cada empleado antes de pagar.' : ' Solo administrador o gerente pueden pagar nómina.' ?></p>
+                    <p class="nomina-nota">Periodo: <?= htmlspecialchars($etiquetaPeriodo) ?>. <?= $cajaPagos['abierta'] ? 'Los pagos salen del efectivo de tu caja abierta.' : 'Abre caja en Corte de caja para poder pagar nómina.' ?><?= $puedeAdminPagos ? ' Captura lo que se le paga a cada empleado por quincena antes de pagar.' : ' Solo administrador o gerente pueden pagar nómina.' ?></p>
                     <div class="tabla-envoltura pagos-tabla-envoltura">
                         <table class="pagos-tabla nomina-tabla">
                             <thead>
@@ -601,7 +662,7 @@ $rutaFotoAnimal = function (string $foto): string {
             <label class="label-campo" for="facturaRazonSocial">Razón social</label>
             <input class="campo" id="facturaRazonSocial" name="razonSocial" type="text" autocomplete="organization" required>
             <label class="label-campo" for="facturaCodigoPostal">Código postal fiscal</label>
-            <input class="campo" id="facturaCodigoPostal" name="codigoPostal" type="text" inputmode="numeric" autocomplete="postal-code" required>
+            <input class="campo" id="facturaCodigoPostal" name="codigoPostal" type="text" maxlength="5" pattern="[0-9]{5}" inputmode="numeric" autocomplete="postal-code" required>
             <label class="label-campo" for="facturaCorreo">Correo electrónico</label>
             <input class="campo" id="facturaCorreo" name="correo" type="email" autocomplete="email" required>
             <div class="pago-acciones">
@@ -761,11 +822,14 @@ $rutaFotoAnimal = function (string $foto): string {
             { enlace: document.getElementById('pestanaPagosEmpleados'), panel: document.getElementById('panel-pagos-empleados') },
             { enlace: document.getElementById('pestanaPagosHotel'), panel: document.getElementById('panel-pagos-hotel') },
             { enlace: document.getElementById('pestanaPagosPedidos'), panel: document.getElementById('panel-pagos-pedidos') },
-            { enlace: document.getElementById('pestanaMascotas'), panel: document.getElementById('panel-mascotas') }
+            { enlace: document.getElementById('pestanaMascotas'), panel: document.getElementById('panel-mascotas') },
+            { enlace: document.getElementById('pestanaPagosExternos'), panel: document.getElementById('panel-pagos-externos') }
         ];
 
         function activarPestana() {
-            const indiceActivo = window.location.hash === '#mascotas'
+            const indiceActivo = window.location.hash === '#pagos-externos'
+                ? 6
+                : window.location.hash === '#mascotas'
                 ? 5
                 : window.location.hash === '#pagos-pedidos'
                 ? 4
@@ -1110,7 +1174,7 @@ $rutaFotoAnimal = function (string $foto): string {
             if (guardado) {
                 sessionStorage.removeItem('mensajePagos');
                 const { mensaje, hash } = JSON.parse(guardado);
-                const destino = document.getElementById(hash === '#pagos-pedidos' ? 'mensajePagoPedido' : (hash === '#pagos-empleados' ? 'mensajePagoEmpleado' : (hash === '#pagos-hotel' ? 'mensajePagoHotel' : 'mensajePagoServicio')));
+                const destino = document.getElementById(hash === '#pagos-externos' ? 'mensajePagoExterno' : hash === '#pagos-pedidos' ? 'mensajePagoPedido' : (hash === '#pagos-empleados' ? 'mensajePagoEmpleado' : (hash === '#pagos-hotel' ? 'mensajePagoHotel' : 'mensajePagoServicio')));
                 if (destino) {
                     // El aviso se pone arriba de la tabla para verlo sin bajar
                     destino.textContent = mensaje;
@@ -1120,6 +1184,24 @@ $rutaFotoAnimal = function (string $foto): string {
                 }
             }
         } catch (e) {}
+
+        // Pagos externos (portal): meter a la caja abierta
+        document.querySelectorAll('#tablaPagosExternos [data-meter-pago-externo]').forEach((boton) => {
+            boton.addEventListener('click', async () => {
+                const fila = boton.closest('tr');
+                const folio = fila.cells[2].textContent.trim();
+                const monto = fila.cells[6].textContent.trim();
+                if (!window.confirm(`¿Meter a tu caja el pago ${folio} de ${monto}?`)) return;
+                boton.disabled = true;
+                const r = await llamarPagos({ accion: 'meter_pago_externo', tipo: fila.dataset.tipo, id: Number(fila.dataset.id) });
+                if (!r.ok) {
+                    document.getElementById('mensajePagoExterno').textContent = r.error || 'No se pudo meter el pago a caja.';
+                    boton.disabled = false;
+                    return;
+                }
+                recargarCon(`Pago ${folio} (${monto}) metido a tu caja.`, '#pagos-externos');
+            });
+        });
 
         const filasPagoEmpleado = [...document.querySelectorAll('#tablaPagosEmpleados tr[data-id]')];
         const modalConfirmarPagoEmpleado = document.getElementById('modalConfirmarPagoEmpleado');

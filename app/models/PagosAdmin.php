@@ -377,7 +377,68 @@ class PagosAdmin
         return ['ok' => true, 'devuelto' => round($devuelto, 2), 'pendiente' => round($pendiente, 2)];
     }
 
+    // ---------- Pagos externos (portal del cliente) ----------
+    // Pagos con tarjeta que hizo el cliente en el portal y que todavia no se meten a ninguna caja
+    public static function pagosExternos(PDO $db): array
+    {
+        self::preparar($db);
+        $filas = $db->query(
+            "SELECT 'cita' AS tipo, p.id_pago, p.fecha, p.monto, p.metodo, p.referencia,
+                    CONCAT('CT-', p.id_cita) AS folio, COALESCE(s.nombre, 'Cita') AS concepto,
+                    COALESCE(CONCAT_WS(' ', cl.nombre, cl.apellido), 'Cliente') AS cliente
+             FROM pagos_cita p
+             LEFT JOIN citas c ON c.id_cita = p.id_cita
+             LEFT JOIN servicios s ON s.id_servicio = c.servicio
+             LEFT JOIN clientes cl ON cl.id_cliente = c.cliente
+             WHERE p.origen = 'cliente' AND p.corte IS NULL AND p.devuelto = 0
+             UNION ALL
+             SELECT 'hotel' AS tipo, p.id_pago, p.fecha, p.monto, p.metodo, p.referencia,
+                    CONCAT('HT-', p.id_reservacion) AS folio, 'Hotel' AS concepto,
+                    COALESCE(CONCAT_WS(' ', cl.nombre, cl.apellido), 'Cliente') AS cliente
+             FROM pagos_hotel p
+             LEFT JOIN hotel h ON h.id_reservacion = p.id_reservacion
+             LEFT JOIN clientes cl ON cl.id_cliente = h.cliente
+             WHERE p.origen = 'cliente' AND p.corte IS NULL AND p.devuelto = 0
+             ORDER BY fecha DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($filas as &$f) {
+            $f['id_pago'] = (int)$f['id_pago'];
+            $f['monto'] = (float)$f['monto'];
+        }
+        return $filas;
+    }
+
+    // Mete un pago externo a la caja abierta del empleado (desde ahi cuenta en su corte)
+    public static function meterPagoExternoACaja(PDO $db, string $tipo, int $idPago, int $empleado): array
+    {
+        self::preparar($db);
+        if (!in_array($tipo, ['cita', 'hotel'], true) || $idPago <= 0) {
+            return ['ok' => false, 'error' => 'Pago no válido.'];
+        }
+        $corte = CorteCaja::obtenerCorteAbierto($db, $empleado);
+        if (!$corte) {
+            return ['ok' => false, 'error' => 'Abre tu caja en Corte de caja para meter este pago.'];
+        }
+        if (CorteCaja::arqueoPendiente((int)$corte['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
+        }
+        $tabla = $tipo === 'cita' ? 'pagos_cita' : 'pagos_hotel';
+        $s = $db->prepare("UPDATE $tabla SET corte = ? WHERE id_pago = ? AND origen = 'cliente' AND corte IS NULL AND devuelto = 0");
+        $s->execute([(int)$corte['id'], $idPago]);
+        if ($s->rowCount() !== 1) {
+            return ['ok' => false, 'error' => 'Ese pago ya se metió a una caja o ya no existe.'];
+        }
+        return ['ok' => true];
+    }
+
     // ---------- Pagos a empleados ----------
+    // Periodo de nomina de una fecha: AAAA-MM-Q1 (dias 1 al 15) o AAAA-MM-Q2 (16 a fin de mes)
+    public static function periodoQuincena(?string $fecha = null): string
+    {
+        $t = $fecha !== null ? strtotime($fecha) : time();
+        return date('Y-m', $t) . ((int)date('j', $t) <= 15 ? '-Q1' : '-Q2');
+    }
+
     public static function nomina(PDO $db, string $periodo): array
     {
         self::preparar($db);
@@ -386,7 +447,10 @@ class PagosAdmin
                     (SELECT COUNT(*) FROM movimientos_de_caja m
                      WHERE m.tipo = 'nomina' AND m.empleado_beneficiario = e.id_empleado
                        AND m.observaciones = ?) AS pagado
-             FROM empleados e WHERE e.esta_activo + 0 = 1 ORDER BY e.nombre"
+             FROM empleados e
+             WHERE e.esta_activo + 0 = 1
+               AND LOWER(TRIM(e.puesto)) NOT IN ('gerente', 'administrador')
+             ORDER BY e.nombre"
         );
         $s->execute(['Periodo ' . $periodo]);
         $filas = $s->fetchAll(PDO::FETCH_ASSOC);

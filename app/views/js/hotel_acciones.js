@@ -142,7 +142,8 @@ document.addEventListener('DOMContentLoaded', () => {
             jaula_eliminar: '¿Eliminar definitivamente esta jaula?',
             reservacion_cancelar: '¿Cancelar esta reservación?',
             reservacion_no_asistio: '¿Marcar esta reservación como No asistió?',
-            reservacion_finalizar: '¿Finalizar esta reservación?'
+            reservacion_finalizar: '¿Finalizar esta reservación?',
+            reservacion_en_jaula: '¿Confirmas que la mascota ya llegó y está en su jaula?'
         };
         if (confirmaciones[accion] && !window.confirm(confirmaciones[accion])) {
             return;
@@ -171,7 +172,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         'activo',
                         'pendiente de pago',
                         'pendiente cartilla',
-                        'confirmada'
+                        'confirmada',
+                        'en jaula'
                     ];
                     if (
                         !acciones
