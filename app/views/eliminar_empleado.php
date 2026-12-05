@@ -65,7 +65,7 @@ $usuariosVinculados = Empleados::Usuarios_de_empleado((int)$id_empleado_eliminar
         <?php if ($usuariosVinculados): ?>
           <p>
             Su usuario del sistema <strong><?= htmlspecialchars(implode(', ', $usuariosVinculados)) ?></strong>
-            se desactivará y se desvinculará del empleado: ya no podrá iniciar sesión.
+            también se desactivará: ya no podrá iniciar sesión.
           </p>
         <?php else: ?>
           <p>Este empleado no tiene usuario del sistema.</p>

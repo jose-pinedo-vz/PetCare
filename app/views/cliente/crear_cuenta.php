@@ -66,7 +66,7 @@ $paginaActiva = '';
                         <div class="campo">
                             <label class="campo__etiqueta" for="contrasena">Contraseña <span class="campo__obligatorio">*</span></label>
                             <div class="campo__contrasena">
-                                <input class="campo__entrada" type="password" id="contrasena" name="contrasena" placeholder="••••••••" required>
+                                <input class="campo__entrada" type="password" id="contrasena" name="contrasena" minlength="6" maxlength="20" placeholder="••••••••" required>
                                 <button class="campo__ver" type="button" data-ver="contrasena" aria-label="Mostrar contraseña"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
                             </div>
                         </div>
@@ -74,7 +74,7 @@ $paginaActiva = '';
                         <div class="campo">
                             <label class="campo__etiqueta" for="confirmar_contrasena">Confirmar contraseña <span class="campo__obligatorio">*</span></label>
                             <div class="campo__contrasena">
-                                <input class="campo__entrada" type="password" id="confirmar_contrasena" name="confirmar_contrasena" placeholder="••••••••" required>
+                                <input class="campo__entrada" type="password" id="confirmar_contrasena" name="confirmar_contrasena" minlength="6" maxlength="20" placeholder="••••••••" required>
                                 <button class="campo__ver" type="button" data-ver="confirmar_contrasena" aria-label="Mostrar contraseña"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
                             </div>
                         </div>

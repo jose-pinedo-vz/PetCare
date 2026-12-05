@@ -34,6 +34,10 @@ $usuario=$_SESSION['usuario'];
           <div class="alerta-exito" role="status"><?= htmlspecialchars($_SESSION['exito_mascota']) ?></div>
           <?php unset($_SESSION['exito_mascota']); ?>
         <?php endif; ?>
+        <?php if (!empty($_SESSION['error_mascota'])): ?>
+          <div class="msg-error" role="alert"><?= htmlspecialchars($_SESSION['error_mascota']) ?></div>
+          <?php unset($_SESSION['error_mascota']); ?>
+        <?php endif; ?>
 
         <div class="barra-acciones-busqueda">
           <form class="busqueda-barra" method="get" action="mascotas.php" role="search">
@@ -44,7 +48,10 @@ $usuario=$_SESSION['usuario'];
             <?php endif; ?>
           </form>
 
-          <a class="btn" href="agregar_mascota.php">+ Agregar mascota</a>
+          <div class="barra-acciones">
+            <button type="button" class="btn btn-secundario" id="btnMascotasDesactivadas">Mascotas desactivadas</button>
+            <a class="btn" href="agregar_mascota.php">+ Agregar mascota</a>
+          </div>
         </div>
         <!-- AQUÍ INICIA EL CONTENEDOR RESPONSIVE -->
         <div class="tabla-envoltura">
@@ -138,6 +145,7 @@ $usuario=$_SESSION['usuario'];
 
     <div class="detalle-cuerpo grid-formulario" style="text-align: center;">
       <div><span class="label-campo">Nombre</span><span data-campo="nombre"></span></div>
+      <div><span class="label-campo">Dueño</span><span data-campo="duenio"></span></div>
       <div><span class="label-campo">Especie</span><span data-campo="especie"></span></div>
       <div><span class="label-campo">Raza</span><span data-campo="raza"></span></div>
       <div><span class="label-campo">Sexo</span><span data-campo="sexo"></span></div>
@@ -152,6 +160,63 @@ $usuario=$_SESSION['usuario'];
     </div>
   </dialog>
 
+  <dialog class="producto-dialog" id="modalDesactivadas">
+    <div class="producto-dialog-encabezado">
+      <h1>Mascotas desactivadas</h1>
+      <form method="dialog"><button class="producto-dialog-cerrar" aria-label="Cerrar">&times;</button></form>
+    </div>
+    <div class="detalle-cuerpo">
+      <?php if (empty($mascotasDesactivadas)): ?>
+        <p>No hay mascotas desactivadas.</p>
+      <?php else: ?>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Especie / Raza</th>
+                <th>Dueño</th>
+                <th>Motivo</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($mascotasDesactivadas as $md):
+                // Motivo de la baja y si se puede reactivar
+                if ($md['baja_hotel'] === 'Fallecida') { $motivo = 'Falleció'; }
+                elseif ($md['baja_hotel'] === 'Abandonada') { $motivo = 'Pasó a adopción'; }
+                elseif ((int)$md['duenio_activo'] !== 1) { $motivo = 'Dueño eliminado'; }
+                else { $motivo = 'Dada de baja'; }
+              ?>
+                <tr>
+                  <td><strong>#<?= (int)$md['id_mascota'] ?></strong></td>
+                  <td><?= htmlspecialchars((string)$md['nombre']) ?></td>
+                  <td><?= htmlspecialchars(trim($md['especie'] . ' ' . $md['raza'])) ?></td>
+                  <td><?= htmlspecialchars((string)($md['duenio'] ?? '-')) ?></td>
+                  <td><?= $motivo ?></td>
+                  <td>
+                    <?php if ($motivo === 'Dada de baja'): ?>
+                      <form action="../controllers/reactivar_mascota.php" method="POST" onsubmit="return confirm('¿Reactivar a esta mascota?');">
+                        <input type="hidden" name="csrf" value="<?= htmlspecialchars(tokenCsrfMascotas()) ?>">
+                        <input type="hidden" name="id_mascota" value="<?= (int)$md['id_mascota'] ?>">
+                        <button type="submit" class="btn btn-chico">Reactivar</button>
+                      </form>
+                    <?php elseif ($motivo === 'Dueño eliminado'): ?>
+                      Reactiva primero al dueño
+                    <?php else: ?>
+                      -
+                    <?php endif; ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
+    </div>
+  </dialog>
+
   <div id="modal-visor-imagen" class="modal-visor" role="dialog" aria-modal="true" aria-label="Visor de imagen">
     <span class="btn-cerrar-visor" title="Cerrar (Esc)">&times;</span>
     <div class="visor-contenido">
@@ -163,6 +228,10 @@ $usuario=$_SESSION['usuario'];
   <script src="js/buscador_inteligente.js"></script>
   <script src="js/visor_imagen.js"></script>
   <script>
+    document.getElementById('btnMascotasDesactivadas')?.addEventListener('click', () => {
+      document.getElementById('modalDesactivadas').showModal();
+    });
+
     document.querySelector('tbody').addEventListener('click', (e) => {
       if (e.target.closest('a, button, .foto-miniatura')) return;
       const fila = e.target.closest('tr[data-registro]');

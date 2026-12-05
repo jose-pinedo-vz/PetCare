@@ -20,9 +20,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
     {
         $error = "El nombre de usuario debe tener al menos 4 caracteres.";
     }
-    elseif (strlen($password) < 6)
+    elseif (mb_strlen($password, 'UTF-8') < 6)
     {
         $error = "La contraseña debe tener al menos 6 caracteres.";
+    }
+    elseif (mb_strlen($password, 'UTF-8') > 20)
+    {
+        $error = "La contraseña no puede tener más de 20 caracteres.";
     }
     // Validación de que las contraseñas coincidan
     elseif ($password !== $confirmar_password)

@@ -14,7 +14,6 @@
                 <label class="label-campo" for="tipoMovimiento">Tipo de movimiento</label>
                 <select class="campo" id="tipoMovimiento" name="tipo" required>
                     <option value="ingreso manual">Otro ingreso de caja (no venta)</option>
-                    <option value="nomina">Nómina</option>
                     <option value="retiro">Dinero separado para resguardo</option>
                     <option value="gasto">Gasto</option>
                 </select>

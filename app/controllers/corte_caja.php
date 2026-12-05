@@ -114,6 +114,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new DomainException(CorteCaja::AVISO_ARQUEO);
                 }
                 $beneficiario = $leerEntero($_POST, 'empleado_beneficiario');
+                // La nomina solo se paga en Ventas > Pagos a empleados (por quincena)
+                if ($leerTexto($_POST, 'tipo') === 'nomina') {
+                    throw new DomainException('La nómina solo se paga en Ventas y pagos > Pagos a empleados.');
+                }
                 CorteCaja::registrarMovimiento(
                     $db,
                     $corteId,

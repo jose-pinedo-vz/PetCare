@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();

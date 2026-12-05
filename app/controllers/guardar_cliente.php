@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 require_once __DIR__ . '/../models/Cliente.php';
 
-session_start();
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -273,7 +273,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     if (Cliente::estaRegistrado($correo, $telefono, $id_cliente)) {
-        errorSession("Ya existe un cliente registrado con el mismo correo electrónico o número de teléfono");
+        errorSession("Ya existe un cliente registrado con el mismo correo electrónico o número de teléfono. Si fue eliminado, reactívalo desde Clientes > Clientes eliminados.");
     }
 
     if (Cliente::rfcRegistrado($rfc, $id_cliente)) {

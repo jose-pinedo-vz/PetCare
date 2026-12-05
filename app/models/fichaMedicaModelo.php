@@ -59,6 +59,10 @@ class FichaMedica
             ]);
             $idFicha = (int)$db->lastInsertId();
 
+            // El peso medido en la consulta pasa al registro de la mascota
+            $db->prepare("UPDATE mascotas SET peso = ? WHERE id_mascota = ?")
+               ->execute([$datos['peso'], $datos['id_mascota']]);
+
             if (!empty($vacunasAplicadas)) {
                 $sqlVacuna = "INSERT INTO vacunas
                               (id_mascota, fecha_aplicacion, fecha_proxima, veterinario, lote, fabricante, observaciones, vacuna_puesta)

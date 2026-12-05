@@ -83,7 +83,9 @@
     function dinero(n) { return '$' + n.toFixed(2); }
     function descuentoLinea(i) { return redondear(i.precio * i.cantidad * i.descuento / 100); }
     function subtotalLinea(i) { return redondear(i.precio * i.cantidad - descuentoLinea(i)); }
-    function ivaLinea(i) { return redondear(subtotalLinea(i) * IVA); }
+    // Precio con IVA incluido: solo se desglosa
+    function baseLinea(i) { return redondear(subtotalLinea(i) / (1 + IVA)); }
+    function ivaLinea(i) { return redondear(subtotalLinea(i) - baseLinea(i)); }
 
     function celda(contenido) {
         const td = document.createElement('td');
@@ -290,7 +292,7 @@
         let items = 0, subtotal = 0, iva = 0;
         carrito.forEach(function (i) {
             items += i.cantidad;
-            subtotal += subtotalLinea(i);
+            subtotal += baseLinea(i);
             iva += ivaLinea(i);
         });
         subtotal = redondear(subtotal);
@@ -439,6 +441,7 @@
                 id_producto: p.id_producto,
                 codigo: p.codigo,
                 nombre: p.nombre,
+                imagen: p.imagen || '',
                 precio: Number(p.precio_venta),
                 existencia: existencia,
                 cantidad: 1,
@@ -484,7 +487,7 @@
             id_cita: Number(ci.id_cita),
             codigo: ci.folio + ' · ' + ci.mascota,
             nombre: ci.servicio + ' (saldo ' + ci.folio + ')',
-            precio: Math.round(Number(ci.saldo) / 1.16 * 100) / 100,
+            precio: Number(ci.saldo),
             cantidad: 1,
             descuento: 0
         });
@@ -614,6 +617,15 @@
 
             const icono = document.createElement('span');
             icono.className = 'pago-producto-icono';
+            // Imagen del producto en el resumen (misma ruta que usa Inventario)
+            if (i.imagen) {
+                const img = document.createElement('img');
+                img.src = '../../' + String(i.imagen).replace(/^\/+/, '');
+                img.alt = i.nombre;
+                img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:5px;';
+                img.onerror = function () { img.remove(); };
+                icono.appendChild(img);
+            }
             const detalle = document.createElement('span');
             detalle.className = 'pago-producto-detalle';
             const nombre = document.createElement('strong');
@@ -872,6 +884,13 @@
     // El listener inline de Ventas.php corre antes (cierra el modal y pone su texto);
     // este resultado llega despues y lo reemplaza.
     const formFactura = document.getElementById('formDatosFactura');
+    // Codigo postal: solo 5 digitos (igual que en Historial de ventas)
+    const inputCpFactura = document.getElementById('facturaCodigoPostal');
+    if (inputCpFactura) {
+        inputCpFactura.addEventListener('input', function () {
+            inputCpFactura.value = inputCpFactura.value.replace(/\D/g, '').slice(0, 5);
+        });
+    }
     if (formFactura) {
         formFactura.addEventListener('submit', async function (e) {
             e.preventDefault();

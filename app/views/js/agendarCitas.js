@@ -23,7 +23,9 @@ document.addEventListener("DOMContentLoaded", async function()
             selectHorarios.innerHTML = '<option value="">Cargando horarios...</option>';
 
             try {
-                const respuesta = await fetch(`../controllers/citas.php?accion=horario&fecha=${encodeURIComponent(fechaVal)}&responsable=${encodeURIComponent(respVal)}`, {
+                // El servicio decide la duracion (catalogo) y con ella las horas libres
+                const servicioVal = (document.getElementById('servicio')?.value || '').trim();
+                const respuesta = await fetch(`../controllers/citas.php?accion=horario&fecha=${encodeURIComponent(fechaVal)}&responsable=${encodeURIComponent(respVal)}&servicio=${encodeURIComponent(servicioVal)}`, {
                     method: "GET"
                 });
                 const datos = await respuesta.json();
@@ -69,6 +71,7 @@ document.addEventListener("DOMContentLoaded", async function()
 
         responsable.addEventListener('input', debouncedActualizarHorarios);
         responsable.addEventListener('change', actualizarHorarios);
+        document.getElementById('servicio')?.addEventListener('change', debouncedActualizarHorarios);
     }
 });
 
@@ -407,7 +410,9 @@ document.addEventListener("DOMContentLoaded", async function()
             selectHorarios.innerHTML = '<option value="">Cargando horarios...</option>';
 
             try {
-                const respuesta = await fetch(`../controllers/citas.php?accion=horario&fecha=${encodeURIComponent(fechaVal)}&responsable=${encodeURIComponent(respVal)}`, {
+                // Reprogramar: el servidor toma el servicio y el empleado de la cita
+                const idConsultaVal = (document.querySelector('input[name="id_consulta"]')?.value || '').trim();
+                const respuesta = await fetch(`../controllers/citas.php?accion=horario&fecha=${encodeURIComponent(fechaVal)}&responsable=${encodeURIComponent(respVal)}&id_consulta=${encodeURIComponent(idConsultaVal)}`, {
                     method: "GET"
                 });
                 const datos = await respuesta.json();
@@ -718,6 +723,9 @@ document.addEventListener("DOMContentLoaded", () => {
         // ocultar el "Cód. 12345"
         const codigo = document.querySelector('#tablaResumenPago .pago-producto-detalle small');
         if (codigo) codigo.style.display = 'none';
+        // ocultar el cuadro vacio que sale a lado del servicio
+        const iconoServicio = document.querySelector('#tablaResumenPago .pago-producto-icono');
+        if (iconoServicio) iconoServicio.style.display = 'none';
 
 
 

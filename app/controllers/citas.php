@@ -6,6 +6,7 @@ date_default_timezone_set('America/Mexico_City');
 
 require_once __DIR__ . '/../models/citas.php';
 require_once __DIR__ . '/../models/PagosAdmin.php';
+require_once __DIR__ . '/../models/CitasCliente.php';
 // session_start();
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -201,6 +202,28 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
     }
     
 
+    // La duracion es la del catalogo de servicios (igual que en el portal), no la que llega del formulario
+    $duracionCatalogo = (int)ConexionesClientes::consutltarDuracinoServicio((int)$servicio);
+    if ($duracionCatalogo > 0)
+    {
+        $duracion = (string)$duracionCatalogo;
+    }
+
+    // Mismas reglas de horario que el portal: sin domingos, dentro del turno y sin encimarse
+    $errorHorario = CitasCliente::validarHorario((int)$servicio, $fecha, substr($horaLimpia, 0, 5), 0, (int)$responsable);
+    if ($errorHorario !== '')
+    {
+        errorSession($errorHorario);
+        exit();
+    }
+
+    // misma regla que el portal: la mascota no puede tener el mismo servicio el mismo dia
+    if (CitasCliente::mismoServicioMismoDia((int)$mascota, (int)$servicio, $fecha))
+    {
+        errorSession("Esta mascota ya tiene ese mismo servicio ese día. Elige otro día.");
+        exit();
+    }
+
     // echo "hola " . $fecha . "<br>". $horaLimpia . "<br>";
 
     //$HayMasHoras = $consultasCitas->hayMasCitas((int)$responsable, $fechaHoraFinal, (int)$mascota, (int)$claveCliente, (int)$duracino);
@@ -256,127 +279,36 @@ if ($accion === 'horario' || $accion === 'orario')
 }
 function horarios()
 {
-    // primero, tengo que encontrar la fomra de contjltar la cita, responsable y horario
-    // despues saco el horario
-    // lo agrego a una lista y eso ya esta, despues tengo que asegurarme de si ese dia ahay citas
-    // ocultar al ahora a la que hay citas
-
-    // una ves logrado eso, tengo que agregar una opcion para sumarle el tiempo
-     // de demora a esa hora empesada, y el proximo horario a mostrar
-    // sera cuando el termine, por ejempllo, cita a las 11 duracion de 40 minutos, proximo horario
-    // a las 11:40, y el proximo de ese que saa a las 12, pero si yo agarro 11:40
-    // con media hora entonces seria 12:30. sera complicado, espero terminarlo en esta tarde
-
-    $fechaSeleccionada = $_GET['fecha'] ?? '';
+    // Mismas reglas que el portal del cliente (CitasCliente::horasOcupadas):
+    // horas fijas, sin domingos, dentro del turno del empleado, con la duracion del servicio del catalogo
+    // y sin encimarse con otras citas del empleado.
+    $fechaSeleccionada = (string)($_GET['fecha'] ?? '');
     $empleado = (int)($_GET['responsable'] ?? 0);
+    $servicio = (int)($_GET['servicio'] ?? 0);
+    $idConsulta = (int)($_GET['id_consulta'] ?? 0);
+
+    // Reprogramar: el servicio y el empleado son los de la cita
+    if ($idConsulta > 0) {
+        $cita = ConexionesClientes::obtenerDetalleCita($idConsulta);
+        if ($cita) {
+            $servicio = (int)$cita['servicio'];
+            $empleado = (int)$cita['empleado'];
+        }
+    }
+
     $Horarios = [];
-    $entradaMatutino = 9;
-    $salidaMatutino = 14; // aqui al mostrarse hasta la una como ultima hora, es a proposito, no hay error, la una es la utlima hora que se muestra, par que no reserves a las 2
-    $entradaVespertino = 16;
-    $salidaVespertino = 18;
-    $horasPorConsulta = 1;
-
-    // echo "la fecha es" . $fechaSeleccionada;
-
-    // $Veterinarios = ConexionesClientes::rescatarVeterinarios();
-    //$Veterinarios = ConexionesClientes::rescatarVeterinarios();
-    $Veterinarios = true;
-
-    $arrayConFechas = ConexionesClientes::citasDelDia($fechaSeleccionada, $empleado);
-
-    // distingi si es domingo
-    if ($Veterinarios && (int)(new DateTime($fechaSeleccionada)) -> format('N') === 7)
-    {
-        $currentMatutino = DateTime::createFromFormat('H:i:s', '10:00:00');
-        $limiteMatutino = DateTime::createFromFormat('H:i:s', '16:00:00');
-        while ($currentMatutino < $limiteMatutino)
-        {
-            $fechaHoraActual = $fechaSeleccionada . " " . $currentMatutino->format('H:i:s');
-            $hora = $currentMatutino->format('H:i:s'); 
-
-            if (isset($arrayConFechas[$hora]))
-            {
-                $duracionMinutos = ($arrayConFechas[$hora] > 0) ? $arrayConFechas[$hora] : 60;
-                $currentMatutino->modify("+{$duracionMinutos} minutes");
-            }
-            else
-            {
-                $Horarios[] = $currentMatutino->format('g:i A');
-                if ((int)$currentMatutino->format('i') > 0) {
-                    $currentMatutino->setTime((int)$currentMatutino->format('H'), 0, 0);
-                    $currentMatutino->modify('+1 hour');
-                } else {
-                    $currentMatutino->modify('+1 hour');
-                }
-            }
-        }
-        echo json_encode($Horarios);   
-        exit();
-    }
-
-
-    // resto de dias de lunes a sabado
-    if ($Veterinarios)
-    {
-        $currentMatutino = DateTime::createFromFormat('H:i:s', '09:00:00');
-        $limiteMatutino = DateTime::createFromFormat('H:i:s', '14:00:00');
-        while ($currentMatutino < $limiteMatutino)
-        {
-            $fechaHoraActual = $fechaSeleccionada . " " . $currentMatutino->format('H:i:s');
-            $hora = $currentMatutino->format('H:i:s'); 
-            //$cantidadCitasPorFecha = ConexionesClientes::cantidadCitasFecha($fechaHoraActual, $empleado);
-
-            if (isset($arrayConFechas[$hora]))
-            {
-                //$duracion = (int) ConexionesClientes::duracionCita($fechaHoraActual, $empleado);
-                //$duracionMinutos = ($duracion > 0) ? $duracion : 60;\
-                //$duracion = ($arrayConFechas[$hora] > 0) ? $arrayConFechas[$hora] : 60;
-                $duracionMinutos = ($arrayConFechas[$hora] > 0) ? $arrayConFechas[$hora] : 60;
-                $currentMatutino->modify("+{$duracionMinutos} minutes");
-            }
-            else
-            {
-                $Horarios[] = $currentMatutino->format('g:i A');
-                if ((int)$currentMatutino->format('i') > 0) {
-                    $currentMatutino->setTime((int)$currentMatutino->format('H'), 0, 0);
-                    $currentMatutino->modify('+1 hour');
-                } else {
-                    $currentMatutino->modify('+1 hour');
-                }
-            }
-        }
-
-        $currentVespertino = DateTime::createFromFormat('H:i:s', '16:00:00');
-        $limiteVespertino = DateTime::createFromFormat('H:i:s', '19:00:00');
-        while ($currentVespertino < $limiteVespertino)
-        {
-            $fechaHoraActual = $fechaSeleccionada . " " . $currentVespertino->format('H:i:s');
-            $hora = $currentVespertino->format('H:i:s');
-            //$cantidadCitasPorFecha = ConexionesClientes::cantidadCitasFecha($fechaHoraActual, $empleado);
-
-            if (isset($arrayConFechas[$hora]))
-            {
-                //$duracion = (int)ConexionesClientes::duracionCita($fechaHoraActual, $empleado);
-                //$hora = $currentVespertino->format('H:i:s');
-                $duracionMinutos = ($arrayConFechas[$hora] > 0) ? $arrayConFechas[$hora] : 60;
-                
-                $currentVespertino->modify("+{$duracionMinutos} minutes");
-            }
-            else
-            {
-                $Horarios[] = $currentVespertino->format('g:i A');
-                
-                if ((int)$currentVespertino->format('i') > 0) {
-                    $currentVespertino->setTime((int)$currentVespertino->format('H'), 0, 0);
-                    $currentVespertino->modify('+1 hour');
-                } else {
-                    $currentVespertino->modify('+1 hour');
-                }
+    $d = DateTime::createFromFormat('Y-m-d', $fechaSeleccionada);
+    if ($d && $d->format('Y-m-d') === $fechaSeleccionada && $servicio > 0 && $empleado > 0) {
+        $ocupadas = CitasCliente::horasOcupadas($servicio, $fechaSeleccionada, $idConsulta, $empleado);
+        foreach (CitasCliente::HORAS as $h) {
+            if (!in_array($h, $ocupadas, true)) {
+                $Horarios[] = DateTime::createFromFormat('H:i', $h)->format('g:i A');
             }
         }
     }
 
-    echo json_encode($Horarios);   
+    header('Content-Type: application/json');
+    echo json_encode($Horarios);
     exit();
 }
 
@@ -453,10 +385,26 @@ if ($accion === "cancelarCita")
 {
     cancelarCita();
 }
+// Misma regla que la tabla de citas: solo el responsable de la cita o un admin
+function puedeModificarCita(int $idCita): bool
+{
+    if (strtolower((string)($_SESSION['rol'] ?? '')) === 'admin') {
+        return true;
+    }
+    $cita = ConexionesClientes::obtenerDetalleCita($idCita);
+    return $cita && (int)$cita['empleado'] > 0 && (int)$cita['empleado'] === (int)($_SESSION['id_empleado'] ?? 0);
+}
+
 function cancelarCita()
 {
-    $idCita = $_GET['id_cita'] ?? '';
+    $idCita = (int)($_GET['id_cita'] ?? 0);
+    if (!puedeModificarCita($idCita)) {
+        http_response_code(403);
+        echo json_encode(false);
+        exit();
+    }
     $res = ConexionesClientes::cancelarCita($idCita);
+    if (!$res) { http_response_code(409); }
 
     echo json_encode($res);
     exit();
@@ -470,6 +418,11 @@ if ($accion === "noAsistio")
 function noAsistio()
 {
     $idCita = (int)($_GET['id_cita'] ?? 0);              
+    if (!puedeModificarCita($idCita)) {
+        http_response_code(403);
+        echo json_encode(false);
+        exit();
+    }
     $res = ConexionesClientes::noAsistioCita($idCita);
 
     if (!$res) { http_response_code(500); }            
@@ -578,6 +531,24 @@ function actualizarConsulta($idConsulta, $nuevaFecha, $responsable, $nuevoHorari
     if ($HayMasHoras)
     {
         erroresDeReprogramarCitas("Ya hay una consulta registrada para este horario (el responsable, el cliente o la mascota ya tienen cita a esta hora).", $nuevaFecha, $responsable, $nuevoHorario, $idConsulta);
+        exit();
+    }
+
+    // Mismas reglas de horario que el portal: sin domingos, dentro del turno y sin encimarse
+    if ($citaDetalle)
+    {
+        $errorHorario = CitasCliente::validarHorario((int)$citaDetalle['servicio'], $nuevaFecha, substr($horaLimpia, 0, 5), (int)$idConsulta, (int)$citaDetalle['empleado']);
+        if ($errorHorario !== '')
+        {
+            erroresDeReprogramarCitas($errorHorario, $nuevaFecha, $responsable, $nuevoHorario, $idConsulta);
+            exit();
+        }
+    }
+
+    // misma regla que el portal: la mascota no puede tener el mismo servicio el mismo dia
+    if ($citaDetalle && CitasCliente::mismoServicioMismoDia((int)$citaDetalle['mascota'], (int)$citaDetalle['servicio'], $nuevaFecha, (int)$idConsulta))
+    {
+        erroresDeReprogramarCitas("Esta mascota ya tiene ese mismo servicio ese día. Elige otro día.", $nuevaFecha, $responsable, $nuevoHorario, $idConsulta);
         exit();
     }
 

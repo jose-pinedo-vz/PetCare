@@ -38,6 +38,7 @@ final class CorteCaja
             'gerente' => ['admin', 'gerente'],
             'vendedor' => ['vendedor'],
             'recepcionista' => ['recepcionista'],
+            'cajero' => ['cajero'],
         ];
 
         if (!isset($rolesPorPuesto[$puestoNormalizado])) {
@@ -411,8 +412,10 @@ final class CorteCaja
         string $concepto,
         float $importe,
         ?int $beneficiario,
-        ?string $observaciones
+        ?string $observaciones,
+        bool $propiaTransaccion = true
     ): void {
+        // $propiaTransaccion = false: quien llama ya abrio la transaccion (para guardar todo junto o nada)
         $tipos = ['ingreso manual', 'nomina', 'retiro', 'gasto'];
         if (!in_array($tipo, $tipos, true)) {
             throw new DomainException('Selecciona un tipo de movimiento válido.');
@@ -430,7 +433,9 @@ final class CorteCaja
             throw new DomainException('Selecciona al empleado que recibe la nómina.');
         }
 
-        $db->beginTransaction();
+        if ($propiaTransaccion) {
+            $db->beginTransaction();
+        }
         try {
             self::bloquearCorteAbierto($db, $corte, $empleado);
             if (in_array($tipo, ['retiro', 'gasto', 'nomina'], true)) {
@@ -464,9 +469,11 @@ final class CorteCaja
                 ':beneficiario' => $beneficiario,
                 ':observaciones' => $observaciones,
             ]);
-            $db->commit();
+            if ($propiaTransaccion) {
+                $db->commit();
+            }
         } catch (Throwable $e) {
-            if ($db->inTransaction()) {
+            if ($propiaTransaccion && $db->inTransaction()) {
                 $db->rollBack();
             }
             throw $e;

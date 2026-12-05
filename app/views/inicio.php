@@ -9,7 +9,10 @@
     header("Location: ../views/login.php");
     exit();
   }
-  
+  // "+ Agendar cita" solo para quien puede cobrar el anticipo en caja
+  require_once __DIR__ . '/../models/conexion_db.php';
+  require_once __DIR__ . '/../models/CorteCaja.php';
+  $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(), (int)($_SESSION['id_empleado'] ?? 0), (string)($_SESSION['rol'] ?? ''));
 ?>
 
 <!DOCTYPE html>
@@ -95,7 +98,9 @@
           <div class="tarjeta">
             <h2>Accesos rápidos</h2>
             <div class="lista-accesos">
+              <?php if ($puedeOperarCajaSesion): ?>
               <a class="btn btn-chico" href="agendarCita.php">+ Agendar cita</a>
+              <?php endif; ?>
               <a class="btn btn-chico" href="agregar_mascota.php">+ Agregar mascota</a>
               <a class="btn btn-chico" href="agregar_cliente.php">+ Agregar cliente</a>
               <a class="btn btn-secundario btn-chico" href="inventario.php">Ver inventario</a>

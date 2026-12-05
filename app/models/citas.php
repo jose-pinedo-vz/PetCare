@@ -108,7 +108,8 @@
         {
             try
             {
-                $query = "UPDATE citas SET atendido = 1, estado_cita = 'atendida', estado = 'atendida' WHERE id_cita = ?";
+                // La cita queda con la fecha y hora en que realmente se atendio
+                $query = "UPDATE citas SET atendido = 1, estado_cita = 'atendida', estado = 'atendida', fecha = NOW() WHERE id_cita = ?";
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 $stml->execute([$id]);
@@ -208,15 +209,15 @@
         {
             try
             {
+                // Solo se cancela si sigue pendiente (no atendida, pagada ni ya cancelada)
                 $query = "UPDATE citas 
                         SET estado_cita = 'cancelada'
-                        WHERE id_cita = ?";
+                        WHERE id_cita = ? AND estado_cita = 'pendiente'";
 
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 $stml->execute([$id_cita]);
-                $stml->fetchColumn();
-                return true;
+                return $stml->rowCount() > 0;
             }
             catch (Exception $e)
             {
@@ -228,14 +229,15 @@
         {
             try
             {
+                // Solo si sigue pendiente (no atendida, pagada ni ya cancelada)
                 $query = "UPDATE citas
                     SET estado_cita = 'cancelada',  estado = 'No asistió'
-                    WHERE id_cita = ?";
+                    WHERE id_cita = ? AND estado_cita = 'pendiente'";
 
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 $stml->execute([$id_cita]);
-                return true;
+                return $stml->rowCount() > 0;
             }
             catch (Exception $e)
             {
@@ -454,7 +456,8 @@
         {
             try
             {
-                $query = "UPDATE citas SET estado_cita = 'atendida' WHERE id_cita = ?";
+                // La cita queda con la fecha y hora en que realmente se atendio
+                $query = "UPDATE citas SET estado_cita = 'atendida', fecha = NOW() WHERE id_cita = ?";
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 return $stml->execute([$id_cita]);
@@ -644,7 +647,7 @@
                 $query = "SELECT p.id_producto, p.nombre
                         FROM productos p
                         INNER JOIN categoria_productos c ON p.id_categoria = c.id_categoria
-                        WHERE c.nombre = 'Desparasitante' AND c.estado = 'Activo' AND p.estado = 1
+                        WHERE c.nombre IN ('Desparasitante', 'Desparasitantes') AND c.estado = 'Activo' AND p.estado = 1
                           AND EXISTS (
                               SELECT 1 FROM lote_productos l
                               WHERE l.id_producto = p.id_producto AND l.cantidad > 0

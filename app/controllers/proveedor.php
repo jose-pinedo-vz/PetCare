@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 /* codigo aqui*/
 require_once __DIR__ . '/../models/Cliente.php';
 

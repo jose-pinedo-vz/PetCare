@@ -71,7 +71,7 @@ class PagosAdmin
     }
 
     // ---------- Pagos de servicios (citas y hotel) ----------
-    // $tipo/$id: para buscar un solo servicio sin el limite de 200 de la lista
+    // $tipo/$id: para buscar un solo servicio (la lista completa muestra todo lo pendiente y los 200 pagados mas recientes)
     public static function servicios(PDO $db, string $tipo = '', int $id = 0): array
     {
         self::preparar($db);
@@ -86,7 +86,7 @@ class PagosAdmin
                 LEFT JOIN clientes cl ON cl.id_cliente = c.cliente
                 LEFT JOIN mascotas m ON m.id_mascota = c.mascota
                 LEFT JOIN servicios s ON s.id_servicio = c.servicio
-                " . ($id > 0 ? "WHERE c.id_cita = " . (int)$id : "ORDER BY fecha DESC LIMIT 200");
+                " . ($id > 0 ? "WHERE c.id_cita = " . (int)$id : "ORDER BY fecha DESC");
         $citas = ($tipo === '' || $tipo === 'cita') ? $db->query($sql)->fetchAll(PDO::FETCH_ASSOC) : [];
         foreach ($citas as $f) {
             $f['tipo'] = 'cita';
@@ -103,7 +103,7 @@ class PagosAdmin
                 FROM hotel h
                 LEFT JOIN clientes cl ON cl.id_cliente = h.cliente
                 LEFT JOIN mascotas m ON m.id_mascota = h.mascota
-                " . ($id > 0 ? "WHERE h.id_reservacion = " . (int)$id : "ORDER BY h.fecha_entrada DESC LIMIT 200");
+                " . ($id > 0 ? "WHERE h.id_reservacion = " . (int)$id : "ORDER BY h.fecha_entrada DESC");
         $reservas = ($tipo === '' || $tipo === 'hotel') ? $db->query($sql)->fetchAll(PDO::FETCH_ASSOC) : [];
         foreach ($reservas as $f) {
             $f['tipo'] = 'hotel';
@@ -121,6 +121,11 @@ class PagosAdmin
             $f['total'] = (float)$f['total'];
             $f['abonado'] = (float)$f['abonado'];
             if ($f['cancelada']) {
+                // El anticipo de una cita cancelada (o No asistio) no se devuelve
+                if ($f['tipo'] === 'cita') {
+                    [$f['retenido'], $f['pagos_retenidos']] = self::anticipoRetenido($db, (int)$f['id'], $f['total']);
+                    $f['abonado'] = round($f['abonado'] - $f['retenido'], 2);
+                }
                 // Solo interesa si hay dinero por devolver
                 if ($f['abonado'] <= 0) {
                     continue;
@@ -136,6 +141,18 @@ class PagosAdmin
             $salida[] = $f;
         }
         usort($salida, fn($a, $b) => strcmp((string)$b['fecha'], (string)$a['fecha']));
+        if ($id === 0) {
+            // Los que deben dinero (o tienen dinero por devolver) siempre se ven;
+            // de los ya pagados solo los 200 mas recientes
+            $lista = [];
+            $pagados = 0;
+            foreach ($salida as $f) {
+                if ($f['estado'] !== 'pagado' || $pagados++ < 200) {
+                    $lista[] = $f;
+                }
+            }
+            $salida = $lista;
+        }
         return $salida;
     }
 
@@ -326,6 +343,32 @@ class PagosAdmin
 
     // ---------- Devoluciones ----------
     // $empleado = null cuando la cancelacion la hace el cliente: solo se regresa lo pagado con tarjeta.
+    // Anticipo obligatorio de una cita (10 % del total); no se devuelve si la cita se cancela
+    public static function anticipoCita(float $total): float
+    {
+        return round(max($total, 0) * 0.10, 2);
+    }
+
+    // Pagos de una cita cancelada que se quedan como anticipo: los primeros pagos mientras no pasen del 10 %.
+    // Si el primer pago ya es mayor al anticipo (se pago todo junto), no se retiene nada y se devuelve completo.
+    // Regresa [monto retenido, ids de esos pagos].
+    private static function anticipoRetenido(PDO $db, int $idCita, float $total): array
+    {
+        $limite = self::anticipoCita($total);
+        $s = $db->prepare("SELECT id_pago, monto FROM pagos_cita WHERE id_cita = ? AND devuelto = 0 ORDER BY id_pago");
+        $s->execute([$idCita]);
+        $suma = 0.0;
+        $ids = [];
+        foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $p) {
+            if ($suma + (float)$p['monto'] > $limite + 0.001) {
+                break;
+            }
+            $suma += (float)$p['monto'];
+            $ids[] = (int)$p['id_pago'];
+        }
+        return [round($suma, 2), $ids];
+    }
+
     public static function devolver(PDO $db, string $tipo, int $id, ?int $empleado): array
     {
         self::preparar($db);
@@ -343,6 +386,11 @@ class PagosAdmin
         $s = $db->prepare("SELECT * FROM $tabla WHERE $colId = ? AND devuelto = 0 AND id_venta IS NULL ORDER BY id_pago");
         $s->execute([$id]);
         $pagos = $s->fetchAll(PDO::FETCH_ASSOC);
+        if ($tipo === 'cita') {
+            // Los pagos que cubren el anticipo se quedan (el anticipo no se devuelve)
+            $retenidos = $fila['pagos_retenidos'] ?? [];
+            $pagos = array_values(array_filter($pagos, fn($p) => !in_array((int)$p['id_pago'], $retenidos, true)));
+        }
         $devuelto = 0.0;
         $pendiente = 0.0;
         $folio = ($tipo === 'hotel' ? 'HT-' : 'CT-') . $id;
@@ -377,7 +425,68 @@ class PagosAdmin
         return ['ok' => true, 'devuelto' => round($devuelto, 2), 'pendiente' => round($pendiente, 2)];
     }
 
+    // ---------- Pagos externos (portal del cliente) ----------
+    // Pagos con tarjeta que hizo el cliente en el portal y que todavia no se meten a ninguna caja
+    public static function pagosExternos(PDO $db): array
+    {
+        self::preparar($db);
+        $filas = $db->query(
+            "SELECT 'cita' AS tipo, p.id_pago, p.fecha, p.monto, p.metodo, p.referencia,
+                    CONCAT('CT-', p.id_cita) AS folio, COALESCE(s.nombre, 'Cita') AS concepto,
+                    COALESCE(CONCAT_WS(' ', cl.nombre, cl.apellido), 'Cliente') AS cliente
+             FROM pagos_cita p
+             LEFT JOIN citas c ON c.id_cita = p.id_cita
+             LEFT JOIN servicios s ON s.id_servicio = c.servicio
+             LEFT JOIN clientes cl ON cl.id_cliente = c.cliente
+             WHERE p.origen = 'cliente' AND p.corte IS NULL AND p.devuelto = 0
+             UNION ALL
+             SELECT 'hotel' AS tipo, p.id_pago, p.fecha, p.monto, p.metodo, p.referencia,
+                    CONCAT('HT-', p.id_reservacion) AS folio, 'Hotel' AS concepto,
+                    COALESCE(CONCAT_WS(' ', cl.nombre, cl.apellido), 'Cliente') AS cliente
+             FROM pagos_hotel p
+             LEFT JOIN hotel h ON h.id_reservacion = p.id_reservacion
+             LEFT JOIN clientes cl ON cl.id_cliente = h.cliente
+             WHERE p.origen = 'cliente' AND p.corte IS NULL AND p.devuelto = 0
+             ORDER BY fecha DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($filas as &$f) {
+            $f['id_pago'] = (int)$f['id_pago'];
+            $f['monto'] = (float)$f['monto'];
+        }
+        return $filas;
+    }
+
+    // Mete un pago externo a la caja abierta del empleado (desde ahi cuenta en su corte)
+    public static function meterPagoExternoACaja(PDO $db, string $tipo, int $idPago, int $empleado): array
+    {
+        self::preparar($db);
+        if (!in_array($tipo, ['cita', 'hotel'], true) || $idPago <= 0) {
+            return ['ok' => false, 'error' => 'Pago no válido.'];
+        }
+        $corte = CorteCaja::obtenerCorteAbierto($db, $empleado);
+        if (!$corte) {
+            return ['ok' => false, 'error' => 'Abre tu caja en Corte de caja para meter este pago.'];
+        }
+        if (CorteCaja::arqueoPendiente((int)$corte['id'])) {
+            return ['ok' => false, 'error' => CorteCaja::AVISO_ARQUEO];
+        }
+        $tabla = $tipo === 'cita' ? 'pagos_cita' : 'pagos_hotel';
+        $s = $db->prepare("UPDATE $tabla SET corte = ? WHERE id_pago = ? AND origen = 'cliente' AND corte IS NULL AND devuelto = 0");
+        $s->execute([(int)$corte['id'], $idPago]);
+        if ($s->rowCount() !== 1) {
+            return ['ok' => false, 'error' => 'Ese pago ya se metió a una caja o ya no existe.'];
+        }
+        return ['ok' => true];
+    }
+
     // ---------- Pagos a empleados ----------
+    // Periodo de nomina de una fecha: AAAA-MM-Q1 (dias 1 al 15) o AAAA-MM-Q2 (16 a fin de mes)
+    public static function periodoQuincena(?string $fecha = null): string
+    {
+        $t = $fecha !== null ? strtotime($fecha) : time();
+        return date('Y-m', $t) . ((int)date('j', $t) <= 15 ? '-Q1' : '-Q2');
+    }
+
     public static function nomina(PDO $db, string $periodo): array
     {
         self::preparar($db);
@@ -386,7 +495,10 @@ class PagosAdmin
                     (SELECT COUNT(*) FROM movimientos_de_caja m
                      WHERE m.tipo = 'nomina' AND m.empleado_beneficiario = e.id_empleado
                        AND m.observaciones = ?) AS pagado
-             FROM empleados e WHERE e.esta_activo + 0 = 1 ORDER BY e.nombre"
+             FROM empleados e
+             WHERE e.esta_activo + 0 = 1
+               AND LOWER(TRIM(e.puesto)) NOT IN ('gerente', 'administrador')
+             ORDER BY e.nombre"
         );
         $s->execute(['Periodo ' . $periodo]);
         $filas = $s->fetchAll(PDO::FETCH_ASSOC);

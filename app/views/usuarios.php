@@ -178,8 +178,14 @@ $listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion())
                       <?php if (!$esCliente): ?>
                         <a class="btn btn-chico" href="editar_usuarios.php?id_usuario=<?= urlencode((string)$u['id_registro']) ?>">Editar</a>
                         <?php if ($estado === 'activo'): ?>
-                          <a class="btn btn-chico btn-peligro" href="../controllers/eliminar_usuario.php?id=<?= urlencode((string)$u['id_registro']) ?>" style="margin-left: 6px;" onclick="return confirm('¿Seguro que quieres desactivar este usuario? Ya no podrá iniciar sesión.');">Desactivar</a>
+                          <a class="btn btn-chico btn-peligro" href="../controllers/eliminar_usuario.php?id=<?= urlencode((string)$u['id_registro']) ?>" style="margin-left: 6px;" onclick="return confirm('¿Seguro que quieres desactivar este usuario? Ya no podrá iniciar sesión y, si tiene empleado, el empleado también se dará de baja.');">Desactivar</a>
                         <?php endif; ?>
+                      <?php elseif ($estado !== 'activo'): ?>
+                        <form action="../controllers/reactivar_cliente.php" method="POST" style="display:inline;" onsubmit="return confirm('¿Reactivar la cuenta de este cliente?');">
+                          <input type="hidden" name="id_cliente" value="<?= (int)$u['id_registro'] ?>">
+                          <input type="hidden" name="volver" value="usuarios">
+                          <button type="submit" class="btn btn-chico">Reactivar</button>
+                        </form>
                       <?php else: ?>
                         <span style="font-size: 12px; opacity: 0.75;">Cuenta de cliente</span>
                       <?php endif; ?>

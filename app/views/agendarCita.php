@@ -17,6 +17,8 @@ if (!isset($_SESSION['usuario']))
 $usuario=$_SESSION['usuario'];
 $idEmpCaja = (int)($_SESSION['id_empleado'] ?? 0);
 $tieneCajaAbierta = $idEmpCaja > 0 && CorteCaja::obtenerCorteAbierto(ConexionDB::obtenerConexion(), $idEmpCaja) !== null;
+// Veterinario, estilista u hotelero no manejan caja: no pueden cobrar el anticipo
+$puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(), $idEmpCaja, (string)($_SESSION['rol'] ?? ''));
 // Mostrar nombre del usuario
 ?>
 
@@ -60,7 +62,9 @@ $tieneCajaAbierta = $idEmpCaja > 0 && CorteCaja::obtenerCorteAbierto(ConexionDB:
 
       <div class="tarjeta">
 
-    <?php if (!$tieneCajaAbierta): ?>
+    <?php if (!$puedeOperarCajaSesion): ?>
+      <div class="msg-error">Tu puesto no maneja caja; pide a recepción o caja que agende la cita.</div>
+    <?php elseif (!$tieneCajaAbierta): ?>
       <div class="msg-error">Debes abrir caja en <a href="corte_caja.php">Corte de caja</a> antes de agendar una cita con anticipo.</div>
     <?php endif; ?>
 

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 require_once __DIR__ . '/../models/Estadisticas.php';
 
 $datosEstadisticas = null;

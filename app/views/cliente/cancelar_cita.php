@@ -17,7 +17,7 @@ if (!$cita || !CitasCliente::modificable($cita)) {
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     CitasCliente::cancelar($idCita, $idCliente);
-    $_SESSION['exito_cita'] = 'Tu cita fue cancelada.';
+    $_SESSION['exito_cita'] = 'Tu cita fue cancelada. El anticipo no es reembolsable.';
     try {
         $dev = PagosAdmin::devolver(ConexionDB::obtenerConexion(), 'cita', $idCita, null);
         if (!empty($dev['ok']) && $dev['devuelto'] > 0) {
@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="contenedor contenedor--angosto">
         <div class="tarjeta tarjeta--formulario">
             <h1 class="tarjeta__titulo">Cancelar cita</h1>
-            <p class="tarjeta__subtitulo">¿Seguro que quieres cancelar esta cita?</p>
+            <p class="tarjeta__subtitulo">¿Seguro que quieres cancelar esta cita? El anticipo que pagaste no se devuelve.</p>
 
             <div class="tarjeta resumen-cita">
                 <dl class="resumen-cita__lista">

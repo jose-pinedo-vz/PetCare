@@ -38,9 +38,9 @@ $paginaActiva = '';
                 <p class="texto-enlace"><a href="recuperar_contrasena.php">Solicitar un nuevo enlace</a></p>
             <?php else: ?>
                 <?php if ($activar): ?>
-                    <p class="tarjeta__subtitulo">Ya estás registrado en sucursal. Elige un usuario y una contraseña (mínimo 8 caracteres) para entrar al portal y ver a tus mascotas.</p>
+                    <p class="tarjeta__subtitulo">Ya estás registrado en sucursal. Elige un usuario y una contraseña (de 6 a 20 caracteres) para entrar al portal y ver a tus mascotas.</p>
                 <?php else: ?>
-                    <p class="tarjeta__subtitulo">Escribe tu nueva contraseña (mínimo 8 caracteres).</p>
+                    <p class="tarjeta__subtitulo">Escribe tu nueva contraseña (de 6 a 20 caracteres).</p>
                 <?php endif; ?>
 
                 <?php if ($errores): ?>
@@ -63,12 +63,12 @@ $paginaActiva = '';
                         <?php endif; ?>
                         <div class="campo campo--ancho-completo">
                             <label class="campo__etiqueta" for="contrasena">Nueva contraseña</label>
-                            <input class="campo__entrada" type="password" id="contrasena" name="contrasena" minlength="8" autocomplete="new-password" required>
+                            <input class="campo__entrada" type="password" id="contrasena" name="contrasena" minlength="6" maxlength="20" autocomplete="new-password" required>
                         </div>
 
                         <div class="campo campo--ancho-completo">
                             <label class="campo__etiqueta" for="confirmar_contrasena">Confirmar contraseña</label>
-                            <input class="campo__entrada" type="password" id="confirmar_contrasena" name="confirmar_contrasena" minlength="8" autocomplete="new-password" required>
+                            <input class="campo__entrada" type="password" id="confirmar_contrasena" name="confirmar_contrasena" minlength="6" maxlength="20" autocomplete="new-password" required>
                         </div>
                     </div>
 

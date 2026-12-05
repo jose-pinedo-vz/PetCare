@@ -133,10 +133,36 @@ class CitasCliente
             $citas[] = [$ini, $ini + $dur];
         }
         $durNueva = (int)$srv['duracion'] > 0 ? (int)$srv['duracion'] : 60;
+        // Domingo no se atiende
+        $dia = DateTime::createFromFormat('Y-m-d', $fecha);
+        if ($dia && $dia->format('N') === '7') {
+            return self::HORAS;
+        }
+        // Turno del empleado: Matutino 9 a 14 h, Vespertino 16 a 19 h (otro horario: los dos)
+        $turno = $db->prepare("SELECT LOWER(TRIM(COALESCE(horario, ''))) FROM empleados WHERE id_empleado = ?");
+        $turno->execute([$emp]);
+        $turnoEmpleado = (string)$turno->fetchColumn();
+        $bloques = [[9 * 60, 14 * 60], [16 * 60, 19 * 60]];
+        if (str_starts_with($turnoEmpleado, 'matutino')) {
+            $bloques = [[9 * 60, 14 * 60]];
+        } elseif (str_starts_with($turnoEmpleado, 'vespertino')) {
+            $bloques = [[16 * 60, 19 * 60]];
+        }
         $ocupadas = [];
         foreach (self::horasDelDia($fecha) as $h) {
             $ini = self::aMinutos($h);
             $fin = $ini + $durNueva;
+            // La cita debe empezar y terminar dentro del turno del empleado
+            $dentroTurno = false;
+            foreach ($bloques as [$bi, $bf]) {
+                if ($ini >= $bi && $fin <= $bf) {
+                    $dentroTurno = true;
+                }
+            }
+            if (!$dentroTurno) {
+                $ocupadas[] = $h;
+                continue;
+            }
             foreach ($citas as [$ci, $cf]) {
                 if ($ini < $cf && $ci < $fin) { // los intervalos se encuentran
                     $ocupadas[] = $h;
@@ -203,8 +229,11 @@ class CitasCliente
         if ($fecha > self::fechaMaxima()) {
             return 'La fecha no puede ser mayor a un año en adelante.';
         }
+        if ($d->format('N') === '7') {
+            return 'Los domingos no hay citas, elige otro día.';
+        }
         if (in_array($hora, self::horasOcupadas($idServicio, $fecha, $excluirCita, $idEmpleado), true)) {
-            return 'Ese empleado ya tiene una cita que se encima con ese horario, elige otra hora.';
+            return 'Esa hora no está disponible para ese empleado (ya tiene cita o queda fuera de su turno), elige otra hora.';
         }
         return '';
     }

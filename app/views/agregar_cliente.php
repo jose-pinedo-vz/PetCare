@@ -69,14 +69,14 @@ $usuario=$_SESSION['usuario'];
 
           <div>
             <label class="label-campo" for="fecha_nacimiento">Fecha de nacimiento*:</label>
-            <input type="date" class="campo" id="fecha_nacimiento" name="fecha_nacimiento" min="<?= date('Y-m-d', strtotime('-80 years')) ?>" max="<?= date('Y-m-d', strtotime('-18 years')) ?>"
+            <input type="date" class="campo" id="fecha_nacimiento" name="fecha_nacimiento" required min="<?= date('Y-m-d', strtotime('-80 years')) ?>" max="<?= date('Y-m-d', strtotime('-18 years')) ?>"
 
               value="<?php echo htmlspecialchars((string)($_SESSION['oldFechaNacimiento_clientes'] ?? '')); unset($_SESSION['oldFechaNacimiento_clientes']); ?>">
           </div>
 
           <div>
             <label class="label-campo" for="sexo">Sexo*:</label>
-            <select class="campo" id="sexo" name="sexo">
+            <select class="campo" id="sexo" name="sexo" required>
                 <option value="">Selecciona una opción...</option>
                 <option value="Femenino" <?php echo (isset($_SESSION['oldSexo_clientes']) && $_SESSION['oldSexo_clientes'] === 'Femenino') ? 'selected' : ''; ?>>Femenino</option>
                 <option value="Masculino" <?php echo (isset($_SESSION['oldSexo_clientes']) && $_SESSION['oldSexo_clientes'] === 'Masculino') ? 'selected' : ''; ?>>Masculino</option>
@@ -96,7 +96,7 @@ $usuario=$_SESSION['usuario'];
 
           <div>
             <label class="label-campo" for="rfc">RFC*:</label>
-            <input type="text" class="campo" id="rfc" name="rfc" maxlength="13" placeholder="Ej. PEGJ900101XXX"
+            <input type="text" class="campo" id="rfc" name="rfc" maxlength="13" required placeholder="Ej. PEGJ900101XXX"
 
               value="<?php echo htmlspecialchars((string)($_SESSION['oldRfc_clientes'] ?? '')); unset($_SESSION['oldRfc_clientes']); ?>">
           </div>
