@@ -331,22 +331,22 @@ foreach ($especies as $registroEspecie) {
             <div class="grid-formulario">
               <div>
                 <label class="label-campo" for="alergias" >Alergias *:</label>
-                <textarea class="campo" id="alergias" name="alergias" rows="2" maxlength="500" ><?= htmlspecialchars($old['alergias'] ?? '') ?></textarea>
+                <textarea class="campo" id="alergias" name="alergias" rows="2" maxlength="500" required><?= htmlspecialchars($old['alergias'] ?? '') ?></textarea>
               </div>
 
               <div>
                 <label class="label-campo" for="enfermedades" >Enfermedades *:</label>
-                <textarea class="campo" id="enfermedades" name="enfermedades" rows="2" maxlength="500" ><?= htmlspecialchars($old['enfermedades'] ?? '') ?></textarea>
+                <textarea class="campo" id="enfermedades" name="enfermedades" rows="2" maxlength="500" required><?= htmlspecialchars($old['enfermedades'] ?? '') ?></textarea>
               </div>
 
               <div>
                 <label class="label-campo" for="medicamentos" >Medicamentos *:</label>
-                <textarea class="campo" id="medicamentos" name="medicamentos" rows="2" maxlength="500" ><?= htmlspecialchars($old['medicamentos'] ?? '') ?></textarea>
+                <textarea class="campo" id="medicamentos" name="medicamentos" rows="2" maxlength="500" required><?= htmlspecialchars($old['medicamentos'] ?? '') ?></textarea>
               </div>
 
               <div>
                 <label class="label-campo" for="condiciones_especiales" >Condiciones especiales *:</label>
-                <textarea class="campo" id="condiciones_especiales" name="condiciones_especiales" rows="2" maxlength="500" ><?= htmlspecialchars($old['condiciones_especiales'] ?? '') ?></textarea>
+                <textarea class="campo" id="condiciones_especiales" name="condiciones_especiales" rows="2" maxlength="500" required><?= htmlspecialchars($old['condiciones_especiales'] ?? '') ?></textarea>
               </div>
 
             <div class="campo-completo" id="contenedorVacunas">
