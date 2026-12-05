@@ -14,7 +14,7 @@
                             <th>Producto / Servicio</th>
                             <th>Cant.</th>
                             <th>P. Unit.</th>
-                            <th>Subtotal</th>
+                            <th>Importe</th>
                         </tr>
                     </thead>
                     <tbody>

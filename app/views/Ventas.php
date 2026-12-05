@@ -148,7 +148,7 @@ $rutaFotoAnimal = function (string $foto): string {
                                     <th>Precio U.</th>
                                     <th>Cant.</th><!--este campo se puede hacer de ingremento(+,-) si asi se quiere -->
                                     <th>Descuento</th><!--este campo se puede hacer de entrada si se desea agregar algun descuento, o igual de incremento (+,-) -->
-                                    <th>Subtotal</th>
+                                    <th>Importe</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
