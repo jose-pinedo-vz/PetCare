@@ -1,5 +1,6 @@
 <?php
     declare(strict_types=1);
+require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
     ini_set('display_startup_errors', 1);
     error_reporting(E_ALL);
     require_once __DIR__ . '/../models/citas.php';
@@ -35,7 +36,7 @@
         {
             header("Location: ../views/corte_unias.php?id_consulta=" . urlencode((string)$id_consulta));
             exit();
-        } else if ($esrvicio['nombre'] === 'Baño') 
+        } else if (mb_stripos((string)$esrvicio['nombre'], 'Baño') === 0) // "Baño" o "Baño y secado"
         {
             header("Location: ../views/servicioBanio.php?id_consulta=" . urlencode((string)$id_consulta));
             exit();

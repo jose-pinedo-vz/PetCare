@@ -1,5 +1,8 @@
 <?php
-session_start();
+require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once __DIR__ . '/../controllers/adopcion_venta_editar.php';
 
 if ($_SERVER["REQUEST_METHOD"] === "POST")

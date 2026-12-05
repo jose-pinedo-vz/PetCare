@@ -63,7 +63,7 @@ $usuario=$_SESSION['usuario'];
 
                     <div style="margin-bottom: 12px;">
                         <label class="label-campo">Contraseña (dejar en blanco para mantener la actual):</label>
-                        <input type="password" name="nueva_password" class="campo" value="">
+                        <input type="password" name="nueva_password" class="campo" minlength="6" maxlength="20" value="">
                     </div>
 
                     <div style="margin-bottom: 12px;">
@@ -86,7 +86,6 @@ $usuario=$_SESSION['usuario'];
                         <label class="label-campo">Rol:</label>
                         <select name="rol" class="campo">
                             <option value="admin"           <?= ($user_edi['rol'] === 'admin') ? 'selected' : '' ?>>Administrador</option>
-                            <option value="gerente"         <?= ($user_edi['rol'] === 'gerente') ? 'selected' : '' ?>>Gerente</option>
                             <option value="veterinario"     <?= ($user_edi['rol'] === 'veterinario') ? 'selected' : '' ?>>Veterinario</option>
                             <option value="cajero"          <?= ($user_edi['rol'] === 'cajero') ? 'selected' : '' ?>>Cajero</option>
                             <option value="vendedor"        <?= ($user_edi['rol'] === 'vendedor') ? 'selected' : '' ?>>Vendedor</option>
@@ -121,7 +120,7 @@ $usuario=$_SESSION['usuario'];
 
       const rolPorPuesto = {
         'administrador': ['admin'],
-        'gerente': ['gerente', 'admin'],
+        'gerente': ['admin'],
         'veterinario': ['veterinario'],
         'veterinario/a': ['veterinario'],
         'vendedor': ['vendedor'],

@@ -2,10 +2,11 @@
 
 declare(strict_types = 1);
 
+require_once __DIR__ . '/seguridad_mascotas.php';
+exigirPersonalMascotas();
 require_once __DIR__ . '/../controllers/validar_mascota.php';
 require_once __DIR__ . '/../models/Mascota.php';
 
-session_start();
 date_default_timezone_set('America/Mexico_City');
 
 try {
@@ -18,6 +19,12 @@ try {
 
         if ($idMascota === false || $idMascota === null) {
             echo "Error: no se recibio un ID de mascota valido";
+            exit();
+        }
+
+        if (!csrfMascotasValido($_POST['csrf'] ?? null)) {
+            $_SESSION['errores'] = ["La sesión del formulario expiró. Vuelve a intentarlo."];
+            header("Location: ../views/editar_mascota.php?id_mascota=" . $idMascota);
             exit();
         }
 
@@ -40,19 +47,29 @@ try {
             'peso' => trim($_POST['peso'] ?? ''),
             'tamanio' => trim($_POST['tamanio'] ?? ''),
             'fotografia' => $_FILES['fotografia'] ?? null,
+            'fotografia_temporal' => trim($_POST['fotografia_temporal'] ?? ''),
             'id_cliente' => trim($_POST['id_cliente'] ?? ''),
             'id_veterinario' => trim($_POST['id_veterinario'] ?? ''),
             'alergias' => trim($_POST['alergias'] ?? ''),
             'enfermedades' => trim($_POST['enfermedades'] ?? ''),
             'medicamentos' => trim($_POST['medicamentos'] ?? ''),
             'condiciones_especiales' => trim($_POST['condiciones_especiales'] ?? ''),
-            'vacunas' => (array)($_POST['vacunas'] ?? []),
-            'fechas_vacunas' => (array)($_POST['fechas_vacunas'] ?? []),
-            'ultima_desparasitacion' => $_POST['ultima_desparasitacion'] ?? '',
             'temperamento' => trim($_POST['temperamento'] ?? ''),
             'restricciones_para_manejo' => trim($_POST['restricciones_para_manejo'] ?? ''),
             'observaciones' => trim($_POST['observaciones'] ?? '')
         ];
+        if (puedeEditarSeguroMascota()) {
+            $datos['seguro'] = trim((string)($_POST['seguro'] ?? ''));
+        }
+
+        if (array_key_exists('ultima_desparasitacion', $_POST)) {
+            $datos['ultima_desparasitacion'] = $_POST['ultima_desparasitacion'];
+        }
+
+        if (isset($_POST['vacunas']) && is_array($_POST['vacunas'])) {
+            $datos['vacunas'] = $_POST['vacunas'];
+            $datos['fechas_vacunas'] = (array)($_POST['fechas_vacunas'] ?? []);
+        }
 
         if (isset($_POST['activo'])) {
             // $camposEditables[] = 'esta_activo';

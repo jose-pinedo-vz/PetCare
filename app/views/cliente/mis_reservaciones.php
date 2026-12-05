@@ -26,6 +26,7 @@ $clasesEstado = [
     'Pendiente de pago' => 'pendiente',
     'Pendiente cartilla' => 'pendiente',
     'Confirmada' => 'confirmada',
+    'En jaula' => 'confirmada',
     'Vencida' => 'cancelada',
     'Abandonada' => 'cancelada',
     'Cancelada' => 'cancelada',

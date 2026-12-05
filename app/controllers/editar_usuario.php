@@ -9,7 +9,7 @@ require_once '../models/usuarios_db.php';
 require_once '../models/conexion_db.php';
 $conexion=ConexionDB::obtenerConexion();
 
-$rolesValidos = ['admin', 'gerente', 'veterinario', 'recepcionista', 'vendedor', 'estilista', 'hotelero', 'cajero'];
+$rolesValidos = ['admin', 'veterinario', 'recepcionista', 'vendedor', 'estilista', 'hotelero', 'cajero'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: 0;
@@ -31,8 +31,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "El nombre de usuario no puede tener más de 50 caracteres.";
     } elseif (!preg_match('/^[a-zA-Z0-9_]+$/', $nuevo_usuario)) {
         $error = "El nombre de usuario solo puede contener letras, números y guiones bajos.";
-    } elseif ($nueva_password !== '' && strlen($nueva_password) < 6) {
+    } elseif ($nueva_password !== '' && mb_strlen($nueva_password, 'UTF-8') < 6) {
         $error = "La contraseña debe tener al menos 6 caracteres.";
+    } elseif ($nueva_password !== '' && mb_strlen($nueva_password, 'UTF-8') > 20) {
+        $error = "La contraseña no puede tener más de 20 caracteres.";
     } elseif (!in_array($rol, $rolesValidos, true)) {
         $error = "El rol seleccionado no es válido.";
     } elseif (!in_array($estado, ['activo', 'inactivo'], true)) {

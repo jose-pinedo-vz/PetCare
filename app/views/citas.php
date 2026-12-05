@@ -3,6 +3,14 @@ if (session_status() === PHP_SESSION_NONE)
 {
   session_start();
 }
+// El rol Cajero solo entra a Clientes, Corte de caja, Ventas y Adopcion y venta
+if (strtolower(trim((string)($_SESSION['rol'] ?? ''))) === 'cajero') {
+    header('Location: inicio.php');
+    exit();
+}
+// "+ Agendar cita" solo para quien puede cobrar el anticipo en caja
+require_once __DIR__ . '/../models/CorteCaja.php';
+$puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(), (int)($_SESSION['id_empleado'] ?? 0), (string)($_SESSION['rol'] ?? ''));
 
 ?>
 
@@ -176,21 +184,29 @@ if (session_status() === PHP_SESSION_NONE)
 
         <div class="tarjeta">
       
+      <?php if ($puedeOperarCajaSesion): ?>
       <div class="barra-acciones">
         <a class="btn" href="agendarCita.php">+ Agendar cita</a>
       </div>
+      <?php endif; ?>
+
+      <?php if (isset($_SESSION['error'])): ?>
+        <div class="msg-error">
+          <?php echo htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?>
+        </div>
+      <?php endif; ?>
 
       
       <?php 
         $exito = $_GET['exito'] ?? '';
         if ($exito === '1')
         {
+          unset($_SESSION['error'])
           ?> <div class="msg-success"><h3>La cita se agendó correctamente.</h3></div> <?php
-        } elseif ($exito === '2') {
-          ?> <div class="msg-success"><h3>La consulta se terminó correctamente.</h3></div> <?php
-        }
+        } 
         elseif ($exito === '2')
         {
+          unset($_SESSION['error'])
           ?> <div class="msg-success"><h3>La consulta se guardó correctamente.</h3></div> <?php
         }
       ?>
@@ -252,7 +268,7 @@ if (session_status() === PHP_SESSION_NONE)
                       <th>Nombre del dueño:</th>
                       <th>Mascota:</th>
                       <th>Fecha:</th>
-                      <th>Motivo de consulta:</th>
+                      <th>Observaciones del cliente:</th>
                       <th>Servicio:</th>
                       <th>Responsable:</th>
                       <th>Acciones:</th>
@@ -276,7 +292,7 @@ if (session_status() === PHP_SESSION_NONE)
                       <th>Nombre del dueño:</th>
                       <th>Mascota:</th>
                       <th>Fecha:</th>
-                      <th>Motivo de consulta:</th>
+                      <th>Observaciones del cliente:</th>
                       <th>Servicio:</th>
                       <th>Acciones:</th>
                     </tr>
@@ -297,7 +313,7 @@ if (session_status() === PHP_SESSION_NONE)
                       <th>Nombre del dueño:</th>
                       <th>Mascota:</th>
                       <th>Fecha:</th>
-                      <th>Motivo de consulta:</th>
+                      <th>Observaciones del cliente:</th>
                       <th>Servicio:</th>
                       <th>Responsable:</th>
                     </tr>
@@ -318,7 +334,7 @@ if (session_status() === PHP_SESSION_NONE)
                       <th>Nombre del dueño:</th>
                       <th>Mascota:</th>
                       <th>Fecha:</th>
-                      <th>Motivo de consulta:</th>
+                      <th>Observaciones del cliente:</th>
                       <th>Servicio:</th>
                       <th>Responsable:</th>
                     </tr>

@@ -31,8 +31,25 @@
     if ($id === false || $id === null || $id <= 0) {
         header('Location: ../views/empleados.php');
         exit;
-    }else{
-        Empleados::Cambiar_estado_empleado($id);
+    }
+
+    // Igual que con clientes: no se elimina si tiene algo pendiente
+    $motivo = Empleados::motivoNoEliminable($id);
+    if ($motivo !== null) {
+        $_SESSION['error'] = 'No se puede eliminar el empleado: ' . $motivo;
+        header('Location: ../views/empleados.php');
+        exit;
+    }
+
+    $resultado = Empleados::Cambiar_estado_empleado($id);
+
+    if (!$resultado['exito']) {
+        $_SESSION['error'] = 'No se pudo eliminar el empleado. No se hizo ningún cambio; intenta de nuevo.';
+    } elseif (count($resultado['usuarios']) > 0) {
+        $_SESSION['mensaje'] = 'Empleado eliminado. Su usuario "' . implode('", "', $resultado['usuarios'])
+            . '" también se desactivó.';
+    } else {
+        $_SESSION['mensaje'] = 'Empleado eliminado. No tenía usuario del sistema.';
     }
 
     header('Location: ../views/empleados.php');

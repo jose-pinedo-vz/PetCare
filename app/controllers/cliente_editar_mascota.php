@@ -34,7 +34,6 @@ $alergias = trim($_POST['alergias'] ?? '');
 $condiciones_especiales = trim($_POST['condiciones_especiales'] ?? '');
 $enfermedades = trim($_POST['enfermedades'] ?? '');
 $medicamentos = trim($_POST['medicamentos'] ?? '');
-$ultima_desparasitacion = trim($_POST['ultima_desparasitacion'] ?? '');
 $restricciones_para_manejo = trim($_POST['restricciones_para_manejo'] ?? '');
 $observaciones = trim($_POST['observaciones'] ?? '');
 
@@ -47,10 +46,12 @@ if (!in_array($sexo, ['Hembra', 'Macho'])) {
     $errores[] = '¿Es macho o hembra?';
 } 
 
-// Peso de 0.01 a 100 kg
+// Peso opcional (lo registra la veterinaria); si se pone, de 0.1 a 100 kg
 $peso = str_replace(',', '.', $peso);
-if (!is_numeric($peso) || round((float) $peso, 2) < 0.01 || (float) $peso > 100) {
-    $errores[] = 'El peso debe ser de 0.01 a 100 kg.';
+if ($peso === '') {
+    $peso = null;
+} elseif (!is_numeric($peso) || round((float) $peso, 2) < 0.1 || (float) $peso > 100) {
+    $errores[] = 'El peso debe ser de 0.1 a 100 kg.';
 } else {
     $peso = round((float) $peso, 2);
 }
@@ -63,16 +64,15 @@ if (!in_array($tamanio, ['Pequeño', 'Mediano', 'Grande', 'Gigante'], true)) {
 // fecha de nacimiento: obligatoria, no futura y con edad maxima segun la especie
 validarFechaNacimientoMascotaCliente($errores, $edad, $especie);
 
-// temperamento: opcional, texto con signos de puntuacion
+// temperamento: opcional, sin numeros
 validarTemperamentoMascotaCliente($errores, $temperamento);
 
-// alergias, enfermedades, medicamentos, desparasitacion, etc. (mismos campos que el empleado)
+// alergias, enfermedades, medicamentos, etc. (la desparasitacion no se edita aqui)
 validarSaludMascotaCliente($errores, [
     'alergias' => $alergias,
     'enfermedades' => $enfermedades,
     'medicamentos' => $medicamentos,
     'condiciones_especiales' => $condiciones_especiales,
-    'ultima_desparasitacion' => $ultima_desparasitacion,
     'restricciones_para_manejo' => $restricciones_para_manejo,
     'observaciones' => $observaciones,
 ], $edad);
@@ -87,8 +87,8 @@ if (count($errores) > 0) {
 //la BD guarda la fecha de nacimiento tal cual
 $fechaNacimiento = $edad;
 
-$sets = 'nombre = ?, especie = ?, raza = ?, sexo = ?, edad = ?, color = ?, peso = ?, tamanio = ?, temperamento = ?, alergias = ?, condiciones_especiales = ?, enfermedades = ?, medicamentos = ?, ultima_desparasitacion = ?, restricciones_para_manejo = ?, observaciones = ?';
-$valores = [$nombre, $especie, $raza, $sexo, $fechaNacimiento, $color, $peso, $tamanio, $temperamento, $alergias, $condiciones_especiales, $enfermedades, $medicamentos, $ultima_desparasitacion !== '' ? $ultima_desparasitacion : null, $restricciones_para_manejo, $observaciones];
+$sets = 'nombre = ?, especie = ?, raza = ?, sexo = ?, edad = ?, color = ?, peso = COALESCE(?, peso), tamanio = ?, temperamento = ?, alergias = ?, condiciones_especiales = ?, enfermedades = ?, medicamentos = ?, restricciones_para_manejo = ?, observaciones = ?';
+$valores = [$nombre, $especie, $raza, $sexo, $fechaNacimiento, $color, $peso, $tamanio, $temperamento, $alergias, $condiciones_especiales, $enfermedades, $medicamentos, $restricciones_para_manejo, $observaciones];
 
 if (!empty($_FILES['fotografia']['name'])) {
     require_once __DIR__ . '/ImagenController.php';

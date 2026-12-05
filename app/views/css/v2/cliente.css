@@ -853,9 +853,18 @@ img.foto-marcador--subir  { width: 240px; padding: 0; } /* la foto llena todo el
 
 .resumen-cita {
     flex: 1 1 320px;
+    background: var(--color-resumen);
+}
+
+/* Espacio entre el aviso del banco y el formulario de pago */
+.aviso-banco {
+    margin-bottom: 20px;
+}
+
+/* Solo el resumen de la columna lateral se queda fijo al bajar */
+.columnas__lateral.resumen-cita {
     position: sticky;
     top: 16px;
-    background: var(--color-resumen);
 }
 
 .resumen-cita__titulo {
@@ -1342,4 +1351,30 @@ img.foto-marcador--subir  { width: 240px; padding: 0; } /* la foto llena todo el
     justify-content: flex-end;
     gap: 8px;
     margin-top: 14px;
+}
+
+.campo__contrasena {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.campo__contrasena .campo__entrada {
+    padding-right: 44px;
+}
+
+.campo__ver {
+    position: absolute;
+    right: 8px;
+    display: flex;
+    padding: 4px;
+    border: 0;
+    background: none;
+    color: var(--color-texto-suave);
+    cursor: pointer;
+}
+
+/* Espacio entre el buscador y los productos */
+.buscador-productos {
+    margin-bottom: 24px;
 }

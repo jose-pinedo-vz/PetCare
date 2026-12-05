@@ -85,7 +85,7 @@ function vistaRegistro(string $mensaje="", string $error="")
         <input type="text" name="nuevo_usuario" maxlength="50" required><br><br>
 
         <label>Contraseña (Obligatorio):</label><br>
-        <input type="password" name="nueva_password" required><br><br>
+        <input type="password" name="nueva_password" minlength="6" maxlength="20" required><br><br>
 
         <label>Empleado Asociado:</label><br>
         <input type="text" name="empleado_asociado"><br><br>

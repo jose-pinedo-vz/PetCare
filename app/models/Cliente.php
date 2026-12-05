@@ -52,6 +52,27 @@ class Cliente
         }
     }
 
+    public static function rfcRegistrado(string $rfc, ?int $id_cliente = null): bool
+    {
+        if (trim($rfc) === '') {
+            return false;
+        }
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $sql = "SELECT COUNT(*) FROM clientes WHERE UPPER(rfc) = UPPER(?)";
+            $params = [trim($rfc)];
+            if ($id_cliente !== null) {
+                $sql .= " AND id_cliente != ?";
+                $params[] = $id_cliente;
+            }
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            return (int) $stmt->fetchColumn() > 0;
+        } catch (Exception $e) {
+            return false;
+        }
+    }
+
     public static function generarIdCliente(PDO $db): int
     {
          try {
@@ -70,6 +91,56 @@ class Cliente
             $db = ConexionDB::obtenerConexion();
             $query = "SELECT * FROM clientes where esta_activo=1 ORDER BY id_cliente DESC";
             $stmt = $db->query($query);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (Exception $e) {
+            return [];
+        }
+    }
+
+    // Guarda la fecha del ultimo inicio de sesion del cliente (columna clientes.ultimo_acceso)
+    public static function registrarUltimoAcceso(int $idCliente): void
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $db->prepare("UPDATE clientes SET ultimo_acceso = NOW() WHERE id_cliente = ?")->execute([$idCliente]);
+        } catch (Exception $e) {
+            // Si la columna aun no existe en la base, el inicio de sesion sigue normal
+            error_log("Cliente::registrarUltimoAcceso: " . $e->getMessage());
+        }
+    }
+
+    // Vuelve a activar un cliente eliminado
+    public static function reactivar(int $id): bool
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->prepare("UPDATE clientes SET esta_activo = 1 WHERE id_cliente = ? AND esta_activo = 0");
+            $stmt->execute([$id]);
+            return $stmt->rowCount() > 0;
+        } catch (Exception $e) {
+            return false;
+        }
+    }
+
+    // Nombres de las mascotas activas de cada cliente (detalle del cliente)
+    public static function mascotasPorCliente(): array
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->query("SELECT id_cliente, GROUP_CONCAT(nombre ORDER BY nombre SEPARATOR ', ') AS mascotas
+                                FROM mascotas WHERE esta_activo = 1 AND id_cliente IS NOT NULL
+                                GROUP BY id_cliente");
+            return $stmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
+        } catch (Exception $e) {
+            return [];
+        }
+    }
+
+    public static function obtenerEliminados(): array
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->query("SELECT * FROM clientes WHERE esta_activo = 0 ORDER BY id_cliente DESC");
             return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         } catch (Exception $e) {
             return [];
@@ -298,6 +369,36 @@ class Cliente
             return false;
         }
     }
+
+    public static function motivoNoEliminable(int $id): ?string
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->prepare("SELECT COUNT(*) FROM citas WHERE cliente = ? AND estado_cita = 'pendiente'");
+            $stmt->execute([$id]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                return 'No se puede eliminar el cliente porque tiene citas pendientes.';
+            }
+            $stmt = $db->prepare("SELECT COUNT(*) FROM hotel WHERE cliente = ? AND LOWER(TRIM(estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')");
+            $stmt->execute([$id]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                return 'No se puede eliminar el cliente porque tiene mascotas en hotel.';
+            }
+            $stmt = $db->prepare("SELECT COUNT(*) FROM ventas WHERE cliente = ? AND (LOWER(TRIM(estado)) = 'pendiente' OR COALESCE(saldo, 0) > 0)");
+            $stmt->execute([$id]);
+            $pagosVentas = (int) $stmt->fetchColumn();
+            $stmt = $db->prepare("SELECT COUNT(*) FROM hotel WHERE cliente = ? AND saldo > 0 AND LOWER(TRIM(estado)) NOT IN ('cancelada', 'cancelado', 'finalizada', 'finalizado')");
+            $stmt->execute([$id]);
+            if ($pagosVentas > 0 || (int) $stmt->fetchColumn() > 0) {
+                return 'No se puede eliminar el cliente porque tiene pagos pendientes.';
+            }
+            return null;
+        } catch (Exception $e) {
+            return 'No se pudo verificar si el cliente tiene registros pendientes.';
+        }
+    }
+
+    // UwU
 
     public static function eliminar(int $id): bool
     {

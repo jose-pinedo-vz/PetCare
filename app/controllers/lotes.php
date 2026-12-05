@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -127,8 +128,8 @@ if ($datos['ubicacion'] === '') {
     $errores[] = 'La ubicación es obligatoria.';
 } elseif (strlen($datos['ubicacion']) > 20) {
     $errores[] = 'La ubicación no puede tener más de 20 caracteres.';
-} elseif (!preg_match('/^(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-Z0-9ñÑ_-]+$/', $datos['ubicacion'])) {
-    $errores[] = 'La ubicación debe contener al menos una letra, un número y solo se permiten guiones (-) o guiones bajos (_) ejemplos: A-001 o estante-1A.';
+} elseif (!preg_match('/^(?=.*[a-zA-ZñÑ])(?=.*\d)(?=.*[-_])[a-zA-Z0-9ñÑ_-]+$/', $datos['ubicacion'])) {
+    $errores[] = 'La ubicación debe contener al menos una letra, un número y un guion (-) o guion bajo (_), sin otros caracteres especiales. Ejemplos: A-001 o estante-1A.';
 }
 
 if ($datos['cantidad'] === '') {

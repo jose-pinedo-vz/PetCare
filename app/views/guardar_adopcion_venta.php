@@ -1,4 +1,10 @@
 <?php
+// Solo personal con sesion y con el mismo rol que puede ver Adopcion y venta
+require_once __DIR__ . '/../controllers/requiere_personal.php';
+if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero'], true)) {
+    header('Location: inicio.php');
+    exit;
+}
 require_once __DIR__ . '/../controllers/adopcion_venta.php';
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 

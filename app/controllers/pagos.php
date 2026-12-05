@@ -43,9 +43,10 @@ try {
             $r = PagosAdmin::devolver($db, (string)($d['tipo'] ?? 'cita'), (int)($d['id'] ?? 0), $idEmpleado);
             break;
         case 'pagar_empleado':
-            $periodo = (string)($d['periodo'] ?? date('Y-m'));
-            if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periodo)) {
-                $periodo = date('Y-m');
+            // Nomina por quincena: AAAA-MM-Q1 o AAAA-MM-Q2
+            $periodo = (string)($d['periodo'] ?? '');
+            if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])-Q[12]$/', $periodo)) {
+                $periodo = PagosAdmin::periodoQuincena();
             }
             $r = PagosAdmin::pagarEmpleado($db, $idEmpleado, (int)($d['id_empleado'] ?? 0), $periodo);
             break;
@@ -62,6 +63,9 @@ try {
                 break;
             }
             $r = PagosAdmin::abonarCaja($db, $idEmpleado, (float)($d['monto'] ?? 0), (string)($d['concepto'] ?? ''));
+            break;
+        case 'meter_pago_externo':
+            $r = PagosAdmin::meterPagoExternoACaja($db, (string)($d['tipo'] ?? ''), (int)($d['id'] ?? 0), $idEmpleado);
             break;
         case 'guardar_sueldo':
             $r = ['ok' => isset($d['sueldo']) && is_numeric($d['sueldo']) && PagosAdmin::guardarSueldo($db, (int)($d['id_empleado'] ?? 0), (float)$d['sueldo'])];

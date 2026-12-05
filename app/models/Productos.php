@@ -102,6 +102,32 @@ function obtenerDatosProductos(): array {
     }
 }
 
+// Condicion SQL: el ultimo pedido del producto sigue pendiente (no entregado, cancelado ni pagado).
+// Mientras este pendiente no se puede hacer otra orden de compra de ese producto.
+function sqlPedidoPendiente(string $alias = 'p'): string {
+    return "COALESCE((
+                           SELECT LOWER(TRIM(COALESCE(o.estado, '')))
+                           FROM detalle_orden_compra AS d
+                           INNER JOIN orden_compra AS o ON o.clave_compra = d.clave_compra
+                           WHERE d.id_producto = {$alias}.id_producto
+                           ORDER BY o.clave_compra DESC
+                           LIMIT 1
+                       ), 'cancelado') NOT IN ('entregado', 'cancelado', 'pagado')";
+}
+
+// true si el producto ya tiene una orden de compra pendiente
+function productoTienePedidoPendiente(int $id_producto): bool {
+    try {
+        $conexion = ConexionDB::obtenerConexion();
+        $consulta = $conexion -> prepare("SELECT " . sqlPedidoPendiente('p') . " FROM productos AS p WHERE p.id_producto = ?");
+        $consulta -> execute([$id_producto]);
+        return (bool) $consulta -> fetchColumn();
+    } catch (Exception $error) {
+        error_log("Error al revisar pedidos pendientes del producto " . $error -> getMessage());
+        return false;
+    }
+}
+
 // Funcion para obtener todos los productos ctivos
 function obtenerDatosProductosActivos(): array {
     try {
@@ -114,6 +140,7 @@ function obtenerDatosProductosActivos(): array {
                            WHERE lp.id_producto = p.id_producto
                        ), 0) AS precio_compra,
                        COALESCE(l.existencia, 0) AS existencia,
+                       " . sqlPedidoPendiente('p') . " AS tiene_pedido_bloqueante,
                        p.existencia_minima, p.existencia_maxima, p.fecha_ingreso, p.imagen, p.estado
                 FROM productos AS p
                 LEFT JOIN (
@@ -284,6 +311,7 @@ function obtenerProductosPorProveedor(int $id_proveedor): array {
                 GROUP BY id_producto
             ) AS l ON l.id_producto = p.id_producto
             WHERE p.id_proveedor = ? AND p.estado = 1
+              AND NOT " . sqlPedidoPendiente('p') . "
             ORDER BY p.nombre
         ";
         $consulta = $conexion -> prepare($sql);
@@ -353,6 +381,7 @@ function obtenerExistenciaMinima(int $id_proveedor): array {
             WHERE p.id_proveedor = ?
               AND COALESCE(l.existencia, 0) <= p.existencia_minima
               AND p.estado = 1
+              AND NOT " . sqlPedidoPendiente('p') . "
         ";
         $consulta = $conexion -> prepare($sql);
         $consulta -> execute([$id_proveedor]);
@@ -528,6 +557,10 @@ class Productos {
 
     public static function obtenerExistenciaMinima(int $id_proveedor) : array {
         return obtenerExistenciaMinima($id_proveedor);
+    }
+
+    public static function tienePedidoPendiente(int $id_producto): bool {
+        return productoTienePedidoPendiente($id_producto);
     }
 
     public static function obtenerPrecioCompra(int $id_producto): float {

@@ -72,6 +72,7 @@ if ($_SERVER["REQUEST_METHOD"] === "GET") {
     $mascotas = $ficha->agarraMascotas($idCliente);
     $veterinarios = $ficha->obtenerVeterinarios();
     $radiografiasPrevias = $ficha->obtenerRadiografias($idConsulta);
+    $radiografiasTemporales = $_SESSION['radiografias_temporales'][$idConsulta] ?? [];
     $catalogoVacunas = $ficha->obtenerCatalogoVacunas();
     require __DIR__ . '/../views/FichaMedica.php';   // la vista usa $mascotas e $idConsulta
     exit();
@@ -133,17 +134,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         }
     }
 
-    // Validar costo
-    $costoLimpio = str_replace(',', '.', $costoRaw);
-    $costoVal = null;
-    if ($costoLimpio === '' || !is_numeric($costoLimpio)) {
-        $errores[] = "El costo de la consulta debe ser numérico.";
-    } else {
-        $costoNum = (float)$costoLimpio;
-        if ($costoNum < 1.00 || $costoNum > 100000.00) {
-            $errores[] = "El costo de la consulta debe estar entre $1.00 y $100,000.00.";
-        } else {
-            $costoVal = $costoNum;
+    // El costo ya no se pide en la ficha: es el precio del servicio de la cita
+    $costoVal = 0.00;
+    $citaDelCosto = ConexionesClientes::obtenerDetalleCita((int)$consulta);
+    if ($citaDelCosto) {
+        $precioServicio = ConexionesClientes::datosServicio((int)$citaDelCosto['servicio']);
+        if (is_numeric($precioServicio)) {
+            $costoVal = (float)$precioServicio;
         }
     }
 
@@ -249,6 +246,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
     }
 
     // Validar imágenes de radiografías (opcionales)
+    $radiografiasTemporales = $_SESSION['radiografias_temporales'][$idConsulta] ?? [];
     $archivosRadiografias = [];
     if (isset($_FILES['radiografias'])) {
         $archivosRadiografias = ImagenController::normalizarArchivosMultiples($_FILES['radiografias']);
@@ -258,6 +256,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
     $maxSizeImg = 10485760 / 2; // 5 MB
 
     foreach ($archivosRadiografias as $archivoRx) {
+        if ($archivoRx['error'] === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
         if ($archivoRx['error'] !== UPLOAD_ERR_OK) {
             $errores[] = "Error al transferir la radiografía '{$archivoRx['name']}' (código: {$archivoRx['error']}).";
             continue;
@@ -271,8 +272,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         finfo_close($finfo);
         if (!in_array($tipoMime, $tiposPermitidosImg, true)) {
             $errores[] = "El archivo '{$archivoRx['name']}' no es un formato de imagen permitido (solo JPG, PNG, WEBP o GIF).";
+            continue;
+        }
+        $subida = ImagenController::subir(
+            $archivoRx,
+            'radiografias',
+            'rx_'
+        );
+
+        if ($subida['exito']) {
+            $radiografiasTemporales[] = $subida['ruta'];
+        } else {
+            $errores[] = $subida['mensaje'];
         }
     }
+
+    $_SESSION['radiografias_temporales'][$idConsulta]=$radiografiasTemporales;
 
     $vacunasAplicadas = [];
     $vacunasRaw = $_POST['vacunas'] ?? [];
@@ -390,7 +405,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         'costo' => $costoVal,
     ];
 
-    $resultado = $ficha->insertar($datos, $vacunasAplicadas);
+    $resultado = $ficha->insertar($datos,$vacunasAplicadas,$radiografiasTemporales);
 
     if ($resultado['exito'] === false) {
         guardarErroresYSesion(["No se logró guardar la ficha médica en la base de datos: " . ($resultado['mensaje'] ?? '')], $idConsulta);
@@ -398,15 +413,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
 
     $idFicha = $resultado['id_ficha'] ?? null;
 
-    // Subir y registrar las imágenes de radiografías
-    foreach ($archivosRadiografias as $archivoRx) {
-        $subida = ImagenController::subir($archivoRx, 'radiografias', 'rx_');
-        if ($subida['exito']) {
-            $ficha->guardarRadiografia((int)$consulta, $idFicha, (int)$mascota, $subida['ruta']);
-        } else {
-            error_log("Error al subir radiografía: " . $subida['mensaje']);
-        }
-    }
+    unset($_SESSION['radiografias_temporales'][$idConsulta]);
 
     actualzarCita($idConsulta);
 

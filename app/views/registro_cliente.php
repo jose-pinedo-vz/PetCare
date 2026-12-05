@@ -35,12 +35,12 @@ include 'layout/encabezado.php';
 
             <div style="margin-bottom: 15px;">
                 <label for="password" class="label-campo">Contraseña:</label>
-                <input type="password" id="password" name="password" class="campo" required>
+                <input type="password" id="password" name="password" class="campo" minlength="6" maxlength="20" required>
             </div>
 
             <div style="margin-bottom: 20px;">
                 <label for="confirmar_password" class="label-campo">Confirmar Contraseña:</label>
-                <input type="password" id="confirmar_password" name="confirmar_password" class="campo" required>
+                <input type="password" id="confirmar_password" name="confirmar_password" class="campo" minlength="6" maxlength="20" required>
             </div>
 
             <button type="submit" style="width: 100%; margin-bottom: 15px;">Registrarse</button>

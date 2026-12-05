@@ -221,16 +221,76 @@ class Empleados {
         }
     }
 
-    public static function Cambiar_estado_empleado (int $id_empleado) : bool {
-        $conexion = ConexionDB::obtenerConexion();
-        $consulta_sql = "
-            UPDATE empleados
-            SET esta_activo = 0
-            WHERE id_empleado = ?
-        ";
+    // Nombres de usuario del sistema vinculados al empleado
+    public static function Usuarios_de_empleado (int $id_empleado) : array {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $consulta = $conexion -> prepare("SELECT usuario FROM usuarios WHERE empleado_asociado = ? ORDER BY usuario");
+            $consulta -> execute([$id_empleado]);
+            return $consulta -> fetchAll(PDO::FETCH_COLUMN) ?: [];
+        } catch (Exception $error) {
+            error_log("Error al consultar usuarios del empleado: " . $error -> getMessage());
+            return [];
+        }
+    }
 
-        $consulta = $conexion -> prepare($consulta_sql);
-        return $consulta -> execute([$id_empleado]);
+    // Motivo por el que el empleado NO se puede dar de baja (misma idea que con clientes), o null si si se puede
+    public static function motivoNoEliminable (int $id_empleado) : ?string {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+
+            $consulta = $conexion -> prepare("SELECT COUNT(*) FROM corte_de_caja WHERE empleado_apertura = ? AND estado = 'abierto'");
+            $consulta -> execute([$id_empleado]);
+            if ((int) $consulta -> fetchColumn() > 0) {
+                return 'tiene una caja abierta. Primero debe cerrar su caja en Corte de caja.';
+            }
+
+            $consulta = $conexion -> prepare("SELECT COUNT(*) FROM citas WHERE empleado = ? AND estado_cita = 'pendiente'");
+            $consulta -> execute([$id_empleado]);
+            $citas = (int) $consulta -> fetchColumn();
+            if ($citas > 0) {
+                return 'tiene ' . $citas . ($citas === 1 ? ' cita pendiente' : ' citas pendientes') . '. Primero se deben atender, cancelar o reprogramar con otro responsable.';
+            }
+            return null;
+        } catch (Exception $error) {
+            error_log("Error al revisar si el empleado se puede dar de baja: " . $error -> getMessage());
+            return 'no se pudo revisar si tiene caja abierta o citas pendientes. Intenta de nuevo.';
+        }
+    }
+
+    // Da de baja al empleado y desactiva su usuario (todo o nada).
+    // Devuelve ['exito' => bool, 'usuarios' => nombres de usuario desactivados]
+    public static function Cambiar_estado_empleado (int $id_empleado) : array {
+        $conexion = ConexionDB::obtenerConexion();
+        try {
+            $conexion -> beginTransaction();
+
+            $consulta = $conexion -> prepare("SELECT usuario FROM usuarios WHERE empleado_asociado = ? ORDER BY usuario");
+            $consulta -> execute([$id_empleado]);
+            $usuarios = $consulta -> fetchAll(PDO::FETCH_COLUMN) ?: [];
+
+            $conexion -> prepare("
+                UPDATE empleados
+                SET esta_activo = 0
+                WHERE id_empleado = ?
+            ") -> execute([$id_empleado]);
+
+            // El usuario del empleado tambien se da de baja (se desactiva y queda ligado al empleado)
+            $conexion -> prepare("
+                UPDATE usuarios
+                SET estado = 'inactivo'
+                WHERE empleado_asociado = ?
+            ") -> execute([$id_empleado]);
+
+            $conexion -> commit();
+            return ['exito' => true, 'usuarios' => $usuarios];
+        } catch (Exception $error) {
+            if ($conexion -> inTransaction()) {
+                $conexion -> rollBack();
+            }
+            error_log("Error al dar de baja al empleado: " . $error -> getMessage());
+            return ['exito' => false, 'usuarios' => []];
+        }
     }
 
     public static function Listar_empleados_activos() : array {

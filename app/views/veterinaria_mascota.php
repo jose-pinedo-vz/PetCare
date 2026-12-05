@@ -4,6 +4,11 @@ require_once __DIR__ . '/../controllers/veterinaria.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+// El rol Cajero solo entra a Clientes, Corte de caja, Ventas y Adopcion y venta
+if (strtolower(trim((string)($_SESSION['rol'] ?? ''))) === 'cajero') {
+    header('Location: inicio.php');
+    exit();
+}
 $datos = extraerDatosMascota();
 
 $idMascota = $datos['idMascota'];
@@ -275,10 +280,24 @@ unset($_SESSION['error']);
         <div class="columna-lateral">
           <div class="tarjeta">
             <h2>Acciones</h2>
+            <?php if ($idMascota <= 0): ?>
+              <div class="msg-error" id="avisoSinMascota" role="alert" hidden>No hay mascota seleccionada.</div>
+            <?php endif; ?>
             <div class="lista-accesos">
-                <a href="<?php echo $urlNuevaConsulta ?>" class="btn btn-chico">Nueva consulta</a>
-                <a href="<?php echo $urlEditarMascota ?>" class="btn btn-chico btn-secundario">Editar datos</a>
+                <a href="<?php echo $urlNuevaConsulta ?>" class="btn btn-chico" <?php echo $idMascota <= 0 ? 'data-sin-mascota' : '' ?>>Nueva consulta</a>
+                <a href="<?php echo $urlEditarMascota ?>" class="btn btn-chico btn-secundario" <?php echo $idMascota <= 0 ? 'data-sin-mascota' : '' ?>>Editar datos</a>
             </div>
+            <?php if ($idMascota <= 0): ?>
+              <script>
+                // Sin mascota seleccionada los botones no llevan a ningun lado: se avisa
+                document.querySelectorAll('[data-sin-mascota]').forEach(function (boton) {
+                  boton.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    document.getElementById('avisoSinMascota').hidden = false;
+                  });
+                });
+              </script>
+            <?php endif; ?>
           </div>
 
           <div class="tarjeta">

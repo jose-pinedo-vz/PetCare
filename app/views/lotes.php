@@ -286,7 +286,7 @@ foreach ($lotes as $lote){
 				</div>
 				<div class="lote-campo">
 					<label for="lote-ubicacion">Ubicación estantería</label>
-					<input class="campo" id="lote-ubicacion" name="ubicacion" type="text" maxlength="20" value="<?= $escapar($loteAnterior['ubicacion'] ?? '') ?>" required>
+					<input class="campo" id="lote-ubicacion" name="ubicacion" type="text" maxlength="20" pattern="(?=.*[a-zA-ZñÑ])(?=.*\d)(?=.*[\-_])[a-zA-Z0-9ñÑ_\-]+" value="<?= $escapar($loteAnterior['ubicacion'] ?? '') ?>" required>
 				</div>
 				<div class="lote-campo">
 					<label for="lote-cantidad">Cantidad</label>

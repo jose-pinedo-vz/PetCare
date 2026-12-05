@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 /* codigo aqui*/
 require_once __DIR__ . '/../models/Cliente.php';
 
@@ -188,6 +189,8 @@ function validar_datos($datos){
         
         if ($datos['tiempo_entrega'] < 0){
             $errores[] = "El tiempo de entrega debe ser un numero mayor a 0.";
+        }else if ($datos['tiempo_entrega'] > 30){
+            $errores[] = "El tiempo de entrega debe ser un limite de 30(1 mes).";
         }
     }
 
@@ -351,6 +354,8 @@ function actualizar_proveedor(int $id, array $datos) {
         $datos['tiempo_entrega'] = (int)$datos['tiempo_entrega'];
         if ($datos['tiempo_entrega'] <= 0) {
             $errores[] = "El tiempo de entrega debe ser un número mayor a 0.";
+        }else if ($datos['tiempo_entrega'] > 60){
+            $errores[] = "El tiempo de entrega debe ser un limite de 60(2 meses).";
         }
     }
 

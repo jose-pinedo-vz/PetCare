@@ -1,6 +1,12 @@
 <?php
 session_start();
 
+$token = $_POST['registro_token'] ?? '';
+if (empty($_SESSION['registro_token']) || !hash_equals($_SESSION['registro_token'], $token)) {
+    header('Location: ../views/cliente/' . (!empty($_SESSION['id_cliente']) ? 'mis_mascotas.php' : 'crear_cuenta.php'));
+    exit;
+}
+
 $usuario  = trim($_POST['usuario'] ?? '');
 $correo   = trim($_POST['correo'] ?? '');
 $contrasena = $_POST['contrasena'] ?? '';
@@ -13,7 +19,8 @@ $emergencia_telefono  = trim($_POST['emergencia_telefono'] ?? '');
 
 $errores = [];
 // Solo letras y espacios
-$soloLetras = '/^[\p{L} ]+$/u';
+// Nombres de persona: letras, espacios, punto, apostrofo o guion
+$soloLetras = "/^\p{L}[\p{L} .'\-]*$/u";
 
 if ($usuario === '') {
     $errores[] = 'El nombre de usuario es obligatorio.';
@@ -31,18 +38,22 @@ if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
     $errores[] = 'El correo no puede tener más de 100 carácteres.';
 }
 
-if (strlen($contrasena) < 8) {
-    $errores[] = 'La contraseña debe contener mínimo 8 caracteres.';
+if (mb_strlen($contrasena, 'UTF-8') < 6) {
+    $errores[] = 'La contraseña debe tener al menos 6 caracteres.';
+} elseif (mb_strlen($contrasena, 'UTF-8') > 20) {
+    $errores[] = 'La contraseña no puede tener más de 20 caracteres.';
 } elseif ($contrasena != $confirmar) {
     $errores[] = 'Las contraseñas no coinciden.';
 }
 
 if ($nombres === '') {
     $errores[] = 'Los nombres son obligatorios.';
+} elseif (mb_strlen($nombres) < 3) {
+    $errores[] = 'El nombre debe tener al menos 3 caracteres.';
 } elseif (mb_strlen($nombres) > 50) {
     $errores[] = 'Los nombres no pueden tener más de 50 letras.';
 } elseif (!preg_match($soloLetras, $nombres)) {
-    $errores[] = 'Los nombres solo pueden tener letras y espacios.';
+    $errores[] = 'El nombre solo puede llevar letras, espacios, punto, apóstrofo o guion.';
 }
 
 if ($apellidos === '') {
@@ -50,7 +61,7 @@ if ($apellidos === '') {
 } elseif (mb_strlen($apellidos) > 100) {
     $errores[] = 'Los apellidos no pueden tener más de 100 letras.';
 } elseif (!preg_match($soloLetras, $apellidos)) {
-    $errores[] = 'Los apellidos solo pueden tener letras y espacios.';
+    $errores[] = 'El apellido solo puede llevar letras, espacios, punto, apóstrofo o guion.';
 }
 
 // Teléfonos de 10 dígitos y distintos
@@ -73,7 +84,7 @@ if ($emergencia_nombre === '') {
 } elseif (mb_strlen($emergencia_nombre) > 100) {
     $errores[] = 'El nombre de emergencia no puede tener más de 100 letras.';
 } elseif (!preg_match($soloLetras, $emergencia_nombre)) {
-    $errores[] = 'El nombre de emergencia solo puede tener letras y espacios.';
+    $errores[] = 'El nombre de emergencia solo puede llevar letras, espacios, punto, apóstrofo o guion.';
 }
 
 if (count($errores) > 0) {
@@ -124,7 +135,9 @@ if (!$resultado['exito']) {
     exit;
 }
 
+unset($_SESSION['registro_token']);
 $_SESSION['id_cliente'] = $resultado['id'];
 $_SESSION['cliente_nombre'] = $nombres;
+$_SESSION['mascota_exito'] = 'Cuenta creada con éxito. Bienvenido a PetCare.';
 header('Location: ../views/cliente/mis_mascotas.php');
 exit;

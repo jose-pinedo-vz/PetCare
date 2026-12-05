@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set('America/Mexico_City');
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -97,9 +98,9 @@ function old(string $clave): string
           </div>
 
            <div>
-            <label class="label-campo" for="fecha">Próxima aplicacion:</label>
+            <label class="label-campo" for="fecha">Próxima aplicacion *:</label>
             <input type="date" class="campo" id="fecha" name="fecha" 
-              min="<?= date('Y-m-d', strtotime('+1 day')) ?>" max="<?= date('Y-m-d', strtotime('+2 years')) ?>" value="<?= old('oldFecha') ?>">
+              min="<?= date('Y-m-d', strtotime('+1 day')) ?>" max="<?= date('Y-m-d', strtotime('+2 years')) ?>" value="<?= old('oldFecha') ?>" required>
           </div>
         </div>
       </fieldset>

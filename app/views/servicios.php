@@ -8,6 +8,12 @@ if (!isset($_SESSION['usuario'])) {
     exit();
 }
 
+// El rol Cajero solo entra a Clientes, Corte de caja, Ventas y Adopcion y venta
+if (strtolower(trim((string)($_SESSION['rol'] ?? ''))) === 'cajero') {
+    header('Location: inicio.php');
+    exit();
+}
+
 require_once __DIR__ . '/../models/Servicios.php';
 $servicios = Servicios::obtenerTodos();
 $historial = Servicios::obtenerHistorial();

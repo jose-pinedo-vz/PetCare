@@ -1,10 +1,12 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../controllers/seguridad_mascotas.php';
+exigirPersonalMascotas();
+$csrfMascotas = tokenCsrfMascotas();
 
 require_once __DIR__ . '/../models/Cliente.php';
 require_once __DIR__ . '/../models/Mascota.php';
+require_once __DIR__ . '/../controllers/validar_mascota.php';
+require_once __DIR__ . '/../models/Parametros.php';
 
 // Obtener errores y datos enviados previamente (si existen)
 $errores = $_SESSION['errores'] ?? [];
@@ -13,6 +15,13 @@ $old     = $_SESSION['old'] ?? [];
 // Limpiar la sesión para que las alertas no reaparezcan al recargar
 unset($_SESSION['errores']);
 unset($_SESSION['old']);
+
+// Foto ya subida en el intento anterior; si se entra de nuevo al formulario se descarta y se borra
+$fotoTemporal = fotoTemporalMascota('registro') ?? '';
+if ($fotoTemporal === '' || !$old || ($old['fotografia'] ?? null) !== $fotoTemporal) {
+  descartarFotoTemporalMascota('registro', true);
+  $fotoTemporal = '';
+}
 
 $clientes = Cliente::obtenerTodos();
 $veterinarios = Mascota::obtenerVeterinariosActivos();
@@ -57,7 +66,7 @@ foreach ($especies as $registroEspecie) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Agregar mascota</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+  <link rel="stylesheet" href="js/libs/cropperjs/cropper.min.css">
     <style>
       .rejilla-vacunas {
         display: grid;
@@ -115,7 +124,8 @@ foreach ($especies as $registroEspecie) {
       </div>
     <?php endif; ?>
 
-    <form action="guardar_mascota.php" method="POST" enctype="multipart/form-data">
+    <form action="guardar_mascota.php" method="POST" enctype="multipart/form-data" id="formMascota" data-envio-unico>
+      <input type="hidden" name="csrf" value="<?= $escapar($csrfMascotas) ?>">
 
 <fieldset>
             <legend> Datos básicos</legend>
@@ -123,7 +133,7 @@ foreach ($especies as $registroEspecie) {
             <div class="grid-formulario">
               <div>
                 <label class="label-campo" class="label-campo" for="nombre" >Nombre *:</label>
-                <input type="text" class="campo" id="nombre" name="nombre" value="<?= htmlspecialchars($old['nombre'] ?? '') ?>" required >
+                <input type="text" class="campo" id="nombre" name="nombre" maxlength="20" value="<?= htmlspecialchars($old['nombre'] ?? '') ?>" required >
               </div>
 
               <div>
@@ -207,7 +217,7 @@ foreach ($especies as $registroEspecie) {
                   <div>
                       <label class="label-campo" for="color_espec" >
                           Especifique el color *:</label>
-                      <input type="text" class="campo" id="color_espec" name="color_espec" style="border: 1px solid #3b82f6; background-color: #f9f9f9;"
+                      <input type="text" class="campo" id="color_espec" name="color_espec" maxlength="50" style="border: 1px solid #3b82f6; background-color: #f9f9f9;"
                              value="<?= htmlspecialchars($old['color_espec'] ?? '') ?>"
                              placeholder="Ej. Marrón rojizo" required>
                   </div>
@@ -217,6 +227,13 @@ foreach ($especies as $registroEspecie) {
                 <label class="label-campo" for="peso" >Peso (kg) *:</label>
                 <input type="number" step="0.01" min="0.01" max="100" class="campo" id="peso" name="peso" value="<?= htmlspecialchars($old['peso'] ?? '') ?>">
               </div>
+
+              <?php if (puedeEditarSeguroMascota()): ?>
+              <div>
+                <label class="label-campo" for="seguro">Seguro ($):</label>
+                <input type="number" step="0.01" min="0" max="999999.99" class="campo" id="seguro" name="seguro" value="<?= htmlspecialchars((string)(array_key_exists('seguro', $old) ? ($old['seguro'] ?? '') : number_format(Parametros::seguroMascota(), 2, '.', ''))) ?>">
+              </div>
+              <?php endif; ?>
 
               <div>
                 <label class="label-campo" for="tamanio" >Tamaño *:</label>
@@ -285,8 +302,14 @@ foreach ($especies as $registroEspecie) {
             <div class="campo-completo-sep">
               <label class="label-campo" for="fotografia" >Fotografía:</label>
               <input type="file" class="campo" id="fotografia" name="fotografia" accept="image/*" >
-              <img id="preview-crop" alt="Vista previa recortada (cuadrado)">
-              <p style="font-size: 0.95rem; color: #90a4ae;"><br>Al elegir una foto se abrirá el cuadrado de recorte.</p>
+              <?php if ($fotoTemporal !== ''): ?>
+                <input type="hidden" name="fotografia_temporal" value="<?= $escapar($fotoTemporal) ?>">
+                <img id="preview-crop" alt="Vista previa recortada (cuadrado)" src="../../<?= $escapar($fotoTemporal) ?>" style="display: block;">
+                <p style="font-size: 0.95rem; color: #90a4ae;"><br>Se conservará la foto que ya elegiste. Elige otra solo si quieres reemplazarla.</p>
+              <?php else: ?>
+                <img id="preview-crop" alt="Vista previa recortada (cuadrado)">
+                <p style="font-size: 0.95rem; color: #90a4ae;"><br>Al elegir una foto se abrirá el cuadrado de recorte.</p>
+              <?php endif; ?>
             </div>
 
             <div id="modal-crop">
@@ -308,22 +331,22 @@ foreach ($especies as $registroEspecie) {
             <div class="grid-formulario">
               <div>
                 <label class="label-campo" for="alergias" >Alergias *:</label>
-                <textarea class="campo" id="alergias" name="alergias" rows="2" ><?= htmlspecialchars($old['alergias'] ?? '') ?></textarea>
+                <textarea class="campo" id="alergias" name="alergias" rows="2" maxlength="500" required><?= htmlspecialchars($old['alergias'] ?? '') ?></textarea>
               </div>
 
               <div>
                 <label class="label-campo" for="enfermedades" >Enfermedades *:</label>
-                <textarea class="campo" id="enfermedades" name="enfermedades" rows="2" ><?= htmlspecialchars($old['enfermedades'] ?? '') ?></textarea>
+                <textarea class="campo" id="enfermedades" name="enfermedades" rows="2" maxlength="500" required><?= htmlspecialchars($old['enfermedades'] ?? '') ?></textarea>
               </div>
 
               <div>
                 <label class="label-campo" for="medicamentos" >Medicamentos *:</label>
-                <textarea class="campo" id="medicamentos" name="medicamentos" rows="2" ><?= htmlspecialchars($old['medicamentos'] ?? '') ?></textarea>
+                <textarea class="campo" id="medicamentos" name="medicamentos" rows="2" maxlength="500" required><?= htmlspecialchars($old['medicamentos'] ?? '') ?></textarea>
               </div>
 
               <div>
                 <label class="label-campo" for="condiciones_especiales" >Condiciones especiales *:</label>
-                <textarea class="campo" id="condiciones_especiales" name="condiciones_especiales" rows="2" ><?= htmlspecialchars($old['condiciones_especiales'] ?? '') ?></textarea>
+                <textarea class="campo" id="condiciones_especiales" name="condiciones_especiales" rows="2" maxlength="500" required><?= htmlspecialchars($old['condiciones_especiales'] ?? '') ?></textarea>
               </div>
 
             <div class="campo-completo" id="contenedorVacunas">
@@ -348,22 +371,22 @@ foreach ($especies as $registroEspecie) {
 
               <div>
                 <label class="label-campo" for="ultima_desparasitacion" >Última desparasitación *:</label>
-                <input type="date" class="campo" id="ultima_desparasitacion" name="ultima_desparasitacion" value="<?= htmlspecialchars($old['ultima_desparasitacion'] ?? '') ?>">
+                <input type="date" class="campo" id="ultima_desparasitacion" name="ultima_desparasitacion" max="<?= date('Y-m-d') ?>" value="<?= htmlspecialchars($old['ultima_desparasitacion'] ?? '') ?>" required>
               </div>
 
               <div>
                 <label class="label-campo" for="temperamento">Temperamento:</label>
-                <textarea class="campo" id="temperamento" name="temperamento" rows="2" placeholder="Ej. Dócil, juguetón, tímido"><?= htmlspecialchars($old['temperamento'] ?? '') ?></textarea>
+                <textarea class="campo" id="temperamento" name="temperamento" rows="2" maxlength="500" placeholder="Ej. Dócil, juguetón, tímido"><?= htmlspecialchars($old['temperamento'] ?? '') ?></textarea>
               </div>
 
               <div>
                 <label class="label-campo" for="restricciones_para_manejo">Restricciones para manejo:</label>
-                <textarea class="campo" id="restricciones_para_manejo" name="restricciones_para_manejo" rows="2" placeholder="Ej. Cuidado con las patas"><?= htmlspecialchars($old['restricciones_para_manejo'] ?? '') ?></textarea>
+                <textarea class="campo" id="restricciones_para_manejo" name="restricciones_para_manejo" rows="2" maxlength="500" placeholder="Ej. Cuidado con las patas"><?= htmlspecialchars($old['restricciones_para_manejo'] ?? '') ?></textarea>
               </div>
 
               <div class="campo-completo">
                 <label class="label-campo" for="observaciones">Observaciones:</label>
-                <textarea class="campo" id="observaciones" name="observaciones" rows="2" placeholder="Observaciones generales"><?= htmlspecialchars($old['observaciones'] ?? '') ?></textarea>
+                <textarea class="campo" id="observaciones" name="observaciones" rows="2" maxlength="500" placeholder="Observaciones generales"><?= htmlspecialchars($old['observaciones'] ?? '') ?></textarea>
               </div>
             </div>
           </fieldset>
@@ -383,7 +406,7 @@ foreach ($especies as $registroEspecie) {
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+  <script src="js/libs/cropperjs/cropper.min.js"></script>
   <script src="js/crop-mascota.js"></script>
   <script src="js/mascota.js"></script>
 

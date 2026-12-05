@@ -83,6 +83,13 @@ function validar_datos_hotel(array $datos) {
         } elseif ($fechaEntrada < $ahora) {
             $errores[] = "La fecha y hora de entrada no pueden ser anteriores a la fecha y hora actual.";
         }
+        // Horario del hotel para recibir mascotas: de 8:00 a.m. a 9:00 p.m.
+        if ($fechaEntrada instanceof DateTime) {
+            $horaEntrada = (int)$fechaEntrada->format('Hi');
+            if ($horaEntrada < 800 || $horaEntrada > 2100) {
+                $errores[] = "La mascota solo puede ingresar al hotel de 8:00 a.m. a 9:00 p.m.";
+            }
+        }
     }
 
     //La fecha de salida es obligatoria
@@ -113,6 +120,24 @@ function validar_datos_hotel(array $datos) {
             if ($fechaSalida <= $fechaEntrada) {
                 $errores[] = "La fecha y hora de salida deben ser posteriores a la fecha y hora de entrada.";
             }
+        }
+    }
+
+    if (!empty($datos['id_mascota']) && Hotel::existeMascota((int)$datos['id_mascota']) && $fechaSalida instanceof DateTime) {
+        $validacionVacunas = Hotel::validarVacunasMascota((int)$datos['id_mascota'], $fechaSalida->format('Y-m-d'));
+        if (!$validacionVacunas['consulta_ok'] || !$validacionVacunas['valida']) {
+            $errores = array_merge($errores, $validacionVacunas['errores']);
+        }
+    }
+
+    // Desparasitacion: obligatoria y con menos de 3 meses antes de la fecha de entrada
+    if (!empty($datos['id_mascota']) && Hotel::existeMascota((int)$datos['id_mascota']) && $fechaEntrada instanceof DateTime) {
+        $ultimaDesp = Hotel::ultimaDesparasitacion((int)$datos['id_mascota']);
+        $limiteDesp = (clone $fechaEntrada)->modify('-3 months')->format('Y-m-d');
+        if ($ultimaDesp === null) {
+            $errores[] = "La mascota no tiene desparasitación registrada. Programa una cita de desparasitación antes de la estadía.";
+        } elseif ($ultimaDesp < $limiteDesp) {
+            $errores[] = "La mascota tiene más de 3 meses sin desparasitar a la fecha de entrada. Programa una cita de desparasitación antes de la estadía.";
         }
     }
 

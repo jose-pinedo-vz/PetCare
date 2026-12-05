@@ -20,13 +20,9 @@ function insertar(array $datos) {
     try {
         $conexion = ConexionDB::obtenerConexion();
     } catch (Exception $e) {
-        echo "<div style='font-family: Arial, sans-serif; padding: 12px 15px; background: #fff3cd; color: #856404; border: 1px solid #ffeeba; border-radius: 6px; max-width: 600px; margin: 10px auto;'>";
-        echo "<strong>Nota de Base de Datos:</strong> No se pudo conectar a la base de datos: " . htmlspecialchars($e->getMessage()) . ". <em>Sin embargo, la imagen se guardó correctamente en el servidor.</em>";
-        echo "</div>";
-        return;
+        error_log("Error de conexión al insertar mascota: " . $e->getMessage());
+        return ["Error conexion"];
     }
-
-    $id = IDmascota($conexion);
 
     $temperamento   = !empty($datos['temperamento']) ? $datos['temperamento'] : 'Equilibrado';
     $restricciones  = !empty($datos['restricciones_para_manejo']) ? $datos['restricciones_para_manejo'] : null;
@@ -38,65 +34,80 @@ function insertar(array $datos) {
         id_mascota, nombre, especie, raza, sexo, edad, color, peso, tamanio, fotografia,
         id_cliente, id_veterinario, alergias, enfermedades, medicamentos,
         condiciones_especiales, temperamento, restricciones_para_manejo,
-        vacunas, ultima_desparasitacion, observaciones, esta_activo
+        vacunas, ultima_desparasitacion, observaciones, esta_activo, seguro
     ) VALUES (
         :id, :nombre, :especie, :raza, :sexo, :edad, :color, :peso, :tamanio, :fotografia,
         :id_cliente, :id_veterinario, :alergias, :enfermedades, :medicamentos,
         :condiciones_especiales, :temperamento, :restricciones,
-        :vacunas, :ultima_desparasitacion, :observaciones, 1
+        :vacunas, :ultima_desparasitacion, :observaciones, 1, :seguro
     )";
 
-    try {
-        $conexion->beginTransaction();
-        $stmt = $conexion->prepare($insert);
-        $stmt->execute([
-            ':id'                     => $id,
-            ':nombre'                 => $datos['nombre'],
-            ':especie'                => $datos['especie'],
-            ':raza'                   => $datos['raza'],
-            ':sexo'                   => $datos['sexo'],
-            ':edad'                   => $datos['edad'],
-            ':color'                  => $datos['color'] ?? null,
-            ':peso'                   => $datos['peso'],
-            ':tamanio'                => $datos['tamanio'] ?? null,
-            ':fotografia'             => $fotografia,
-            ':id_cliente'             => $datos['id_cliente'],
-            ':id_veterinario'         => $id_veterinario,
-            ':alergias'               => $datos['alergias'] ?? null,
-            ':enfermedades'           => $datos['enfermedades'] ?? null,
-            ':medicamentos'           => $datos['medicamentos'] ?? null,
-            ':condiciones_especiales' => $datos['condiciones_especiales'] ?? null,
-            ':temperamento'           => $datos['temperamento'] ?? null,
-            ':restricciones'          => $restricciones,
-            // ':vacunas'                => $datos['vacunas'] ?? null,
-            ':vacunas'                => null,
-            ':ultima_desparasitacion' => $datos['ultima_desparasitacion'] ?? null,
-            ':observaciones'          => $datos['observaciones'] ?? null
-        ]);
+    // id_mascota no es autoincremental: si dos registros toman el mismo id, se reintenta con el siguiente
+    for ($intento = 1; $intento <= 3; $intento++) {
+        $id = IDmascota($conexion);
+        try {
+            $conexion->beginTransaction();
+            $stmt = $conexion->prepare($insert);
+            $stmt->execute([
+                ':id'                     => $id,
+                ':nombre'                 => $datos['nombre'],
+                ':especie'                => $datos['especie'],
+                ':raza'                   => $datos['raza'],
+                ':sexo'                   => $datos['sexo'],
+                ':edad'                   => $datos['edad'],
+                ':color'                  => $datos['color'] ?? null,
+                ':peso'                   => $datos['peso'],
+                ':tamanio'                => $datos['tamanio'] ?? null,
+                ':fotografia'             => $fotografia,
+                ':id_cliente'             => $datos['id_cliente'],
+                ':id_veterinario'         => $id_veterinario,
+                ':alergias'               => $datos['alergias'] ?? null,
+                ':enfermedades'           => $datos['enfermedades'] ?? null,
+                ':medicamentos'           => $datos['medicamentos'] ?? null,
+                ':condiciones_especiales' => $datos['condiciones_especiales'] ?? null,
+                ':temperamento'           => $datos['temperamento'] ?? null,
+                ':restricciones'          => $restricciones,
+                // ':vacunas'                => $datos['vacunas'] ?? null,
+                ':vacunas'                => null,
+                ':ultima_desparasitacion' => $datos['ultima_desparasitacion'] ?? null,
+                ':observaciones'          => $datos['observaciones'] ?? null,
+                ':seguro'                 => $datos['seguro'] ?? null
+            ]);
 
-        $insertarVacuna = $conexion->prepare("
-            INSERT INTO vacunas (id_mascota, vacuna_puesta, fecha_aplicacion, veterinario)
-            VALUES (?, ?, ?, NULL)
-        ");
+            $insertarVacuna = $conexion->prepare("
+                INSERT INTO vacunas (id_mascota, vacuna_puesta, fecha_aplicacion, veterinario)
+                VALUES (?, ?, ?, NULL)
+            ");
 
-        foreach ((is_array($datos['vacunas'] ?? null) ? $datos['vacunas'] : []) as $idVacuna) {
-            $insertarVacuna->execute([$id, (int)$idVacuna, $datos['fechas_vacunas'][$idVacuna] ?? null]);
-        }
+            foreach ((is_array($datos['vacunas'] ?? null) ? $datos['vacunas'] : []) as $idVacuna) {
+                $insertarVacuna->execute([$id, (int)$idVacuna, $datos['fechas_vacunas'][$idVacuna] ?? null]);
+            }
 
-        $conexion->commit();
+            $conexion->commit();
+            return null;
 
-    } catch (PDOException $e) {
+        } catch (PDOException $e) {
 
-        if ($conexion->inTransaction()) {   // NUEVO
-            $conexion->rollBack();
-        }
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
 
-        if (isset($e->errorInfo[1]) && $e->errorInfo[1] === 1452) {
-            return ["Error ID"];
-        } else {
-            return["Error al aguardar",htmlspecialchars($e->getMessage())];
+            $codigo = (int)($e->errorInfo[1] ?? 0);
+            if ($codigo === 1062 && $intento < 3) {
+                continue;
+            }
+            if ($codigo === 1452) {
+                return ["Error ID"];
+            }
+            if ($codigo === 1054) {
+                error_log("La tabla mascotas no coincide con el esquema requerido: " . $e->getMessage());
+                return ["Error esquema"];
+            }
+            error_log("Error al insertar mascota: " . $e->getMessage());
+            return ["Error al aguardar"];
         }
     }
+    return ["Error al aguardar"];
 }
 
 function actualizar(int $idMascota, string $sets, array $valoresFinales): bool {
@@ -144,8 +155,10 @@ function obtenerDatosMascotas(): array {
                             FROM vacunas v JOIN lista_vacunas lv ON lv.id = v.vacuna_puesta
                             WHERE v.id_mascota = m.id_mascota),
                            NULLIF(m.vacunas, '')
-                       ) AS vacunas
+                       ) AS vacunas,
+                       NULLIF(TRIM(CONCAT_WS(' ', c.nombre, c.apellido)), '') AS duenio
                 FROM mascotas m
+                LEFT JOIN clientes c ON c.id_cliente = m.id_cliente
                 WHERE m.esta_activo = 1
                 ORDER BY m.id_mascota DESC";
 
@@ -440,17 +453,99 @@ class Mascota {
     }
 
 
-    // public static function eliminarMuchasMascotas(int $idCliente): bool {
-    //     try {
-    //         $conexion = ConexionDB::obtenerConexion();
-    //         $sql = "UPDATE mascotas SET esta_activo = 0 WHERE id_cliente = ?";
-    //         $consulta = $conexion->prepare($sql);
-    //         return $consulta->execute([$idCliente]);
-    //     } catch (Exception $e) {
-    //         error_log("Error en eliminar muchas mascotas: " . $e->getMessage());
-    //         return false;
-    //     }
-    // }
+    public static function clienteActivo(int $idCliente): bool {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $stmt = $conexion->prepare("SELECT 1 FROM clientes WHERE id_cliente = ? AND esta_activo = 1 LIMIT 1");
+            $stmt->execute([$idCliente]);
+            return $stmt->fetchColumn() !== false;
+        } catch (Exception $e) {
+            error_log("Error al validar cliente de mascota: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    // Evita registrar dos veces la misma mascota (por ejemplo, con doble clic en Guardar)
+    public static function existeMascotaActiva(string $nombre, int $idCliente, string $especie): bool {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $stmt = $conexion->prepare("
+                SELECT 1 FROM mascotas
+                WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) AND id_cliente = ? AND especie = ? AND esta_activo = 1
+                LIMIT 1
+            ");
+            $stmt->execute([$nombre, $idCliente, $especie]);
+            return $stmt->fetchColumn() !== false;
+        } catch (Exception $e) {
+            error_log("Error al buscar mascota duplicada: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    // Citas y reservaciones de hotel que siguen vigentes; impiden dar de baja a la mascota
+    public static function pendientesDeMascota(int $idMascota): array {
+        $conexion = ConexionDB::obtenerConexion();
+
+        $citas = $conexion->prepare("
+            SELECT COUNT(*) FROM citas
+            WHERE mascota = ?
+              AND LOWER(TRIM(estado_cita)) = 'pendiente'
+              AND fecha >= CURDATE()
+        ");
+        $citas->execute([$idMascota]);
+
+        $hotel = $conexion->prepare("
+            SELECT COUNT(*) FROM hotel
+            WHERE mascota = ?
+              AND LOWER(TRIM(estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
+              AND fecha_salida >= CURDATE()
+        ");
+        $hotel->execute([$idMascota]);
+
+        return ['citas' => (int)$citas->fetchColumn(), 'hotel' => (int)$hotel->fetchColumn()];
+    }
+
+    // Mascotas dadas de baja, con el motivo
+    public static function obtenerDesactivadas(): array {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $stmt = $conexion->query("
+                SELECT m.id_mascota, m.nombre, m.especie, m.raza,
+                       CONCAT(c.nombre, ' ', c.apellido) AS duenio,
+                       c.esta_activo + 0 AS duenio_activo,
+                       (SELECT h.estado FROM hotel h
+                        WHERE h.mascota = m.id_mascota AND h.estado IN ('Fallecida', 'Abandonada')
+                        ORDER BY h.id_reservacion DESC LIMIT 1) AS baja_hotel
+                FROM mascotas m
+                LEFT JOIN clientes c ON c.id_cliente = m.id_cliente
+                WHERE m.esta_activo + 0 = 0
+                ORDER BY m.id_mascota DESC
+            ");
+            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (Exception $e) {
+            error_log("Error al listar mascotas desactivadas: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    // Reactiva si no fallecio, no paso a adopcion y el dueño esta activo
+    public static function reactivar(int $id): bool {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $stmt = $conexion->prepare("
+                UPDATE mascotas m
+                SET m.esta_activo = 1
+                WHERE m.id_mascota = ? AND m.esta_activo + 0 = 0
+                  AND EXISTS (SELECT 1 FROM clientes c WHERE c.id_cliente = m.id_cliente AND c.esta_activo + 0 = 1)
+                  AND NOT EXISTS (SELECT 1 FROM hotel h WHERE h.mascota = m.id_mascota AND h.estado IN ('Fallecida', 'Abandonada'))
+            ");
+            $stmt->execute([$id]);
+            return $stmt->rowCount() > 0;
+        } catch (Exception $e) {
+            error_log("Error al reactivar mascota: " . $e->getMessage());
+            return false;
+        }
+    }
 
     public static function obtenerTodos(): array {
         return obtenerDatosMascotas();

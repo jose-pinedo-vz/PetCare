@@ -68,6 +68,11 @@
   color: #356a2e;
 }
 
+#estado_validacion_vacunas.historial-estado {
+  padding: 8px 12px;
+  font-size: 15px;
+}
+
 .historial-estado.pendiente {
   background: #ffe3a0;
   color: #80520b;
@@ -2410,6 +2415,19 @@
 
 .pago-servicio-formulario .pago-nota {
   margin: 4px 0 0;
+}
+
+/* Entregar mascota: los campos de cobro estan dentro de bloques; se les da el mismo espacio
+   que al resto del formulario para que las etiquetas no queden tapadas por las cajas */
+#formEntregarMascota #cobroMascota:not([hidden]),
+#formEntregarMascota #cobroMascota > div:not([hidden]) {
+  display: grid;
+  gap: 10px;
+}
+
+/* Sin cliente buscado no se muestra el recuadro vacio */
+#formEntregarMascota #clienteMascotaEncontrado:empty {
+  display: none;
 }
 
 .pago-empleado-dialog {

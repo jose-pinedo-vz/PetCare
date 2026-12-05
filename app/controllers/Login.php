@@ -50,8 +50,15 @@ if ($_SERVER['REQUEST_METHOD']==='POST')
             {
                 $error="La cuenta se encuentra inactiva.";
             }
-            elseif (password_verify($password, $datosUsuario['contrasena']) || $password === $datosUsuario['contrasena'])
+            elseif (password_verify($password, $datosUsuario['contrasena'])
+                || (!password_get_info((string)$datosUsuario['contrasena'])['algo'] && hash_equals((string)$datosUsuario['contrasena'], $password)))
             {
+                // Si la contrasena estaba guardada sin cifrar (cuentas viejas), se cifra en este momento
+                if (!password_get_info((string)$datosUsuario['contrasena'])['algo'])
+                {
+                    $cifrar=$conexion->prepare("UPDATE usuarios SET contrasena = ? WHERE id_usuario = ?");
+                    $cifrar->execute([password_hash($password, PASSWORD_DEFAULT), $datosUsuario['id_usuario']]);
+                }
                 session_regenerate_id(true);
                 ConexionDB::registrarUltimoAcceso($conexion, $datosUsuario['id_usuario']);
                 session_unset();
@@ -89,6 +96,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST')
                 session_unset();
                 // solo id_cliente: sin $_SESSION['usuario'] no puede abrir las paginas de empleados
                 $_SESSION['id_cliente']=$cliente['id_cliente'];
+                Cliente::registrarUltimoAcceso((int)$cliente['id_cliente']);
                 $_SESSION['cliente_nombre']=$cliente['nombre'];
                 header("Location: ../views/cliente/mis_mascotas.php");
                 exit();

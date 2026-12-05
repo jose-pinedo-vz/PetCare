@@ -17,11 +17,13 @@ $sbActiva = $paginaActiva ?? '';
 
 $rolSidebar = strtolower(trim((string)($_SESSION['rol'] ?? '')));
 $puestoSidebar = strtolower(trim((string)($_SESSION['puesto_empleado'] ?? '')));
+$puedeVerEstadisticasSidebar = $rolSidebar === 'admin' && $puestoSidebar === 'gerente';
 $puestosPorRol = [
     'admin' => ['gerente'],
     'gerente' => ['gerente'],
     'vendedor' => ['vendedor'],
     'recepcionista' => ['recepcionista'],
+    'cajero' => ['cajero'],
 ];
 $puedeOperarCajaSidebar = isset($puestosPorRol[$rolSidebar])
     && in_array($puestoSidebar, $puestosPorRol[$rolSidebar], true);
@@ -36,6 +38,7 @@ $sbModulos = [
     'inventario'    => ['Inventario',        'inventario.php'],
     'ventas'        => ['Ventas',            'Ventas.php'],
     'corte_caja'    => ['Corte de caja',      'corte_caja.php'],
+    'estadisticas'  => ['Estadísticas',       'estadisticas.php'],
     'servicios'     => ['Servicios',         'servicios.php'],
     'adopcion'      => ['Adopción y venta',  'adopcion_venta.php'],
     'hotel'         => ['Hotel',             'hotel.php'],
@@ -49,7 +52,7 @@ $sbModulos = [
 $modulosPorRol = [
     'admin' => [
         'inicio', 'clientes', 'mascotas', 'citas', 'empleados', 'proveedores',
-        'inventario', 'ventas', 'corte_caja', 'servicios', 'adopcion', 'hotel',
+        'inventario', 'ventas', 'corte_caja', 'estadisticas', 'servicios', 'adopcion', 'hotel',
         'veterinaria', 'usuarios'
     ],
     'gerente' => [
@@ -73,6 +76,10 @@ $modulosPorRol = [
     'hotelero' => [
         'inicio', 'clientes', 'mascotas', 'citas', 'hotel'
     ],
+    // Cajero: solo Clientes, Corte de caja, Ventas y Adopcion y venta (Inicio es su pantalla de entrada)
+    'cajero' => [
+        'inicio', 'clientes', 'ventas', 'corte_caja', 'adopcion'
+    ],
 ];
 
 if (isset($modulosPorRol[$rolSidebar])) {
@@ -89,6 +96,9 @@ if ($rolSidebar !== 'admin') {
 }
 if (!$puedeOperarCajaSidebar) {
     unset($sbModulos['corte_caja']);
+}
+if (!$puedeVerEstadisticasSidebar) {
+    unset($sbModulos['estadisticas']);
 }
 ?>
     <aside class="sidebar" id="menu-principal">
@@ -115,7 +125,7 @@ if (!$puedeOperarCajaSidebar) {
       </nav>
 
       <div class="sesion">
-        <span>Empleado: <strong><?php echo htmlspecialchars($empleado_asociado); ?></strong></span>
+        <span>Empleado: <strong><?php echo htmlspecialchars((string) $empleado_asociado); ?></strong></span>
         <a href="../controllers/Login.php?action=logout">Cerrar sesión</a> 
       </div>
     </aside>

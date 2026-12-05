@@ -14,7 +14,6 @@
                 <label class="label-campo" for="tipoMovimiento">Tipo de movimiento</label>
                 <select class="campo" id="tipoMovimiento" name="tipo" required>
                     <option value="ingreso manual">Otro ingreso de caja (no venta)</option>
-                    <option value="nomina">Nómina</option>
                     <option value="retiro">Dinero separado para resguardo</option>
                     <option value="gasto">Gasto</option>
                 </select>
@@ -25,7 +24,7 @@
             </div>
             <div>
                 <label class="label-campo" for="importeMovimiento">Importe</label>
-                <div class="corte-input-monto"><span aria-hidden="true">$</span><input class="campo" id="importeMovimiento" name="importe" type="number" min="0" step="0.01" value="0.00" required></div>
+                <div class="corte-input-monto"><span aria-hidden="true">$</span><input class="campo" id="importeMovimiento" name="importe" type="number" min="0" step="0.01" placeholder="0.00" required></div>
             </div>
             <div id="campoBeneficiario" hidden>
                 <label class="label-campo" for="empleadoBeneficiario">Empleado beneficiario</label>

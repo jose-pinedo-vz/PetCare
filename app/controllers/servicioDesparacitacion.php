@@ -2,6 +2,7 @@
 // hola
 // hola 2
 declare(strict_types=1);
+date_default_timezone_set('America/Mexico_City');
 require_once __DIR__ . '/../models/citas.php';
 // session_start();
 

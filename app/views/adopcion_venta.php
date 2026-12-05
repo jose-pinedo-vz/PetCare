@@ -5,7 +5,7 @@ if (!isset($_SESSION['usuario'])) {
     exit();
 }
 $rolSesion = strtolower(trim((string)($_SESSION['rol'] ?? '')));
-if (!in_array($rolSesion, ['admin', 'gerente', 'vendedor', 'recepcionista'], true)) {
+if (!in_array($rolSesion, ['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero'], true)) {
     header("Location: inicio.php");
     exit();
 }

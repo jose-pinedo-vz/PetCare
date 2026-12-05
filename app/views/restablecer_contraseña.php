@@ -50,7 +50,7 @@ include 'layout/encabezado.php';
                 </div>
                 <div style="margin-bottom: 20px;">
                     <label for="nuevo_password" class="label-campo">Nueva contraseña:</label>
-                    <input type="password" id="nuevo_password" name="nuevo_password" class="campo" required>
+                    <input type="password" id="nuevo_password" name="nuevo_password" class="campo" minlength="6" maxlength="20" required>
                 </div>
                 <button type="submit" style="width: 100%;">Actualizar contraseña</button>
             </form>

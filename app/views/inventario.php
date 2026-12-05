@@ -135,6 +135,7 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
                         $nombreProducto = (string) $producto['nombre'];
                         $rutaImagen = trim((string) ($producto['imagen'] ?? ''));
                         $imagenProducto = $rutaImagen !== '' ? '../../' . ltrim($rutaImagen, '/') : '';
+                        $pedidoBloqueaNuevaOrden = (bool) ($producto['tiene_pedido_bloqueante'] ?? false);
                       ?>
                       <?php if ($producto['existencia'] <= $producto['existencia_minima']): ?>
                         <tr>
@@ -163,7 +164,9 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
                           <td><span class="estado-chip estado-espera"><?= $producto['existencia'] ?> (bajo)</span></td>
                           <td>$<?= $producto['precio_venta'] ?></td>
                           <td class="acciones">
-                            <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= $producto['id_producto'] ?>">Nueva orden de compra</a>
+                            <?php if (!$pedidoBloqueaNuevaOrden): ?>
+                              <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= $producto['id_producto'] ?>">Nueva orden de compra</a>
+                            <?php endif; ?>
                             <a class="btn btn-chico" href="editar_producto.php?id=<?= $producto['id_producto'] ?>">Editar</a>
                             <a class="btn btn-chico btn-peligro" href="eliminar_producto.php?id=<?= (int) $producto['id_producto'] ?>">Eliminar</a>
                           </td>
@@ -195,7 +198,9 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
                           <td><span class="estado-chip estado-atendida"><?= $producto['existencia'] ?> (normal)</span></td>
                           <td>$<?= $producto['precio_venta'] ?></td>
                           <td class="acciones">
-                            <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= (int)$producto['id_producto'] ?>">Nueva orden de compra</a>
+                            <?php if (!$pedidoBloqueaNuevaOrden): ?>
+                              <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= (int)$producto['id_producto'] ?>">Nueva orden de compra</a>
+                            <?php endif; ?>
                             <a class="btn btn-chico" href="editar_producto.php?id=<?= (int)$producto['id_producto'] ?>">Editar</a>
                             <a class="btn btn-chico btn-peligro" href="eliminar_producto.php?id=<?= (int)$producto['id_producto'] ?>">Eliminar</a>
                           </td>
@@ -242,7 +247,9 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
                 <td><?= $escaparInventario($productoRiesgo['nombre']) ?></td>
                 <td><?= (int) $productoRiesgo['existencia'] ?> (bajo)</td>
                 <td class="acciones">
-                  <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= (int) $productoRiesgo['id_producto'] ?>">Nueva orden</a>
+                  <?php if (!(bool) ($productoRiesgo['tiene_pedido_bloqueante'] ?? false)): ?>
+                    <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= (int) $productoRiesgo['id_producto'] ?>">Nueva orden</a>
+                  <?php endif; ?>
                 </td>
               </tr>
             <?php endforeach; ?>

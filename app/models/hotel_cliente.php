@@ -116,7 +116,8 @@ class HotelCliente
                        'activo',
                        'pendiente de pago',
                        'pendiente cartilla',
-                       'confirmada'
+                       'confirmada',
+                       'en jaula'
                    )
                  LIMIT 1"
             );

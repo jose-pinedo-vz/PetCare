@@ -8,6 +8,14 @@ $errores = $_SESSION['errores'] ?? [];
 $old = $_SESSION['old'] ?? [];
 unset($_SESSION['errores'], $_SESSION['old']);
 
+// Foto elegida en un intento con errores: se muestra para no perderla.
+// Si entra al formulario de nuevo (sin errores), esa foto ya no se usa y se borra.
+require_once __DIR__ . '/../../controllers/cliente_validar_mascota.php';
+if (!$errores) {
+    borrarFotoPendienteMascota();
+}
+$fotoPendiente = $_SESSION['foto_pendiente_mascota'] ?? '';
+
 $paginaActiva = 'mascotas';
 ?>
 <!DOCTYPE html>
@@ -18,7 +26,7 @@ $paginaActiva = 'mascotas';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registrar mascota</title>
     <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+    <link rel="stylesheet" href="../js/libs/cropperjs/cropper.min.css">
 </head>
 
 <body>
@@ -43,12 +51,18 @@ $paginaActiva = 'mascotas';
 
                 <div class="formulario-con-foto">
                     <div>
-                        <div class="foto-marcador foto-marcador--subir" id="foto-actual">Foto de tu mascota</div>
+                        <?php if ($fotoPendiente): ?>
+                            <img class="foto-marcador foto-marcador--subir" id="foto-actual" src="../../../<?= htmlspecialchars($fotoPendiente) ?>" alt="Foto de tu mascota">
+                        <?php else: ?>
+                            <div class="foto-marcador foto-marcador--subir" id="foto-actual">Foto de tu mascota</div>
+                        <?php endif; ?>
                         <img id="preview-crop" class="foto-marcador foto-marcador--subir" alt="Vista previa de la foto recortada">
                         <div class="campo">
                             <label class="campo__etiqueta" for="fotografia">Subir foto</label>
                             <input class="campo__entrada" type="file" id="fotografia" name="fotografia" accept="image/*">
-                            <small class="campo__ayuda">Al elegir una foto se abrirá un cuadro para recortarla en cuadrado.</small>
+                            <small class="campo__ayuda">
+                                <?= $fotoPendiente ? 'Ya guardamos esta foto; si eliges otra, se cambia.' : 'Al elegir una foto se abrirá un cuadro para recortarla en cuadrado.' ?>
+                            </small>
                         </div>
                     </div>
 
@@ -56,7 +70,7 @@ $paginaActiva = 'mascotas';
                         <div class="campo">
                             <label class="campo__etiqueta" for="nombre">Nombre <span class="campo__obligatorio">*</span></label>
                             <input class="campo__entrada" type="text" id="nombre" name="nombre"
-                                placeholder="Ej. Luna" required maxlength="20" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" title="Solo letras y espacios, sin números ni símbolos"
+                                placeholder="Ej. Luna" required maxlength="20" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]*" title="Letras, espacios, punto, apóstrofo o guion"
                                 value="<?= htmlspecialchars($old['nombre'] ?? '') ?>">
                         </div>
 
@@ -85,8 +99,8 @@ $paginaActiva = 'mascotas';
                         </div>
 
                         <div class="campo">
-                            <label class="campo__etiqueta" for="peso">Peso (kg) <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="number" id="peso" name="peso" placeholder="Ej. 24" min="0.01" max="100" step="0.01" required value="<?= htmlspecialchars($old['peso'] ?? '') ?>">
+                            <label class="campo__etiqueta" for="peso">Peso (kg)</label>
+                            <input class="campo__entrada" type="number" id="peso" name="peso" placeholder="Ej. 24" min="0.1" max="100" step="0.01" value="<?= htmlspecialchars($old['peso'] ?? '') ?>">
                         </div>
 
                         <div class="campo">
@@ -120,13 +134,13 @@ $paginaActiva = 'mascotas';
                         </div>-->
 
                         <div class="campo">
-                            <label class="campo__etiqueta" for="ultima_desparasitacion">Última desparasitación</label>
-                            <input class="campo__entrada" type="date" id="ultima_desparasitacion" name="ultima_desparasitacion" max="<?= date('Y-m-d') ?>" value="<?= substr(htmlspecialchars($old['ultima_desparasitacion'] ?? ''), 0, 10) ?>">
+                            <label class="campo__etiqueta" for="ultima_desparasitacion">Última desparasitación <span class="campo__obligatorio">*</span></label>
+                            <input class="campo__entrada" type="date" id="ultima_desparasitacion" name="ultima_desparasitacion" max="<?= date('Y-m-d') ?>" required value="<?= substr(htmlspecialchars($old['ultima_desparasitacion'] ?? ''), 0, 10) ?>">
                         </div>
 
                         <div class="campo">
                             <label class="campo__etiqueta" for="temperamento">Temperamento</label>
-                            <textarea class="campo__entrada" id="temperamento" name="temperamento" rows="2" maxlength="100" placeholder="Ej. Dócil, juguetón, tímido"><?= htmlspecialchars($old['temperamento'] ?? '') ?></textarea>
+                            <textarea class="campo__entrada" id="temperamento" name="temperamento" rows="2" maxlength="500" placeholder="Ej. Dócil, juguetón, tímido"><?= htmlspecialchars($old['temperamento'] ?? '') ?></textarea>
                         </div>
 
                         <!--<div class="campo">
@@ -164,7 +178,7 @@ $paginaActiva = 'mascotas';
         <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
     </footer>
     <!-- Recorte de la foto: mismo código que el formulario del empleado -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <script src="../js/libs/cropperjs/cropper.min.js"></script>
     <script src="../js/crop-mascota.js"></script>
     <script>
     // Cuando ya hay foto recortada se oculta la foto anterior (o el recuadro vacío)

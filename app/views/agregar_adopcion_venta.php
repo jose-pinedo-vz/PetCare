@@ -13,6 +13,17 @@ $old     = $_SESSION['old'] ?? [];
 unset($_SESSION['errores']);
 unset($_SESSION['old']);
 
+// Foto que ya se habia subido en un intento con errores (se conserva, igual que en Agregar mascota)
+$fotoTemporal = (string) ($_SESSION['foto_temporal_adopcion'] ?? '');
+if ($fotoTemporal === '' || !$old || !is_file(__DIR__ . '/../../' . $fotoTemporal)) {
+  // Formulario nuevo: la foto que quedo de un intento anterior ya no se usa
+  if ($fotoTemporal !== '' && strpos($fotoTemporal, 'uploads/') === 0 && strpos($fotoTemporal, '..') === false && is_file(__DIR__ . '/../../' . $fotoTemporal)) {
+    @unlink(__DIR__ . '/../../' . $fotoTemporal);
+  }
+  unset($_SESSION['foto_temporal_adopcion']);
+  $fotoTemporal = '';
+}
+
 $especieAnterior = (string) ($old['especie'] ?? 'Perro');
 $razaAnterior = (string) ($old['raza'] ?? '');
 
@@ -202,8 +213,14 @@ $especieIdAnterior = $mapaEspecieId[$especieAnterior] ?? '';
   <div class="campo-completo-sep">
     <label class="label-campo" for="fotografia">Fotografía:</label>
     <input type="file" class="campo" id="fotografia" name="fotografia" accept="image/*">
-    <img id="preview-crop" alt="Vista previa recortada (cuadrado)">
-    <p class="nota-campo">Al elegir una foto se abrirá el cuadrado de recorte.</p>
+    <?php if ($fotoTemporal !== ''): ?>
+      <input type="hidden" name="fotografia_temporal" value="<?= $escapar($fotoTemporal) ?>">
+      <img id="preview-crop" alt="Vista previa recortada (cuadrado)" src="../../<?= $escapar($fotoTemporal) ?>" style="display: block;">
+      <p class="nota-campo">Se conservará la foto que ya elegiste. Elige otra solo si quieres reemplazarla.</p>
+    <?php else: ?>
+      <img id="preview-crop" alt="Vista previa recortada (cuadrado)">
+      <p class="nota-campo">Al elegir una foto se abrirá el cuadrado de recorte.</p>
+    <?php endif; ?>
   </div>
 
   <div id="modal-crop">

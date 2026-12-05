@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const saldo = document.getElementById('saldo');
     const tablaVacunas = document.getElementById('tabla_vacunas_body');
     const estadoVacunas = document.getElementById('estado_validacion_vacunas');
+    const botonGuardar = document.getElementById('guardar_reservacion');
     let solicitudVacunas = 0;
 
     function configurarHorarioPersonalizado(idSelector, idContenedor, idCampo) {
@@ -228,12 +229,19 @@ document.addEventListener('DOMContentLoaded', () => {
             : `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
 
         if (!idMascota) {
+            if (botonGuardar) {
+                botonGuardar.disabled = false;
+            }
             limpiarTablaVacunas('Selecciona una mascota para consultar sus vacunas.');
             if (estadoVacunas) {
                 estadoVacunas.className = 'nota-campo';
                 estadoVacunas.textContent = 'Selecciona una mascota para consultar sus vacunas.';
             }
             return;
+        }
+
+        if (botonGuardar) {
+            botonGuardar.disabled = true;
         }
 
         limpiarTablaVacunas('Consultando historial de vacunas...');
@@ -261,11 +269,18 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (!respuesta.ok || !resultado.ok) {
+                if (botonGuardar) {
+                    botonGuardar.disabled = true;
+                }
                 limpiarTablaVacunas('No se pudo completar la consulta.');
                 mostrarErroresVacunas(resultado.errores && resultado.errores.length
                     ? resultado.errores
                     : ['No se pudo consultar el historial de vacunas.']);
                 return;
+            }
+
+            if (botonGuardar) {
+                botonGuardar.disabled = !resultado.valida;
             }
 
             mostrarVacunas(resultado.vacunas || []);
@@ -294,6 +309,43 @@ document.addEventListener('DOMContentLoaded', () => {
             limpiarTablaVacunas('No se pudo completar la consulta.');
             mostrarErroresVacunas([error.message || 'No se pudo consultar el historial de vacunas.']);
         }
+    }
+
+    // Indica si la jaula ya tiene una estancia que se empalma con las fechas elegidas
+    // (misma regla que el servidor: entrada < salida reservada y salida > entrada reservada)
+    function jaulaEmpalmada(opcion) {
+        const reservas = opcion.dataset.reservas || '';
+        if (!reservas || !fechaEntrada || !fechaSalida || !fechaEntrada.value || !fechaSalida.value) {
+            return false;
+        }
+        const normalizar = (valor) => valor.replace('T', ' ').slice(0, 16);
+        const entrada = normalizar(fechaEntrada.value);
+        const salida = normalizar(fechaSalida.value);
+        return reservas.split(',').some((rango) => {
+            const [inicio, fin] = rango.split('|').map(normalizar);
+            return entrada < fin && salida > inicio;
+        });
+    }
+
+    // Oculta las jaulas ocupadas en las fechas elegidas y quita la seleccion si ya no sirve
+    function filtrarJaulasPorFechas() {
+        const listaJaulas = document.getElementById('lista_jaulas');
+        const inputJaula = document.getElementById('id_jaula');
+        const idJaulaOculto = document.getElementById('jaula_id_oculto');
+        if (!listaJaulas) {
+            return;
+        }
+        Array.from(listaJaulas.querySelectorAll('li')).forEach((opcion) => {
+            const empalmada = jaulaEmpalmada(opcion);
+            opcion.style.display = empalmada ? 'none' : '';
+            if (empalmada && idJaulaOculto && idJaulaOculto.value === opcion.dataset.id) {
+                idJaulaOculto.value = '';
+                if (inputJaula) {
+                    inputJaula.value = '';
+                    inputJaula.placeholder = 'La jaula elegida está ocupada en esas fechas; elige otra';
+                }
+            }
+        });
     }
 
     // Muestra solo las mascotas que pertenecen al cliente seleccionado
@@ -343,8 +395,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const coincideTexto = textoOpcion.includes(input.value.toLowerCase());
                 const coincideCliente = lista.id !== 'lista_mascotas' ||
                     opcion.dataset.cliente === (idClienteOculto ? idClienteOculto.value : '');
+                const libreEnFechas = lista.id !== 'lista_jaulas' || !jaulaEmpalmada(opcion);
 
-                opcion.style.display = coincideTexto && coincideCliente ? '' : 'none';
+                opcion.style.display = coincideTexto && coincideCliente && libreEnFechas ? '' : 'none';
             });
 
             if (lista.id === 'lista_clientes') {
@@ -375,7 +428,15 @@ document.addEventListener('DOMContentLoaded', () => {
         fechaSalida.addEventListener('change', validarVacunasSeleccionadas);
     }
 
+    // Las jaulas disponibles dependen de las fechas de la estancia
+    [fechaEntrada, fechaSalida].forEach((campo) => {
+        if (campo) {
+            campo.addEventListener('change', filtrarJaulasPorFechas);
+        }
+    });
+
     // Aplica el filtro al cargar la página, también con datos restaurados por sesion
+    filtrarJaulasPorFechas();
     filtrarMascotas(idClienteOculto ? idClienteOculto.value : '');
     validarVacunasSeleccionadas();
 

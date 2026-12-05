@@ -6,8 +6,17 @@ class CitasCliente
 {
     // Mismo horario que el panel de citas: 9 a 13 y 16 a 18
     public const HORAS = ['09:00', '10:00', '11:00', '12:00', '13:00', '16:00', '17:00', '18:00'];
+    public const HORASDOMINGO = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'];
+
 
     private static ?bool $conHora = null;
+
+    public static function horasDelDia(string $fecha)
+    {
+        $d = DateTime::createFromFormat("Y-m-d", $fecha);
+        if ($d && $d->format('N') === '7') return self::HORASDOMINGO;
+        return self::HORAS;
+    }
 
     // true si la tabla citas guarda la hora en una columna aparte (fecha DATE + hora TIME)
     private static function conHora(PDO $db): bool
@@ -124,10 +133,36 @@ class CitasCliente
             $citas[] = [$ini, $ini + $dur];
         }
         $durNueva = (int)$srv['duracion'] > 0 ? (int)$srv['duracion'] : 60;
+        // Domingo no se atiende
+        $dia = DateTime::createFromFormat('Y-m-d', $fecha);
+        if ($dia && $dia->format('N') === '7') {
+            return self::HORAS;
+        }
+        // Turno del empleado: Matutino 9 a 14 h, Vespertino 16 a 19 h (otro horario: los dos)
+        $turno = $db->prepare("SELECT LOWER(TRIM(COALESCE(horario, ''))) FROM empleados WHERE id_empleado = ?");
+        $turno->execute([$emp]);
+        $turnoEmpleado = (string)$turno->fetchColumn();
+        $bloques = [[9 * 60, 14 * 60], [16 * 60, 19 * 60]];
+        if (str_starts_with($turnoEmpleado, 'matutino')) {
+            $bloques = [[9 * 60, 14 * 60]];
+        } elseif (str_starts_with($turnoEmpleado, 'vespertino')) {
+            $bloques = [[16 * 60, 19 * 60]];
+        }
         $ocupadas = [];
-        foreach (self::HORAS as $h) {
+        foreach (self::horasDelDia($fecha) as $h) {
             $ini = self::aMinutos($h);
             $fin = $ini + $durNueva;
+            // La cita debe empezar y terminar dentro del turno del empleado
+            $dentroTurno = false;
+            foreach ($bloques as [$bi, $bf]) {
+                if ($ini >= $bi && $fin <= $bf) {
+                    $dentroTurno = true;
+                }
+            }
+            if (!$dentroTurno) {
+                $ocupadas[] = $h;
+                continue;
+            }
             foreach ($citas as [$ci, $cf]) {
                 if ($ini < $cf && $ci < $fin) { // los intervalos se encuentran
                     $ocupadas[] = $h;
@@ -184,7 +219,7 @@ class CitasCliente
         if (!$d || $d->format('Y-m-d') !== $fecha) {
             return 'La fecha no es válida.';
         }
-        if (!in_array($hora, self::HORAS, true)) {
+        if (!in_array($hora, self::horasDelDia($fecha), true)) {
             return 'Elige una hora disponible.';
         }
         // Igual que el panel de citas: desde mañana y hasta un año
@@ -194,8 +229,80 @@ class CitasCliente
         if ($fecha > self::fechaMaxima()) {
             return 'La fecha no puede ser mayor a un año en adelante.';
         }
+        if ($d->format('N') === '7') {
+            return 'Los domingos no hay citas, elige otro día.';
+        }
         if (in_array($hora, self::horasOcupadas($idServicio, $fecha, $excluirCita, $idEmpleado), true)) {
-            return 'Ese empleado ya tiene una cita que se encima con ese horario, elige otra hora.';
+            return 'Esa hora no está disponible para ese empleado (ya tiene cita o queda fuera de su turno), elige otra hora.';
+        }
+        return '';
+    }
+
+    // true si la mascota ya tiene ese mismo servicio ese dia
+    public static function mismoServicioMismoDia(int $idMascota, int $idServicio, string $fecha, int $excluirCita = 0): bool
+    {
+        $db = ConexionDB::obtenerConexion();
+        $s = $db->prepare(
+            "SELECT COUNT(*) FROM citas c
+             WHERE c.mascota = ? AND c.servicio = ? AND DATE(c.fecha) = ? AND c.id_cita <> ?
+               AND LOWER(c.estado_cita) NOT IN ('cancelada', 'cancelado')"
+        );
+        $s->execute([$idMascota, $idServicio, $fecha, $excluirCita]);
+        return (int)$s->fetchColumn() > 0;
+    }
+
+    // true si ya existe la misma cita (mascota, servicio, empleado, fecha y hora)
+    public static function citaIgual(int $idMascota, int $idServicio, int $idEmpleado, string $fecha, string $hora): bool
+    {
+        $db = ConexionDB::obtenerConexion();
+        $s = $db->prepare(
+            "SELECT COUNT(*) FROM citas c
+             WHERE c.mascota = ? AND c.servicio = ? AND c.empleado = ? AND DATE(c.fecha) = ?
+               AND DATE_FORMAT(" . self::momento($db, 'c') . ", '%H:%i') = ?
+               AND LOWER(c.estado_cita) NOT IN ('cancelada', 'cancelado')"
+        );
+        $s->execute([$idMascota, $idServicio, $idEmpleado, $fecha, $hora]);
+        return (int)$s->fetchColumn() > 0;
+    }
+
+    // Revisa una cita nueva. Devuelve el error o ''
+    public static function validarNueva(int $idCliente, int $idMascota, int $idServicio, string $fecha, string $hora, string $motivo, int $idEmpleado): string
+    {
+        $srv = self::servicio($idServicio);
+        if (!$srv) {
+            return 'El servicio no existe.';
+        }
+        $m = ConexionDB::obtenerConexion()->prepare("SELECT nombre FROM mascotas WHERE id_mascota = ? AND id_cliente = ?");
+        $m->execute([$idMascota, $idCliente]);
+        $nombreMascota = $m->fetchColumn();
+        if ($nombreMascota === false) {
+            return 'La mascota no es tuya.';
+        }
+        if (!self::empleadoPuedeDarServicio($idServicio, $idEmpleado)) {
+            return 'Elige un empleado válido para este servicio.';
+        }
+        // Primero se avisa si ya tiene esa cita o ese servicio ese dia
+        $fechaOk = DateTime::createFromFormat('Y-m-d', $fecha);
+        if ($fechaOk && $fechaOk->format('Y-m-d') === $fecha && in_array($hora, self::horasDelDia($fecha), true)) {
+            if (self::citaIgual($idMascota, $idServicio, $idEmpleado, $fecha, $hora)) {
+                return 'Ya tienes esta cita agendada (' . $nombreMascota . ', ' . $srv['nombre'] . ', '
+                    . date('d/m/Y', strtotime($fecha)) . ' ' . $hora . '). Revísala en Mis citas.';
+            }
+            if (self::mismoServicioMismoDia($idMascota, $idServicio, $fecha)) {
+                return $nombreMascota . ' ya tiene ' . $srv['nombre'] . ' ese día. Elige otro día.';
+            }
+        }
+        $err = self::validarHorario($idServicio, $fecha, $hora, 0, $idEmpleado);
+        if ($err !== '') {
+            return $err;
+        }
+        if (self::clienteOcupado($idCliente, $idMascota, $idServicio, $fecha, $hora)) {
+            return 'Tú o tu mascota ya tienen otra cita que se encima con ese horario, elige otra hora.';
+        }
+        // Motivo de 5 a 250 caracteres
+        $motivo = trim($motivo);
+        if (mb_strlen($motivo) < 5 || mb_strlen($motivo) > 250) {
+            return 'El motivo debe tener entre 5 y 250 caracteres.';
         }
         return '';
     }
@@ -203,31 +310,13 @@ class CitasCliente
     public static function agendar(int $idCliente, int $idMascota, int $idServicio, string $fecha, string $hora, string $motivo, int $idEmpleado): array
     {
         try {
-            $db = ConexionDB::obtenerConexion();
-            $srv = self::servicio($idServicio);
-            if (!$srv) {
-                return ['ok' => false, 'error' => 'El servicio no existe.'];
-            }
-            $m = $db->prepare("SELECT COUNT(*) FROM mascotas WHERE id_mascota = ? AND id_cliente = ?");
-            $m->execute([$idMascota, $idCliente]);
-            if (!$m->fetchColumn()) {
-                return ['ok' => false, 'error' => 'La mascota no es tuya.'];
-            }
-            if (!self::empleadoPuedeDarServicio($idServicio, $idEmpleado)) {
-                return ['ok' => false, 'error' => 'Elige un empleado válido para este servicio.'];
-            }
-            $err = self::validarHorario($idServicio, $fecha, $hora, 0, $idEmpleado);
+            $err = self::validarNueva($idCliente, $idMascota, $idServicio, $fecha, $hora, $motivo, $idEmpleado);
             if ($err !== '') {
                 return ['ok' => false, 'error' => $err];
             }
-            if (self::clienteOcupado($idCliente, $idMascota, $idServicio, $fecha, $hora)) {
-                return ['ok' => false, 'error' => 'Tú o tu mascota ya tienen otra cita que se encima con ese horario, elige otra hora.'];
-            }
-            // Motivo de 5 a 250 caracteres, como en el panel de citas
+            $db = ConexionDB::obtenerConexion();
+            $srv = self::servicio($idServicio);
             $motivo = trim($motivo);
-            if (mb_strlen($motivo) < 5 || mb_strlen($motivo) > 250) {
-                return ['ok' => false, 'error' => 'El motivo debe tener entre 5 y 250 caracteres.'];
-            }
             $datos = [
                 $idCliente, $idMascota, $idServicio, $idEmpleado,
                 (int)$srv['duracion'], $motivo
@@ -308,6 +397,13 @@ class CitasCliente
         return new DateTime($cita['fecha'], $zona) > (new DateTime('now', $zona))->modify('+2 hours');
     }
 
+    // Borra una cita que se acaba de crear y cuyo anticipo no se pudo cobrar
+    public static function borrarSinPago(int $idCita, int $idCliente): void
+    {
+        $s = ConexionDB::obtenerConexion()->prepare("DELETE FROM citas WHERE id_cita = ? AND cliente = ?");
+        $s->execute([$idCita, $idCliente]);
+    }
+
     public static function cancelar(int $idCita, int $idCliente): bool
     {
         $c = self::obtener($idCita, $idCliente);
@@ -331,7 +427,11 @@ class CitasCliente
         }
         $m = ConexionDB::obtenerConexion()->prepare("SELECT mascota FROM citas WHERE id_cita = ?");
         $m->execute([$idCita]);
-        if (self::clienteOcupado($idCliente, (int)$m->fetchColumn(), (int)$c['id_servicio'], $fecha, $hora, $idCita)) {
+        $idMascota = (int)$m->fetchColumn();
+        if (self::mismoServicioMismoDia($idMascota, (int)$c['id_servicio'], $fecha, $idCita)) {
+            return $c['mascota'] . ' ya tiene ' . $c['servicio'] . ' ese día. Elige otro día.';
+        }
+        if (self::clienteOcupado($idCliente, $idMascota, (int)$c['id_servicio'], $fecha, $hora, $idCita)) {
             return 'Tú o tu mascota ya tienen otra cita que se encima con ese horario, elige otra hora.';
         }
         $db = ConexionDB::obtenerConexion();

@@ -22,6 +22,9 @@ if (!isset($_GET['id']) || !isset($_GET['nombre']) || !isset($_GET['apellido']))
 $id_empleado_eliminar = $_GET['id'];
 $nombre_empleado = $_GET['nombre'];
 $apellido_empleado = $_GET['apellido'];
+
+require_once __DIR__ . '/../models/Empleados.php';
+$usuariosVinculados = Empleados::Usuarios_de_empleado((int)$id_empleado_eliminar);
 ?>
 
 <!DOCTYPE html>
@@ -59,6 +62,14 @@ $apellido_empleado = $_GET['apellido'];
           <strong><?= htmlspecialchars((string)$nombre_empleado) .' ' . htmlspecialchars((string)$apellido_empleado) . ' (ID: ' . htmlspecialchars((string)$id_empleado_eliminar) . ')' ?></strong>?
           Esta acción no se puede deshacer.
         </p>
+        <?php if ($usuariosVinculados): ?>
+          <p>
+            Su usuario del sistema <strong><?= htmlspecialchars(implode(', ', $usuariosVinculados)) ?></strong>
+            también se desactivará: ya no podrá iniciar sesión.
+          </p>
+        <?php else: ?>
+          <p>Este empleado no tiene usuario del sistema.</p>
+        <?php endif; ?>
 
       </fieldset>
 

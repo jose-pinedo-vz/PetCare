@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 // procesar_pago.php
 
 // 1. Recibir datos POST

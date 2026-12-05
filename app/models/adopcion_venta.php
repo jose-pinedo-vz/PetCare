@@ -176,8 +176,10 @@ function obtenerPorId(int $id): ?array {
 function eliminar_adopcion(int $id): bool {
     try {
         $conexion = ConexionDB::obtenerConexion();
-        $stmt = $conexion->prepare("UPDATE animal_venta SET estado = 'Inactivo' WHERE id_animal = ?");
-        return $stmt->execute([$id]);
+        // Una mascota ya vendida o adoptada no se elimina: se conserva el registro de la entrega
+        $stmt = $conexion->prepare("UPDATE animal_venta SET estado = 'Inactivo' WHERE id_animal = ? AND COALESCE(estado, '') NOT IN ('Vendido', 'Adoptado')");
+        $stmt->execute([$id]);
+        return $stmt->rowCount() > 0;
     } catch (Exception $e) {
         return false;
     }

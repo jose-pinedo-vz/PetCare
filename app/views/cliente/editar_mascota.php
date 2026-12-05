@@ -38,7 +38,7 @@ $foto = rutaFotoMascota($mascota['fotografia']);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Editar mascota</title>
     <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+    <link rel="stylesheet" href="../js/libs/cropperjs/cropper.min.css">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -79,7 +79,7 @@ $foto = rutaFotoMascota($mascota['fotografia']);
                     <div class="formulario-rejilla">
                         <div class="campo">
                             <label class="campo__etiqueta" for="nombre">Nombre <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="text" id="nombre" name="nombre" placeholder="Ej. Luna" value="<?= $v('nombre') ?>" required maxlength="20" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+" title="Solo letras y espacios, sin números ni símbolos">
+                            <input class="campo__entrada" type="text" id="nombre" name="nombre" placeholder="Ej. Luna" value="<?= $v('nombre') ?>" required maxlength="20" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]*" title="Letras, espacios, punto, apóstrofo o guion">
                         </div>
 
                         <?php
@@ -106,8 +106,8 @@ $foto = rutaFotoMascota($mascota['fotografia']);
                         </div>
 
                         <div class="campo">
-                            <label class="campo__etiqueta" for="peso">Peso (kg) <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="number" id="peso" name="peso" placeholder="Ej. 24" min="0.01" max="100" step="0.01" value="<?= $v('peso') ?>" required>
+                            <label class="campo__etiqueta" for="peso">Peso (kg)</label>
+                            <input class="campo__entrada" type="number" id="peso" name="peso" placeholder="Ej. 24" min="0.1" max="100" step="0.01" value="<?= $v('peso') ?>">
                         </div>
 
                         <div class="campo">
@@ -142,13 +142,8 @@ $foto = rutaFotoMascota($mascota['fotografia']);
                         </div>-->
 
                         <div class="campo">
-                            <label class="campo__etiqueta" for="ultima_desparasitacion">Última desparasitación</label>
-                            <input class="campo__entrada" type="date" id="ultima_desparasitacion" name="ultima_desparasitacion" max="<?= date('Y-m-d') ?>" value="<?= substr($v('ultima_desparasitacion'), 0, 10) ?>">
-                        </div>
-
-                        <div class="campo">
                             <label class="campo__etiqueta" for="temperamento">Temperamento</label>
-                            <textarea class="campo__entrada" id="temperamento" name="temperamento" rows="2" maxlength="100" placeholder="Ej. Dócil, juguetón, tímido"><?= $v('temperamento') ?></textarea>
+                            <textarea class="campo__entrada" id="temperamento" name="temperamento" rows="2" maxlength="500" placeholder="Ej. Dócil, juguetón, tímido"><?= $v('temperamento') ?></textarea>
                         </div>
 
                         <!--<div class="campo">
@@ -186,7 +181,7 @@ $foto = rutaFotoMascota($mascota['fotografia']);
         <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
     </footer>
     <!-- Recorte de la foto: mismo código que el formulario del empleado -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <script src="../js/libs/cropperjs/cropper.min.js"></script>
     <script src="../js/crop-mascota.js"></script>
     <script>
     // Cuando ya hay foto recortada se oculta la foto anterior (o el recuadro vacío)

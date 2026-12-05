@@ -42,6 +42,17 @@
         <h1>Clientes</h1>
       </div>
 
+      <?php if (isset($_SESSION['error'])): ?>
+        <div class="msg-error">
+          <?php echo htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?>
+        </div>
+      <?php endif; ?>
+      <?php if (isset($_SESSION['exito_cliente'])): ?>
+        <div class="alerta-exito" role="status">
+          <?php echo htmlspecialchars($_SESSION['exito_cliente']); unset($_SESSION['exito_cliente']); ?>
+        </div>
+      <?php endif; ?>
+
       <div class="tarjeta">
 
         <div class="barra-acciones-busqueda">
@@ -50,12 +61,14 @@
             <input class="campo buscador-inteligente" id="buscarCliente" type="search" placeholder="Buscar por datos del cliente..." autocomplete="off">
           </div>
           <div class="barra-acciones">
+            <button type="button" class="btn btn-secundario" id="btnHistorialEliminados">Clientes eliminados</button>
             <a class="btn" href="agregar_cliente.php">+ Agregar cliente</a>
           </div>
         </div>
 
         <?php
         $listaClientes = Cliente::obtenerTodos();
+        $listaEliminados = Cliente::obtenerEliminados();
         if (empty($listaClientes)): ?>
           <div class="vacio">
             <p>No hay clientes registrados en la base de datos.</p>
@@ -77,8 +90,15 @@
                 </tr>
               </thead>
               <tbody>
+                <?php $mascotasCliente = Cliente::mascotasPorCliente(); ?>
                 <?php foreach ($listaClientes as $c): ?>
-                  <tr class="fila-clic" data-registro="<?= htmlspecialchars(json_encode($c), ENT_QUOTES) ?>">
+                  <?php
+                    // Datos del detalle: sin contrasena ni token, con sus mascotas
+                    $detalleCliente = $c;
+                    unset($detalleCliente['contrasena'], $detalleCliente['token_recuperacion'], $detalleCliente['token_expiracion']);
+                    $detalleCliente['mascotas'] = $mascotasCliente[$c['id_cliente']] ?? '';
+                  ?>
+                  <tr class="fila-clic" data-registro="<?= htmlspecialchars(json_encode($detalleCliente), ENT_QUOTES) ?>">
                     <td><strong>#<?php echo htmlspecialchars((string)$c['id_cliente']); ?></strong></td>
                     <td><?php echo htmlspecialchars($c['nombre'] . ' ' . $c['apellido']); ?></td>
                     <td><?php echo htmlspecialchars($c['telefono']); ?></td>
@@ -135,11 +155,60 @@
     <div><span class="label-campo">Estado</span><span data-campo="estado"></span></div>
     <div><span class="label-campo">Contacto de emergencia</span><span data-campo="contacto_emergencia"></span></div>
     <div><span class="label-campo">Teléfono de emergencia</span><span data-campo="telefono_emergencia"></span></div>
+    <div class="campo-completo"><span class="label-campo">Mascotas</span><span data-campo="mascotas"></span></div>
     <div class="campo-completo"><span class="label-campo">Observaciones</span><span data-campo="observaciones"></span></div>
   </div>
 </dialog>
 
+  <dialog class="producto-dialog" id="modalEliminados">
+    <div class="producto-dialog-encabezado">
+      <h1>Clientes eliminados</h1>
+      <form method="dialog"><button class="producto-dialog-cerrar" aria-label="Cerrar">&times;</button></form>
+    </div>
+    <div class="detalle-cuerpo">
+      <?php if (empty($listaEliminados)): ?>
+        <p>No hay clientes eliminados.</p>
+      <?php else: ?>
+        <div class="tabla-envoltura">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Teléfono</th>
+                <th>Correo</th>
+                <th>Ciudad / Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($listaEliminados as $ce): ?>
+                <tr>
+                  <td><strong>#<?= htmlspecialchars((string)$ce['id_cliente']) ?></strong></td>
+                  <td><?= htmlspecialchars($ce['nombre'] . ' ' . $ce['apellido']) ?></td>
+                  <td><?= htmlspecialchars($ce['telefono']) ?></td>
+                  <td><?= htmlspecialchars($ce['correo']) ?></td>
+                  <td><?= htmlspecialchars(($ce['ciudad'] ?? '') . ', ' . ($ce['estado'] ?? '')) ?></td>
+                  <td>
+                    <form action="../controllers/reactivar_cliente.php" method="POST" onsubmit="return confirm('¿Reactivar a este cliente?');">
+                      <input type="hidden" name="id_cliente" value="<?= (int)$ce['id_cliente'] ?>">
+                      <button type="submit" class="btn btn-chico">Reactivar</button>
+                    </form>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
+    </div>
+  </dialog>
+
 <script>
+  document.getElementById('btnHistorialEliminados')?.addEventListener('click', () => {
+    document.getElementById('modalEliminados').showModal();
+  });
+
   const cuerpoTablaClientes = document.querySelector('.tabla-envoltura tbody');
   const buscarCliente = document.getElementById('buscarCliente');
 

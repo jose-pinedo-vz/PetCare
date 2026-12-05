@@ -19,7 +19,7 @@ class Ventas
         try {
             $db = ConexionDB::obtenerConexion();
             $stmt = $db->prepare(
-                                "SELECT p.id_producto, p.codigo, p.nombre, p.precio_venta,
+                                "SELECT p.id_producto, p.codigo, p.nombre, p.precio_venta, p.imagen,
                         COALESCE((SELECT SUM(l.cantidad) FROM lote_productos l
                                 WHERE l.id_producto = p.id_producto
                                     AND (l.fecha_caducidad IS NULL OR l.fecha_caducidad >= CURDATE())), 0) AS existencia
@@ -44,7 +44,7 @@ class Ventas
         try {
             $db = ConexionDB::obtenerConexion();
             $stmt = $db->prepare(
-                                "SELECT p.id_producto, p.codigo, p.nombre, p.precio_venta,
+                                "SELECT p.id_producto, p.codigo, p.nombre, p.precio_venta, p.imagen,
                         COALESCE((SELECT SUM(l.cantidad) FROM lote_productos l
                                   WHERE l.id_producto = p.id_producto
                                     AND (l.fecha_caducidad IS NULL OR l.fecha_caducidad >= CURDATE())), 0) AS existencia
@@ -204,8 +204,10 @@ class Ventas
 
                 $precio = (float)$prod['precio_venta'];
                 $desc = round($precio * $cantidad * $descuento / 100, 2);
-                $subtotal = round($precio * $cantidad - $desc, 2);
-                $iva = round($subtotal * 0.16, 2);
+                // Precio con IVA incluido: solo se desglosa
+                $totalLinea = round($precio * $cantidad - $desc, 2);
+                $subtotal = round($totalLinea / 1.16, 2);
+                $iva = round($totalLinea - $subtotal, 2);
 
                 $subtotalVenta += $subtotal;
                 $ivaVenta += $iva;
@@ -280,8 +282,10 @@ class Ventas
 
                 $precio = (float)$srv['precio'];
                 $desc = round($precio * $descServ / 100, 2);
-                $subtotal = round($precio - $desc, 2);
-                $iva = round($subtotal * 0.16, 2);
+                // Precio con IVA incluido: solo se desglosa
+                $totalLinea = round($precio - $desc, 2);
+                $subtotal = round($totalLinea / 1.16, 2);
+                $iva = round($totalLinea - $subtotal, 2);
 
                 $subtotalVenta += $subtotal;
                 $ivaVenta += $iva;

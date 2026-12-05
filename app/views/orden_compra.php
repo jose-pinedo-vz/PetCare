@@ -70,6 +70,13 @@
         exit;
     }
 
+    // Un producto con una orden de compra pendiente no se puede volver a pedir
+    if ($productoSeleccionado != null && Productos::tienePedidoPendiente((int) $productoSeleccionado['id_producto'])) {
+        $_SESSION['error_orden'] = 'El producto ' . $productoSeleccionado['nombre'] . ' ya tiene una orden de compra pendiente. Se puede volver a pedir cuando esa orden se entregue, se cancele o se pague.';
+        header("Location: orden_compra.php?proveedor=" . $id_proveedor);
+        exit;
+    }
+
     if ($productoSeleccionado != null) {
         $id_prod = $productoSeleccionado['id_producto'];
         $_SESSION['orden_productos'][$id_prod] = $productoSeleccionado;

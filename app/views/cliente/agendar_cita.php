@@ -40,7 +40,7 @@ $maxFecha = CitasCliente::fechaMaxima();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Agendar cita</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=6">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -103,12 +103,18 @@ $maxFecha = CitasCliente::fechaMaxima();
                         <p class="aviso">Elige servicio, empleado y fecha para ver los horarios.</p>
                     <?php else: ?>
                     <div class="selector-horario">
-                        <?php foreach (CitasCliente::HORAS as $h):
+                        <?php foreach (CitasCliente::horasDelDia($fecha) as $h):
                             $oc = in_array($h, $ocupadas, true);
                         ?>
                             <button class="selector-horario__hora<?= $oc ? ' es-ocupado' : '' ?><?= $hora === $h ? ' es-seleccionado' : '' ?>" type="button" data-hora="<?= $h ?>" <?= $oc ? 'disabled' : '' ?>><?= $h ?></button>
                         <?php endforeach; ?>
                     </div>
+                    <?php if (!array_diff(CitasCliente::HORAS, $ocupadas)): ?>
+                        <?php $diaSinHoras = DateTime::createFromFormat('!Y-m-d', $fecha); ?>
+                        <p class="aviso"><?= ($diaSinHoras && $diaSinHoras->format('N') === '7')
+                            ? 'Los domingos no hay citas, elige otro día.'
+                            : 'No hay horarios disponibles ese día con este empleado; elige otra fecha u otro empleado.' ?></p>
+                    <?php endif; ?>
                     <?php endif; ?>
                     <input type="hidden" name="hora" id="hora" value="<?= htmlspecialchars($hora) ?>">
 
@@ -120,7 +126,7 @@ $maxFecha = CitasCliente::fechaMaxima();
                     </div>
 
                     <div class="grupo-botones">
-                        <button class="boton" type="submit">Confirmar cita</button>
+                        <button class="boton" type="submit">Continuar al pago</button>
                         <a class="boton boton--contorno" href="mis_citas.php">Cancelar</a>
                     </div>
                 </form>

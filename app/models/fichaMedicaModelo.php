@@ -18,7 +18,7 @@ if (file_exists(__DIR__ . '/conexion_db.php')) {
 
 class FichaMedica
 {
-    public function insertar(array $datos, array $vacunasAplicadas = []): array
+    public function insertar(array $datos, array $vacunasAplicadas = [], array $radiografias = []): array
     {
         try{
             $db = ConexionDB::obtenerConexion(); //Se crea la conexion
@@ -59,6 +59,10 @@ class FichaMedica
             ]);
             $idFicha = (int)$db->lastInsertId();
 
+            // El peso medido en la consulta pasa al registro de la mascota
+            $db->prepare("UPDATE mascotas SET peso = ? WHERE id_mascota = ?")
+               ->execute([$datos['peso'], $datos['id_mascota']]);
+
             if (!empty($vacunasAplicadas)) {
                 $sqlVacuna = "INSERT INTO vacunas
                               (id_mascota, fecha_aplicacion, fecha_proxima, veterinario, lote, fabricante, observaciones, vacuna_puesta)
@@ -77,6 +81,35 @@ class FichaMedica
                         ':observaciones'    => $vacuna['observaciones'],
                         ':vacuna_puesta'    => $vacuna['vacuna_puesta'],
                     ]);
+                }
+            }
+
+           // Registrar radiografías
+            if (!empty($radiografias)) {
+
+                $sqlRx = "INSERT INTO radiografias
+                          (id_consulta, id_ficha, id_mascota,
+                           ruta, fecha_subida)
+                          VALUES
+                          (:id_consulta, :id_ficha, :id_mascota,
+                           :ruta, NOW())";
+
+                $stmtRx = $db->prepare($sqlRx);
+
+                foreach ($radiografias as $ruta) {
+
+                    $exitoRx = $stmtRx->execute([
+                        ':id_consulta' => $datos['id_consulta'],
+                        ':id_ficha'    => $idFicha,
+                        ':id_mascota'  => $datos['id_mascota'],
+                        ':ruta'        => $ruta
+                    ]);
+
+                    if (!$exitoRx) {
+                        throw new RuntimeException(
+                            "No se pudo registrar una radiografía."
+                        );
+                    }
                 }
             }
 
