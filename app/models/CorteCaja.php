@@ -38,6 +38,7 @@ final class CorteCaja
             'gerente' => ['admin', 'gerente'],
             'vendedor' => ['vendedor'],
             'recepcionista' => ['recepcionista'],
+            'cajero' => ['cajero'],
         ];
 
         if (!isset($rolesPorPuesto[$puestoNormalizado])) {

@@ -23,6 +23,7 @@ $puestosPorRol = [
     'gerente' => ['gerente'],
     'vendedor' => ['vendedor'],
     'recepcionista' => ['recepcionista'],
+    'cajero' => ['cajero'],
 ];
 $puedeOperarCajaSidebar = isset($puestosPorRol[$rolSidebar])
     && in_array($puestoSidebar, $puestosPorRol[$rolSidebar], true);
@@ -74,6 +75,10 @@ $modulosPorRol = [
     ],
     'hotelero' => [
         'inicio', 'clientes', 'mascotas', 'citas', 'hotel'
+    ],
+    // Cajero: solo Clientes, Corte de caja, Ventas y Adopcion y venta (Inicio es su pantalla de entrada)
+    'cajero' => [
+        'inicio', 'clientes', 'ventas', 'corte_caja', 'adopcion'
     ],
 ];
 

@@ -3,6 +3,11 @@ if (session_status() === PHP_SESSION_NONE)
 {
   session_start();
 }
+// El rol Cajero solo entra a Clientes, Corte de caja, Ventas y Adopcion y venta
+if (strtolower(trim((string)($_SESSION['rol'] ?? ''))) === 'cajero') {
+    header('Location: inicio.php');
+    exit();
+}
 
 ?>
 

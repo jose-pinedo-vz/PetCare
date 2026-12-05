@@ -94,7 +94,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         <span class="corte-kicker">Acceso no disponible</span>
                         <h2 id="tituloAccesoCaja">No puedes operar caja todavía</h2>
                         <p><?= htmlspecialchars($mensajeMotivoCaja) ?></p>
-                        <p class="corte-acceso-reglas">Acceso permitido: rol <strong>admin</strong> o <strong>gerente</strong> con puesto <strong>Gerente</strong>; rol <strong>vendedor</strong> con puesto <strong>Vendedor</strong>; o rol <strong>recepcionista</strong> con puesto <strong>Recepcionista</strong>. El empleado debe estar activo.</p>
+                        <p class="corte-acceso-reglas">Acceso permitido: rol <strong>admin</strong> o <strong>gerente</strong> con puesto <strong>Gerente</strong>; rol <strong>vendedor</strong> con puesto <strong>Vendedor</strong>; rol <strong>recepcionista</strong> con puesto <strong>Recepcionista</strong>; o rol <strong>cajero</strong> con puesto <strong>Cajero</strong>. El empleado debe estar activo.</p>
                     </div>
                     <a class="btn btn-secundario btn-chico" href="inicio.php">Volver al inicio</a>
                 </section>

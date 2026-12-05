@@ -13,6 +13,11 @@ function exigirPersonalMascotas(): void
         header('Location: ../views/login.php');
         exit();
     }
+    // El rol Cajero no entra a Mascotas
+    if ($rol === 'cajero') {
+        header('Location: ../views/inicio.php');
+        exit();
+    }
 }
 
 function tokenCsrfMascotas(): string

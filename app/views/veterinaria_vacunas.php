@@ -1,6 +1,14 @@
 <?php
 require_once __DIR__ . '/../controllers/veterinaria_vacunas.php';
 require_once __DIR__ . '/../controllers/fecha.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+// El rol Cajero solo entra a Clientes, Corte de caja, Ventas y Adopcion y venta
+if (strtolower(trim((string)($_SESSION['rol'] ?? ''))) === 'cajero') {
+    header('Location: inicio.php');
+    exit();
+}
 
 $lista_vacunas=listado_Vacunas()['listaVacunas'];
 $vacunas = listado_HistorialVacunas();

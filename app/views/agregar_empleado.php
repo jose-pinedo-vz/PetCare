@@ -197,6 +197,7 @@ unset($_SESSION['error']);
               <option value="Estilista"     <?= $puestoViejo === 'Estilista'     ? 'selected' : '' ?>>Estilista</option>
               <option value="Recepcionista" <?= $puestoViejo === 'Recepcionista' ? 'selected' : '' ?>>Recepcionista</option>
               <option value="Hotelero"      <?= $puestoViejo === 'Hotelero'      ? 'selected' : '' ?>>Hotelero</option>
+              <option value="Cajero"        <?= $puestoViejo === 'Cajero'        ? 'selected' : '' ?>>Cajero</option>
             </select>
           </div>
 
