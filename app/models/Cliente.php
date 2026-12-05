@@ -109,6 +109,19 @@ class Cliente
         }
     }
 
+    // Vuelve a activar un cliente eliminado
+    public static function reactivar(int $id): bool
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $stmt = $db->prepare("UPDATE clientes SET esta_activo = 1 WHERE id_cliente = ? AND esta_activo = 0");
+            $stmt->execute([$id]);
+            return $stmt->rowCount() > 0;
+        } catch (Exception $e) {
+            return false;
+        }
+    }
+
     // Nombres de las mascotas activas de cada cliente (detalle del cliente)
     public static function mascotasPorCliente(): array
     {

@@ -47,6 +47,11 @@
           <?php echo htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?>
         </div>
       <?php endif; ?>
+      <?php if (isset($_SESSION['exito_cliente'])): ?>
+        <div class="alerta-exito" role="status">
+          <?php echo htmlspecialchars($_SESSION['exito_cliente']); unset($_SESSION['exito_cliente']); ?>
+        </div>
+      <?php endif; ?>
 
       <div class="tarjeta">
 
@@ -173,6 +178,7 @@
                 <th>Teléfono</th>
                 <th>Correo</th>
                 <th>Ciudad / Estado</th>
+                <th>Acción</th>
               </tr>
             </thead>
             <tbody>
@@ -183,6 +189,12 @@
                   <td><?= htmlspecialchars($ce['telefono']) ?></td>
                   <td><?= htmlspecialchars($ce['correo']) ?></td>
                   <td><?= htmlspecialchars(($ce['ciudad'] ?? '') . ', ' . ($ce['estado'] ?? '')) ?></td>
+                  <td>
+                    <form action="../controllers/reactivar_cliente.php" method="POST" onsubmit="return confirm('¿Reactivar a este cliente?');">
+                      <input type="hidden" name="id_cliente" value="<?= (int)$ce['id_cliente'] ?>">
+                      <button type="submit" class="btn btn-chico">Reactivar</button>
+                    </form>
+                  </td>
                 </tr>
               <?php endforeach; ?>
             </tbody>

@@ -71,7 +71,7 @@ class PagosAdmin
     }
 
     // ---------- Pagos de servicios (citas y hotel) ----------
-    // $tipo/$id: para buscar un solo servicio sin el limite de 200 de la lista
+    // $tipo/$id: para buscar un solo servicio (la lista completa muestra todo lo pendiente y los 200 pagados mas recientes)
     public static function servicios(PDO $db, string $tipo = '', int $id = 0): array
     {
         self::preparar($db);
@@ -86,7 +86,7 @@ class PagosAdmin
                 LEFT JOIN clientes cl ON cl.id_cliente = c.cliente
                 LEFT JOIN mascotas m ON m.id_mascota = c.mascota
                 LEFT JOIN servicios s ON s.id_servicio = c.servicio
-                " . ($id > 0 ? "WHERE c.id_cita = " . (int)$id : "ORDER BY fecha DESC LIMIT 200");
+                " . ($id > 0 ? "WHERE c.id_cita = " . (int)$id : "ORDER BY fecha DESC");
         $citas = ($tipo === '' || $tipo === 'cita') ? $db->query($sql)->fetchAll(PDO::FETCH_ASSOC) : [];
         foreach ($citas as $f) {
             $f['tipo'] = 'cita';
@@ -103,7 +103,7 @@ class PagosAdmin
                 FROM hotel h
                 LEFT JOIN clientes cl ON cl.id_cliente = h.cliente
                 LEFT JOIN mascotas m ON m.id_mascota = h.mascota
-                " . ($id > 0 ? "WHERE h.id_reservacion = " . (int)$id : "ORDER BY h.fecha_entrada DESC LIMIT 200");
+                " . ($id > 0 ? "WHERE h.id_reservacion = " . (int)$id : "ORDER BY h.fecha_entrada DESC");
         $reservas = ($tipo === '' || $tipo === 'hotel') ? $db->query($sql)->fetchAll(PDO::FETCH_ASSOC) : [];
         foreach ($reservas as $f) {
             $f['tipo'] = 'hotel';
@@ -136,6 +136,18 @@ class PagosAdmin
             $salida[] = $f;
         }
         usort($salida, fn($a, $b) => strcmp((string)$b['fecha'], (string)$a['fecha']));
+        if ($id === 0) {
+            // Los que deben dinero (o tienen dinero por devolver) siempre se ven;
+            // de los ya pagados solo los 200 mas recientes
+            $lista = [];
+            $pagados = 0;
+            foreach ($salida as $f) {
+                if ($f['estado'] !== 'pagado' || $pagados++ < 200) {
+                    $lista[] = $f;
+                }
+            }
+            $salida = $lista;
+        }
         return $salida;
     }
 
