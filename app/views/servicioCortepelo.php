@@ -23,7 +23,7 @@ function old(string $clave): string
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Esta vista se muestra desde /controllers/, asi que las rutas relativas
-       (css, imagenes, links del sidebar) se calculan desde /views/ -->
+       (css, imagenes, links del sidebar) se cal`culan desde /views/ -->
   <base href="../views/">
   <title>Veterinaria PetCare - Corte de pelo</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
