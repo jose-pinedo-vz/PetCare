@@ -187,11 +187,21 @@ try {
 
         // Abandono: mas de 10 dias despues de la salida y ya avisado -> Adopcion y venta
         if ($accion === 'detalle_adopcion') {
-            $resultado = Hotel::pasarReservacionAAdopcion($id);
+            // El empleado elige: adopcion (sin precio) o venta (con precio)
+            $precio = 0.0;
+            if (($datos['destino'] ?? '') === 'venta') {
+                $textoPrecio = trim((string) ($datos['precio'] ?? ''));
+                if (!preg_match('/^\d{1,6}(\.\d{1,2})?$/', $textoPrecio) || (float) $textoPrecio <= 0) {
+                    errorHotelAccion(422, 'Escribe un precio de venta mayor a $0 con máximo dos decimales.');
+                }
+                $precio = (float) $textoPrecio;
+            }
+            $resultado = Hotel::pasarReservacionAAdopcion($id, $precio);
             if (isset($resultado['error'])) {
                 errorHotelAccion(409, $resultado['error']);
             }
-            responderHotelAccion(200, ['exito' => true, 'mensaje' => $reservacion['mascota_nombre'] . ' pasó a Adopción y venta.']);
+            $destino = $precio > 0 ? 'venta ($' . number_format($precio, 2) . ')' : 'adopción';
+            responderHotelAccion(200, ['exito' => true, 'mensaje' => $reservacion['mascota_nombre'] . ' pasó a Adopción y venta como ' . $destino . '.']);
         }
 
         // Fallecimiento: se paga el seguro desde la caja abierta, se avisa al dueno y la mascota se desactiva

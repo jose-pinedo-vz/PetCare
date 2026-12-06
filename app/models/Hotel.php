@@ -925,8 +925,10 @@ class Hotel
 
     // Copia la mascota de la reservacion a Adopcion y venta, la desactiva y marca la reservacion como Abandonada.
     // Se llama dentro de una transaccion abierta.
-    private static function moverMascotaAAdopcion(PDO $conexion, array $r): void
+    private static function moverMascotaAAdopcion(PDO $conexion, array $r, float $precioVenta = 0.0): void
     {
+                // Con precio pasa a venta (Disponible); sin precio, a adopcion
+                $estadoAnimal = $precioVenta > 0 ? 'Disponible' : 'Adopcion';
                 $m = $conexion->prepare("SELECT * FROM mascotas WHERE id_mascota = ?");
                 $m->execute([(int) $r['mascota']]);
                 $mascota = $m->fetch(PDO::FETCH_ASSOC);
@@ -938,7 +940,7 @@ class Hotel
                             caracteristicas, fotografia, procedencia, fecha_de_ingreso,
                             costo_de_adquisicion, precio_de_venta, estado, vacunas,
                             desparasitacion, observaciones
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), 0, 0, 'Adopcion', ?, ?, ?)
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), 0, ?, ?, ?, ?, ?)
                     ");
                     $ins->execute([
                         $id,
@@ -951,10 +953,12 @@ class Hotel
                         trim((string) ($mascota['temperamento'] ?? '')) ?: 'Sin datos',
                         $mascota['fotografia'] ?? '',
                         'Abandonada en el hotel (reservacion ' . (int) $r['id_reservacion'] . ', mascota ' . $mascota['nombre'] . ')',
+                        round($precioVenta, 2),
+                        $estadoAnimal,
                         (string) ($mascota['vacunas'] ?? ''),
                         // desparasitacion es fecha obligatoria en animal_venta
                         (strtotime((string) ($mascota['ultima_desparasitacion'] ?? '')) ? date('Y-m-d', strtotime((string) $mascota['ultima_desparasitacion'])) : date('Y-m-d')),
-                        'Pasada a adopcion por abandono de ' . self::DIAS_ABANDONO . ' dias en el hotel',
+                        'Pasada a ' . ($precioVenta > 0 ? 'venta' : 'adopcion') . ' por abandono de ' . self::DIAS_ABANDONO . ' dias en el hotel',
                     ]);
                     $conexion->prepare("UPDATE mascotas SET esta_activo = 0 WHERE id_mascota = ?")
                         ->execute([(int) $mascota['id_mascota']]);
@@ -1088,7 +1092,7 @@ class Hotel
 
     // Pasa a Adopcion y venta una mascota abandonada (con un clic desde Detalles hotel).
     // Reglas: lleva mas de 10 dias despues de su salida y ya se le aviso al cliente.
-    public static function pasarReservacionAAdopcion(int $id): array
+    public static function pasarReservacionAAdopcion(int $id, float $precioVenta = 0.0): array
     {
         $conexion = ConexionDB::obtenerConexion();
         try {
@@ -1108,7 +1112,7 @@ class Hotel
                 $conexion->rollBack();
                 return ['error' => 'Primero envía el aviso de estadía al dueño.'];
             }
-            self::moverMascotaAAdopcion($conexion, $r);
+            self::moverMascotaAAdopcion($conexion, $r, $precioVenta);
             $conexion->commit();
         } catch (Throwable $e) {
             if ($conexion->inTransaction()) {

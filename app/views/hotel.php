@@ -421,7 +421,9 @@ $estadosReservacion = [
                                                 <?php endif; ?>
                                                 <?php if ($puedeAdopcion): ?>
                                                     <button type="button" class="btn btn-aviso btn-chico" data-detalle-accion="detalle_adopcion" data-id="<?= (int) $h['id_reservacion'] ?>" data-mascota="<?= $escapar($h['mascota']) ?>"
-                                                        <?= $avisoEnviado ? '' : 'disabled title="Primero envía el aviso al dueño"' ?>>Pasar a adopción y venta</button>
+                                                        <?= $avisoEnviado ? '' : 'disabled title="Primero envía el aviso al dueño"' ?>>Pasar a adopción</button>
+                                                    <button type="button" class="btn btn-aviso btn-chico" data-detalle-accion="detalle_adopcion" data-destino="venta" data-id="<?= (int) $h['id_reservacion'] ?>" data-mascota="<?= $escapar($h['mascota']) ?>"
+                                                        <?= $avisoEnviado ? '' : 'disabled title="Primero envía el aviso al dueño"' ?>>Pasar a venta</button>
                                                 <?php endif; ?>
                                                 <?php if (strtolower(trim((string) $h['estado'])) === 'en jaula' && !$puedeOperarCajaSesion): ?>
                                                 <span class="nota-campo">Si falleció, lo marca alguien con caja abierta (pago del seguro).</span>
