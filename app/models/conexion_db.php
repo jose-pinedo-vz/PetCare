@@ -40,6 +40,34 @@ class ConexionDB
         }
     }
 
+    // Si el usuario de la sesion ya no esta activo, se cierra su sesion
+    private static function cerrarSesionInactiva(PDO $conexion): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE || empty($_SESSION['usuario']) || empty($_SESSION['id_usuario'])) {
+            return;
+        }
+        $stmt = $conexion->prepare("SELECT estado FROM usuarios WHERE id_usuario = ?");
+        $stmt->execute([(int)$_SESSION['id_usuario']]);
+        if (strtolower(trim((string)$stmt->fetchColumn())) === 'activo') {
+            return;
+        }
+        $_SESSION = [];
+        session_destroy();
+        $esPeticionDatos = stripos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false
+            || stripos((string)($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json') !== false
+            || isset($_GET['accion']);
+        if ($esPeticionDatos) {
+            http_response_code(401);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => false, 'exito' => false, 'error' => 'Sesión no válida.', 'mensaje' => 'Sesión no válida.']);
+        } else {
+            $script = (string)($_SERVER['SCRIPT_NAME'] ?? '');
+            $pos = strpos($script, '/app/');
+            header('Location: ' . ($pos !== false ? substr($script, 0, $pos) . '/app/views/login.php' : '/'));
+        }
+        exit;
+    }
+
     public static function obtenerConexion(): PDO
     {
         if (self::$conexion !== null)
@@ -72,7 +100,8 @@ class ConexionDB
             self::$conexion = new PDO($dsn, $user, $pass);
             self::$conexion->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             self::$conexion->exec("SET time_zone = '" . (new DateTime('now'))->format('P') . "'");
-            
+            self::cerrarSesionInactiva(self::$conexion);
+
             return self::$conexion;
 
         } catch (PDOException $e) {
