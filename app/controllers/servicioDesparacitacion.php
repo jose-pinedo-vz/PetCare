@@ -19,6 +19,7 @@ function errorSession($mensaje)
     $_SESSION['oldProductoUtilizado'] = trim($_POST['ProductoUtilizado'] ?? '');
     $_SESSION['oldFecha'] = trim($_POST['fecha'] ?? '');
     $_SESSION['oldDicis'] = trim($_POST['Dicis'] ?? '');
+    $_SESSION['oldPiezas'] = trim($_POST['Piezas'] ?? '');
     $_SESSION['oldObservaciones'] = trim($_POST['observaciones'] ?? '');
 
 
@@ -39,21 +40,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
     $ProductoUtilizado = trim($_POST['ProductoUtilizado'] ?? '');
     $ProximaCita = trim($_POST['fecha'] ?? '');
     $Docies = trim($_POST['Dicis'] ?? '');
+    $Piezas = trim($_POST['Piezas'] ?? '');
     $Observaciones = trim($_POST['observaciones'] ?? '');
 
     $errores = [];
 
-    if ($TipoDesparacitacion === '' || $ProductoUtilizado === '' || $ProximaCita === '' || $Docies === '') {
+    if ($TipoDesparacitacion === '' || $ProductoUtilizado === '' || $ProximaCita === '' || $Docies === '' || $Piezas === '') {
         $errores[] = "Todos los campos son obligatorios.";
     }
     if ($Docies !== '') {
         if (filter_var($Docies, FILTER_VALIDATE_FLOAT) === false) {
             $errores[] = "El valor ingresado para Dosis debe ser un número válido.";
-        } elseif ((float)$Docies <= 0 || (float)$Docies > 10000) {
-            $errores[] = "La dosis debe ser mayor a 0 y no mayor a 10000.";
+        } elseif ((float)$Docies <= 0 || (float)$Docies > 1000) {
+            $errores[] = "La dosis debe ser mayor a 0 y no mayor a 1000.";
         } else {
             $Docies = (float)$Docies;
         }
+    }
+    // Piezas del producto que se usaron
+    if ($Piezas !== '' && (filter_var($Piezas, FILTER_VALIDATE_INT) === false || (int)$Piezas < 1 || (int)$Piezas > 99)) {
+        $errores[] = "Las piezas usadas deben ser un número entero de 1 a 99.";
     }
     if ($ProximaCita !== '') {
         $d = DateTime::createFromFormat('Y-m-d', $ProximaCita);
@@ -79,9 +85,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
     // validados
     $idEmpleado =  ConexionesClientes::consultarResponsablePorConsulta($id_cita);
     
-    $insercion = ConexionesClientes::insertarDesparacitacion($id_cita, $TipoDesparacitacion, $ProductoUtilizado, $ProximaCita, $Docies, $idEmpleado, $Observaciones);
-    if (!$insercion) {
-        errorSession("Error al guardar la información. Por favor, inténtelo de nuevo.");
+    $insercion = ConexionesClientes::insertarDesparacitacion($id_cita, $TipoDesparacitacion, $ProductoUtilizado, $ProximaCita, $Docies, $idEmpleado, $Observaciones, (int)$Piezas);
+    if ($insercion !== true) {
+        errorSession(is_string($insercion) ? $insercion : "Error al guardar la información. Por favor, inténtelo de nuevo.");
         header("Location: ../views/desparasitacion.php");
         exit();
     }
