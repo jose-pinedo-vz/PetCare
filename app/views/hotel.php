@@ -351,7 +351,7 @@ $estadosReservacion = [
 
                     <?php if ($puedeVerSeguro): ?>
                     <div class="inventario-tarjeta" style="margin-bottom: 14px;">
-                        <h3>Seguro por defecto (mascotas nuevas)</h3>
+                        <h3>Seguro por mascota (igual para todas)</h3>
                         <p>$<?= number_format($seguroMascota, 2) ?></p>
                         <?php if ($puedeCambiarSeguro): ?>
                             <div class="barra-acciones" style="margin-top: 8px;">
@@ -413,7 +413,7 @@ $estadosReservacion = [
                                                     <span class="historial-estado cancelada">Vencida hace <?= $diasVencida ?> <?= $diasVencida === 1 ? 'día' : 'días' ?></span>
                                                 <?php endif; ?>
                                             </td>
-                                            <?php if ($puedeVerSeguro): ?><td><?= $h['seguro'] === null ? 'Sin capturar' : '$' . number_format((float) $h['seguro'], 2) ?></td><?php endif; ?>
+                                            <?php if ($puedeVerSeguro): ?><td>$<?= number_format($seguroMascota, 2) ?></td><?php endif; ?>
                                             <td><?= $avisoEnviado ? 'Enviado' : 'Sin enviar' ?></td>
                                             <td class="acciones">
                                                 <?php if ($diasFaltan <= 1): ?>

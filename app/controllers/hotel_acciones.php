@@ -201,10 +201,6 @@ try {
             if ($largoCausa < 10 || $largoCausa > 500) {
                 errorHotelAccion(422, 'Escribe cómo o por qué falleció (de 10 a 500 caracteres).');
             }
-            // Cada mascota tiene su seguro; sin monto capturado no se puede marcar fallecida
-            if ($reservacion['mascota_seguro'] === null) {
-                errorHotelAccion(409, 'Esta mascota no tiene seguro capturado. Un administrador o gerente debe capturarlo en Editar mascota antes de marcarla fallecida.');
-            }
             require_once __DIR__ . '/../models/CorteCaja.php';
             $db = ConexionDB::obtenerConexion();
             $idEmpleado = (int) ($_SESSION['id_empleado'] ?? 0);
@@ -215,7 +211,9 @@ try {
             if (CorteCaja::arqueoPendiente((int) $corte['id'])) {
                 errorHotelAccion(409, CorteCaja::AVISO_ARQUEO);
             }
-            $seguro = round((float) $reservacion['mascota_seguro'], 2);
+            // Un solo seguro para todas las mascotas
+            require_once __DIR__ . '/../models/Parametros.php';
+            $seguro = Parametros::seguroMascota();
             // Marcar fallecida y pagar el seguro van juntos: si algo falla no se guarda nada
             $resultado = Hotel::marcarFallecida($id, $causa, function (PDO $conexion) use ($corte, $idEmpleado, $reservacion, $id, $seguro) {
                 CorteCaja::registrarMovimiento(
@@ -253,7 +251,7 @@ try {
         }
     }
 
-    // Monto del seguro por mascota (parametro de configuracion)
+    // Monto del seguro (igual para todas las mascotas)
     if ($accion === 'seguro_guardar') {
         if (!in_array($rol, ['admin', 'gerente'], true)) {
             errorHotelAccion(403, 'Solo administrador o gerente pueden cambiar el seguro.');
