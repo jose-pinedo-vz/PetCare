@@ -323,6 +323,38 @@ unset($_SESSION['error']);
           </div>
 
           <div class="tarjeta">
+            <h2>Historial de desparasitación</h2>
+            <div class="tabla-envoltura">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Producto</th>
+                    <th>Dosis</th>
+                    <th>Próxima aplicación</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php $historialDesp = $datos['desparasitaciones'] ?? []; ?>
+                  <?php if (empty($historialDesp)): ?>
+                    <tr><td colspan="5"><?php echo $idMascota > 0 ? 'Esta mascota no tiene desparasitaciones registradas en el sistema' : 'Primero seleccione una mascota' ?></td></tr>
+                  <?php endif; ?>
+                  <?php foreach ($historialDesp as $dsp): ?>
+                    <tr>
+                      <td><?php echo htmlspecialchars(formatearFechaEsp((string)($dsp['fecha'] ?? ''))) ?></td>
+                      <td><?php echo htmlspecialchars((string)($dsp['tipo'] ?? '')) ?></td>
+                      <td><?php echo htmlspecialchars((string)($dsp['producto_utilizado'] ?? '')) ?></td>
+                      <td><?php echo htmlspecialchars((string)($dsp['dosis'] ?? '')) ?></td>
+                      <td><?php echo htmlspecialchars(formatearFechaEsp((string)($dsp['proxima_aplicacion'] ?? ''))) ?></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="tarjeta">
             <h2>Vacunas de la mascota</h2>
             <div class="tabla-envoltura">
               <table>

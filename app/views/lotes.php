@@ -245,11 +245,11 @@ foreach ($lotes as $lote){
 		<form id="formulario-lote" action="../controllers/lotes.php" method="post" novalidate>
 			<div class="lote-formulario">
 				<div class="lote-campo">
-					<label for="lote-id">Código de lote</label>
+					<label for="lote-id">Código de lote *</label>
 					<input class="campo" id="lote-id" name="lote" type="text" maxlength="20" value="<?= $escapar($loteAnterior['lote'] ?? $codigo ?? '') ?>" readonly required>
 				</div>
 				<div class="lote-campo contenedor-buscador">
-					<label for="lote-producto">Producto</label>
+					<label for="lote-producto">Producto *</label>
 					<input
 						class="campo"
 						id="lote-producto"
@@ -287,18 +287,18 @@ foreach ($lotes as $lote){
 				</div>
 				<div class="lote-campo">
 					<label for="lote-caducidad">Fecha de caducidad</label>
-					<input class="campo" id="lote-caducidad" name="fecha_caducidad" type="date" value="<?= $escapar($loteAnterior['fecha_caducidad'] ?? '') ?>">
+					<input class="campo" id="lote-caducidad" name="fecha_caducidad" type="date" min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+6 years')) ?>" value="<?= $escapar($loteAnterior['fecha_caducidad'] ?? '') ?>">
 				</div>
 				<div class="lote-campo">
-					<label for="lote-precio">Precio de compra</label>
+					<label for="lote-precio">Precio de compra *</label>
 					<input class="campo" id="lote-precio" name="precio_compra" type="number" min="0.01" step="0.01" value="<?= $escapar($loteAnterior['precio_compra'] ?? '') ?>" required>
 				</div>
 				<div class="lote-campo">
-					<label for="lote-ubicacion">Ubicación estantería</label>
-					<input class="campo" id="lote-ubicacion" name="ubicacion" type="text" maxlength="20" pattern="(?=.*[a-zA-ZñÑ])(?=.*\d)(?=.*[\-_])[a-zA-Z0-9ñÑ_\-]+" value="<?= $escapar($loteAnterior['ubicacion'] ?? '') ?>" required>
+					<label for="lote-ubicacion">Ubicación estantería *</label>
+					<input class="campo" id="lote-ubicacion" name="ubicacion" type="text" maxlength="20" placeholder="Ej. A-01 (letra, guion y número)" title="Letra, número y guion o guion bajo. Ej. A-01, EST-3" pattern="(?=.*[a-zA-ZñÑ])(?=.*\d)(?=.*[\-_])[a-zA-Z0-9ñÑ_\-]+" value="<?= $escapar($loteAnterior['ubicacion'] ?? '') ?>" required>
 				</div>
 				<div class="lote-campo">
-					<label for="lote-cantidad">Cantidad</label>
+					<label for="lote-cantidad">Cantidad *</label>
 					<input class="campo" id="lote-cantidad" name="cantidad" type="number" min="1" step="1" value="<?= $escapar($loteAnterior['cantidad'] ?? '') ?>" required>
 				</div>
 			</div>

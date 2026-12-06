@@ -232,11 +232,13 @@
                 // Solo si sigue pendiente (no atendida, pagada ni ya cancelada)
                 $query = "UPDATE citas
                     SET estado_cita = 'cancelada',  estado = 'No asistió'
-                    WHERE id_cita = ? AND estado_cita = 'pendiente'";
+                    WHERE id_cita = ? AND estado_cita = 'pendiente' AND fecha < ?";
 
+                // Solo si la hora de la cita ya paso
+                $ahora = (new DateTime('now', new DateTimeZone('America/Mexico_City')))->format('Y-m-d H:i:s');
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
-                $stml->execute([$id_cita]);
+                $stml->execute([$id_cita, $ahora]);
                 return $stml->rowCount() > 0;
             }
             catch (Exception $e)

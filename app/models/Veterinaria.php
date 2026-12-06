@@ -297,6 +297,30 @@ function historialDesparasitaciones(int $idVeterinario = 0): array {
     }
 }
 
+// Todas las desparasitaciones de una mascota, la mas reciente primero
+function historialDesparasitacionesMascota(int $id_mascota): array {
+    try {
+        $conexion = ConexionDB::obtenerConexion();
+        $consulta = $conexion->prepare("
+            SELECT DATE(d.fecha_actual) AS fecha,
+                   d.tipo,
+                   COALESCE(p.nombre, d.producto_utilizado) AS producto_utilizado,
+                   d.dosis,
+                   d.proxima_aplicacion
+            FROM servicio_desparasitacion d
+            INNER JOIN citas c ON d.id_cita = c.id_cita
+            LEFT JOIN productos p ON d.producto_utilizado = p.id_producto
+            WHERE c.mascota = ?
+            ORDER BY d.fecha_actual DESC, d.id_desparasitacion DESC
+        ");
+        $consulta->execute([$id_mascota]);
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Exception $error) {
+        error_log($error->getMessage());
+        return [];
+    }
+}
+
 function historialFichasMascota(int $id_mascota): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
@@ -595,6 +619,9 @@ class Veterinaria {
         return obtenerIdVeterinario($idUsuario);
     }
 
+    public static function historialDesparasitacionesMascota(int $id_mascota): array {
+        return historialDesparasitacionesMascota($id_mascota);
+    }
     public static function historialDesparasitaciones(int $idVeterinario = 0): array {
         return historialDesparasitaciones($idVeterinario);
     }

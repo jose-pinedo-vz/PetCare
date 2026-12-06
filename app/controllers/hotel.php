@@ -109,6 +109,13 @@ function validar_datos_hotel(array $datos) {
         } elseif ($fechaSalida < $ahora) {
             $errores[] = "La fecha y hora de salida no pueden ser anteriores a la fecha y hora actual.";
         }
+        // La salida tambien debe ser en horario del hotel: de 8:00 a.m. a 9:00 p.m.
+        if ($fechaSalida instanceof DateTime) {
+            $horaSalida = (int)$fechaSalida->format('Hi');
+            if ($horaSalida < 800 || $horaSalida > 2100) {
+                $errores[] = "La mascota solo puede salir del hotel de 8:00 a.m. a 9:00 p.m.";
+            }
+        }
     }
     if ($fechaEntrada instanceof DateTime && $fechaSalida instanceof DateTime) {
         if ($fechaSalida->format('Y-m-d') <= $fechaEntrada->format('Y-m-d')) {

@@ -255,3 +255,33 @@ async function ejecutarFetchNoAsistio(idCita) {
         window.location.reload();
     }
 }
+
+// Muestra "No hay coincidencias" en cada tabla cuando la busqueda oculta todas sus citas
+function actualizarSinCoincidencias()
+{
+    document.querySelectorAll('tbody').forEach(tbody =>
+    {
+        const filas = tbody.querySelectorAll('tr[data-fecha]');
+        if (!filas.length) return;
+        let aviso = tbody.querySelector('tr.sin-coincidencias');
+        if (!aviso)
+        {
+            aviso = document.createElement('tr');
+            aviso.className = 'sin-coincidencias';
+            const celda = document.createElement('td');
+            celda.colSpan = tbody.closest('table')?.querySelectorAll('thead th').length || 1;
+            celda.textContent = 'No hay coincidencias para la búsqueda.';
+            aviso.appendChild(celda);
+            tbody.appendChild(aviso);
+        }
+        aviso.hidden = [...filas].some(f => !f.classList.contains('oculto'));
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function()
+{
+    const nombre = document.getElementById('buscarNombre');
+    const fecha = document.getElementById('fecha');
+    if (nombre) nombre.addEventListener('input', actualizarSinCoincidencias);
+    if (fecha) fecha.addEventListener('change', actualizarSinCoincidencias);
+});

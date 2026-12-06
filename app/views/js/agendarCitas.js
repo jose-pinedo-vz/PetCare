@@ -630,7 +630,8 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById('hMontoRecibido').value = MontoResivido;
             document.getElementById('hReferencia').value = referencia;
             document.getElementById('hNumeroTarjeta').value = numTarjeta;
-            document.getElementById('hVencimiento').value = document.getElementById('vencimientoTarjeta')?.value || '';
+            const vencTxt = document.getElementById('vencimientoTarjeta')?.value || '';
+            document.getElementById('hVencimiento').value = typeof vencimientoAAAAMM === 'function' ? vencimientoAAAAMM(vencTxt) : vencTxt;
             document.getElementById('hCvv').value = document.getElementById('cvvTarjeta')?.value || '';
             document.getElementById('hTitular').value = titular;
 
