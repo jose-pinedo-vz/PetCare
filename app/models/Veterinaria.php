@@ -8,25 +8,58 @@ if (file_exists(__DIR__ . '/conexion_db.php')) {
     require_once __DIR__ . '/../../conexion_db.php';
 }
 
-function listaMascotas(): array {
+function listaMascotas(?int $idVeterinario = null): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
+
         $sql = "
-            SELECT m.id_mascota, m.nombre, CONCAT(c.nombre, ' ' , c.apellido)AS nombreCliente
-            FROM mascotas m, clientes c
-            WHERE m.id_cliente = c.id_cliente AND m.esta_activo = 1
+            SELECT m.id_mascota, m.nombre,
+                   CONCAT(c.nombre, ' ', c.apellido) AS nombreCliente
+            FROM mascotas m
+            INNER JOIN clientes c
+                ON m.id_cliente = c.id_cliente
+            WHERE m.esta_activo = 1
         ";
 
-        $resultado = $conexion -> query($sql);
+        $parametros = [];
 
-        if (!$resultado) {
-            return [];
+        if ($idVeterinario !== null) {
+            $sql .= "
+                AND (
+                    m.id_veterinario = ?
+                    OR EXISTS (
+                        SELECT 1
+                        FROM citas ci
+                        INNER JOIN servicios s
+                            ON ci.servicio = s.id_servicio
+                        WHERE ci.mascota = m.id_mascota
+                        AND ci.empleado = ?
+                        AND s.categoria = 'Salud'
+                        AND ci.estado_cita IN (
+                            'pendiente',
+                            'atendida',
+                            'pagada'
+                        )
+                    )
+                )
+            ";
+
+            $parametros = [
+                $idVeterinario,
+                $idVeterinario
+            ];
         }
 
-        return $resultado -> fetchAll(PDO::FETCH_ASSOC);
+        $resultado = $conexion->prepare($sql);
+        $resultado->execute($parametros);
+
+        return $resultado->fetchAll(PDO::FETCH_ASSOC);
 
     } catch (Exception $error) {
-        error_log("Error al obtener la lista de mascotas " . $error -> getMessage());
+        error_log(
+            "Error al obtener mascotas: " . $error->getMessage()
+        );
+
         return [];
     }
 }
@@ -360,31 +393,6 @@ function editarVacuna(int $id, string $nombre, int $especie): bool {
     }
 }
 
-/* function conseguirHistorialVacuna(int $id){ */
-/*     try{ */
-/*         $conexion = ConexionDB::obtenerConexion(); */
-/**/
-/*         $sql = "select */
-/*                     v.id_mascota, */
-/*                     v.fecha_aplicacion, */
-/*                     lv.nombre AS vacuna, */
-/*                     v.lote, */
-/*                     v.fecha_proxima */
-/*                 from vacunas v */
-/*                 inner join lista_vacunas lv */
-/*                     ON v.vacuna_puesta = lv.id */
-/*                 where v.id_mascota = ? */
-/*                 order by v.fecha_aplicacion DESC"; */
-/*         $consulta = $conexion->prepare($sql); */
-/*         $consulta->execute([$id]); */
-/**/
-/*         return $consulta-fetchall(PDO::FETCH_ASSOC); */
-/**/
-/*     } catch (Exception $error){ */
-/*         error_log("Error al eliminar vacuna: " . $error->getMessage()); */
-/*         return false; */
-/*     } */
-/* } */
 
 function eliminarVacuna(int $id): bool {
     try {
@@ -526,8 +534,8 @@ function obtenerAccesoVeterinario(int $idAcceso, int $idVeterinario): ?array {
 
 class Veterinaria {
 
-    public static function listaMascotas(): array {
-        return listaMascotas();
+    public static function listaMascotas(?int $idVeterinario=null): array {
+        return listaMascotas($idVeterinario);
     }
 
     public static function obtenerNombreMascota(int $id_mascota): array {

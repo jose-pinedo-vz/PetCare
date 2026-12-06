@@ -150,6 +150,16 @@ unset($_SESSION['error']);
 
       <div class="encabezado-pagina">
         <h1>Datos de la mascota</h1>
+        <?php if (!empty($_SESSION['acceso_veterinario'])): ?> 
+          <div class="tarjeta">
+            <p>Estás consultando los pacientes de otro veterinario.</p>
+            <a class="btn" href="citas.php">Ver citas del veterinario</a>
+            <form method="POST" action="../controllers/veterinaria_acceso.php">
+              <input type="hidden"name="accion"value="cerrarAcceso">
+              <button type="submit" class="btn">Cerrar acceso compartido</button>
+            </form>
+          </div>
+        <?php endif; ?>
       </div>
 
       <?php if ($mensajeError): ?>
