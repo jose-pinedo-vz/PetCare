@@ -160,10 +160,17 @@ function old(string $clave): string
       </fieldset>
 
       <fieldset>
-          <div class="campo-completo">
-            <label class="label-campo" for="accesorios">Accesorios: *</label>
-            <input type="text" class="campo" id="accesorios" name="accesorios" maxlength="100"
-              placeholder="Ej. Moño, pañoleta o ninguno" value="<?= old('oldAccesorios'); unset($_SESSION['oldAccesorios']);?>">
+          <div>
+            <label class="label-campo" for="Accesorios">Accesorios *:</label>
+            <select class="campo" name="Accesorios" id="Accesorios" required>
+
+              <?php if (!empty($_SESSION['oldAccesorios'])) { ?>
+                <option value="<?php echo htmlspecialchars((string)($_SESSION['oldAccesorios'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldAccesorios'] ?? '')); unset($_SESSION['oldAccesorios']); ?></option>
+              <?php } else { ?> <option value="">Selecciona una opción</option> <?php }?>
+
+              <option value="Si">Sí</option>
+              <option value="No">No</option>
+            </select>
           </div>
 
         <div class="campo-completo">
