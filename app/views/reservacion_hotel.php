@@ -167,7 +167,8 @@ $horariosMedicamentosComunes = [
                   <?php foreach ($mascota as $registroMascota): ?>
                     <li
                       data-id="<?= (int)$registroMascota['id_mascota'] ?>"
-                      data-cliente="<?= (int)$registroMascota['id_cliente'] ?>"><?= htmlspecialchars('Id: ' . $registroMascota['id_mascota'] . ' - ' . $registroMascota['nombre'] . ' (' . $registroMascota['especie'] . ')', ENT_QUOTES, 'UTF-8') ?></li>
+                      data-cliente="<?= (int)$registroMascota['id_cliente'] ?>"
+                      data-tamanio="<?= htmlspecialchars((string)($registroMascota['tamanio'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars('Id: ' . $registroMascota['id_mascota'] . ' - ' . $registroMascota['nombre'] . ' (' . $registroMascota['especie'] . ')', ENT_QUOTES, 'UTF-8') ?></li>
                   <?php endforeach; ?>
                 </ul>
                 <input type="hidden" id="mascota_id_oculto" name="id_mascota" value="<?= $mascotaSeleccionada ? (int)$mascotaSeleccionada['id_mascota'] : '' ?>">
@@ -211,7 +212,7 @@ $horariosMedicamentosComunes = [
               </div>
               <div>
                 <label class="label-campo" for="precio_noche">Precio por noche *:</label>
-                <input type="number" class="campo" id="precio_noche" name="precio_noche" step="0.01" min="0" value="<?= $valorCampo('precio_noche', '180.00') ?>" required>
+                <input type="number" class="campo" id="precio_noche" name="precio_noche" step="0.01" min="<?= Hotel::PRECIO_NOCHE_MINIMO ?>" value="<?= $valorCampo('precio_noche', '180.00') ?>" required>
               </div>
 
               <div>

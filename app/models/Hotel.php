@@ -127,6 +127,20 @@ class Hotel
             $bloquearJaula->execute([(int) $datos['id_jaula']]);
             $estadoJaula = $bloquearJaula->fetchColumn();
 
+            // La jaula debe ser del tamaño de la mascota o mas grande
+            $errorTamano = self::errorTamanoJaula($conexion, (int) $datos['id_mascota'], (int) $datos['id_jaula']);
+            if ($errorTamano !== null) {
+                $conexion->rollBack();
+                return ['error' => $errorTamano];
+            }
+
+            // Una estancia vencida sin finalizar sigue ocupando la jaula
+            $vencida = self::estanciaVencidaEnJaula($conexion, (int) $datos['id_jaula']);
+            if ($vencida !== null) {
+                $conexion->rollBack();
+                return ['error' => 'La jaula tiene una estancia vencida sin finalizar (reservación ' . $vencida . '). Finalízala antes de volver a reservar esta jaula.'];
+            }
+
             $empalme = $conexion->prepare("
                 SELECT 1
                 FROM hotel h
@@ -186,6 +200,46 @@ class Hotel
         }
     }
 
+    // Tamaño como numero: chico/pequeño 1, mediano 2, grande 3 (0 si no se sabe)
+    private static function nivelTamano(?string $tamano): int
+    {
+        $t = strtr(mb_strtolower(trim((string) $tamano), 'UTF-8'), ['ñ' => 'n']);
+        $niveles = ['chico' => 1, 'pequeno' => 1, 'mediano' => 2, 'grande' => 3];
+        return $niveles[$t] ?? 0;
+    }
+
+    // Mensaje si la jaula es mas chica que la mascota (null si cabe)
+    private static function errorTamanoJaula(PDO $conexion, int $idMascota, int $idJaula): ?string
+    {
+        $m = $conexion->prepare("SELECT tamanio FROM mascotas WHERE id_mascota = ?");
+        $m->execute([$idMascota]);
+        $j = $conexion->prepare("SELECT tamano FROM jaula WHERE id = ?");
+        $j->execute([$idJaula]);
+        $tamMascota = (string) $m->fetchColumn();
+        $tamJaula = (string) $j->fetchColumn();
+        $nivelMascota = self::nivelTamano($tamMascota);
+        $nivelJaula = self::nivelTamano($tamJaula);
+        if ($nivelMascota === 0 || $nivelJaula === 0 || $nivelJaula >= $nivelMascota) {
+            return null;
+        }
+        return 'La jaula es de tamaño ' . mb_strtolower($tamJaula, 'UTF-8') . ' y la mascota es de tamaño ' . mb_strtolower($tamMascota, 'UTF-8')
+            . '. Elige una jaula de su tamaño o más grande.';
+    }
+
+    // Id de una estancia abierta de la jaula cuya salida ya paso (null si no hay)
+    private static function estanciaVencidaEnJaula(PDO $conexion, int $idJaula): ?int
+    {
+        $abiertos = "'" . implode("', '", self::ESTADOS_ABIERTOS) . "'";
+        $stmt = $conexion->prepare("
+            SELECT id_reservacion FROM hotel
+            WHERE id_jaula = ? AND LOWER(TRIM(estado)) IN ($abiertos) AND fecha_salida < ?
+            ORDER BY fecha_salida LIMIT 1
+        ");
+        $stmt->execute([$idJaula, date('Y-m-d H:i:s')]);
+        $id = $stmt->fetchColumn();
+        return $id === false ? null : (int) $id;
+    }
+
     private static function tieneColumna(PDO $conexion, string $tabla, string $columna): bool
     {
         try {
@@ -211,7 +265,7 @@ class Hotel
                 $sql = "
                     SELECT j.id, j.tamano, j.estado,
                         (
-                            SELECT GROUP_CONCAT(CONCAT(h.fecha_entrada, '|', h.fecha_salida) ORDER BY h.fecha_entrada SEPARATOR ',')
+                            SELECT GROUP_CONCAT(CONCAT(h.fecha_entrada, '|', IF(h.fecha_salida < :ahora, '9999-12-31 23:59:59', h.fecha_salida)) ORDER BY h.fecha_entrada SEPARATOR ',')
                             FROM hotel h
                             WHERE h.id_jaula = j.id
                                 AND LOWER(TRIM(h.estado)) IN ('por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula')
@@ -228,7 +282,9 @@ class Hotel
                     )";
             }
             $sql .= ' ORDER BY j.tamano, j.id';
-            $stmt = $conexion->query($sql);
+            // Una estancia vencida sin finalizar ocupa la jaula hasta que se finalice
+            $stmt = $conexion->prepare($sql);
+            $stmt->execute($tieneIdJaula ? [':ahora' => date('Y-m-d H:i:s')] : []);
             if ($stmt instanceof PDOStatement) {
                 return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
             }
@@ -560,6 +616,20 @@ class Hotel
                 WHERE id_reservacion = ?
             ");
             $actualizar->execute([$salidaGuardada, $salidaGuardada, $id]);
+
+            // El saldo se recalcula con las noches nuevas (misma cuenta que en Pagos)
+            $tienePagos = (bool) $conexion->query("SHOW TABLES LIKE 'pagos_hotel'")->fetchColumn();
+            $pagado = $tienePagos
+                ? "(SELECT COALESCE(SUM(p.monto), 0) FROM pagos_hotel p WHERE p.id_reservacion = hotel.id_reservacion AND p.devuelto = 0)"
+                : "0";
+            $conexion->prepare("
+                UPDATE hotel
+                SET saldo = GREATEST(ROUND(num_noches * precio_noche - COALESCE(anticipo, 0) - {$pagado}, 2), 0)
+                WHERE id_reservacion = ?
+            ")->execute([$id]);
+            // Si ya estaba pagada, vuelve a quedar por pagar
+            $conexion->prepare("UPDATE hotel SET estado = 'Por pagar' WHERE id_reservacion = ? AND LOWER(TRIM(estado)) = 'pagado' AND saldo > 0")
+                ->execute([$id]);
             $conexion->commit();
 
             return ['fecha_salida' => $salidaGuardada];
@@ -988,6 +1058,9 @@ class Hotel
     }
 
     // ---------- Hotel > Detalles hotel ----------
+    // Precio minimo por noche que acepta una reservacion
+    public const PRECIO_NOCHE_MINIMO = 180.0;
+
     public const ESTADOS_ABIERTOS = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula'];
 
     // Mascotas que ya estan hospedadas (entrada hoy o antes) con reservacion abierta
@@ -1151,6 +1224,9 @@ class Hotel
                 WHERE id_reservacion = ?
             ")->execute(['Falleció: ' . $causa, $id]);
             $conexion->prepare("UPDATE mascotas SET esta_activo = 0 WHERE id_mascota = ?")->execute([(int) $r['mascota']]);
+            // Sus citas pendientes se cancelan
+            $conexion->prepare("UPDATE citas SET estado_cita = 'cancelada' WHERE mascota = ? AND LOWER(TRIM(estado_cita)) = 'pendiente'")
+                ->execute([(int) $r['mascota']]);
             if ($pagarSeguro !== null) {
                 $pagarSeguro($conexion);
             }
