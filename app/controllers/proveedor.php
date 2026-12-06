@@ -225,7 +225,8 @@ function validar_datos($datos){
             header("Location: ../views/agregar_proveedor.php");
             exit;
         }else {
-            // Éxito: redirige a la lista de proveedores
+            // Éxito: redirige a la lista de proveedores con aviso
+            $_SESSION['mensaje_proveedores'] = 'El proveedor se agregó correctamente.';
             header('Location: ../views/proveedores.php');
             exit;
         }
@@ -383,6 +384,7 @@ function actualizar_proveedor(int $id, array $datos) {
         exit;
     }
 
+    $_SESSION['mensaje_proveedores'] = 'El proveedor se actualizó correctamente.';
     header("Location: proveedores.php");
     exit;
 }

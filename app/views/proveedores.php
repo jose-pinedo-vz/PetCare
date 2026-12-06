@@ -15,6 +15,9 @@ if (!in_array($rolSesion, ['admin', 'gerente'], true)) {
 }
 require_once __DIR__ . '/../controllers/proveedor.php';
 $proveedores = listar_proveedores();
+// Aviso de exito al agregar o editar
+$mensajeProveedores = (string)($_SESSION['mensaje_proveedores'] ?? '');
+unset($_SESSION['mensaje_proveedores']);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -34,6 +37,9 @@ $proveedores = listar_proveedores();
             <div class="encabezado-pagina">
             <h1>Proveedores</h1>
             </div>
+            <?php if ($mensajeProveedores !== ''): ?>
+                <p class="msg-success" role="status"><?= htmlspecialchars($mensajeProveedores, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
             <div class="tarjeta">
             <div class="barra-acciones-busqueda">
                 <div class="busqueda-barra" role="search">

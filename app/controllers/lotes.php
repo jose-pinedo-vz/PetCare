@@ -261,5 +261,10 @@ try {
 }
 
 unset($_SESSION['old'], $_SESSION['abrir_formulario_lote']);
+// Aviso de exito al registrar el lote
+$_SESSION['mensaje_lotes'] = [
+    'tipo' => 'success',
+    'texto' => 'El lote ' . $datos['lote'] . ' se registró correctamente.',
+];
 header('Location: ../views/lotes.php#lotes');
 exit;
