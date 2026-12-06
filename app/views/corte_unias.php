@@ -65,7 +65,7 @@ function old(string $clave): string
         
           <div class="campo-completo">
             <label class="label-campo" for="comportamiento">Comportamiento *:</label>
-            <textarea class="campo" id="comportamiento" name="comportamiento"
+            <textarea class="campo" id="comportamiento" name="comportamiento" maxlength="100"
             rows="3" placeholder="Comportamiento del animal durante el servicio"><?= old('oldComportamiento'); unset($_SESSION['oldComportamiento']); ?></textarea>
             </div>
 

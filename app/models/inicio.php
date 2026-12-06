@@ -9,7 +9,7 @@
         {
             try
             {
-                $query = 'SELECT COUNT(id_cita) AS citas FROM citas WHERE DATE(fecha) = ?';
+                $query = "SELECT COUNT(id_cita) AS citas FROM citas WHERE DATE(fecha) = ? AND estado_cita != 'cancelada'";
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 $stml->execute([$fecha]);
@@ -73,7 +73,7 @@
                 $query = "SELECT citas.fecha, citas.observacion AS motivo_de_consulta,
                     (citas.estado_cita = 'atendida') AS atendido, clientes.nombre
                 FROM citas INNER JOIN clientes ON citas.cliente = clientes.id_cliente
-                WHERE DATE(citas.fecha) = ?";
+                WHERE DATE(citas.fecha) = ? AND estado_cita != 'cancelada'";
 
                 
                 $db = ConexionDB::obtenerConexion();

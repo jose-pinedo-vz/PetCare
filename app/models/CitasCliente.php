@@ -6,8 +6,17 @@ class CitasCliente
 {
     // Mismo horario que el panel de citas: 9 a 13 y 16 a 18
     public const HORAS = ['09:00', '10:00', '11:00', '12:00', '13:00', '16:00', '17:00', '18:00'];
+    public const HORASDOMINGO = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'];
+
 
     private static ?bool $conHora = null;
+
+    public static function horasDelDia(string $fecha)
+    {
+        $d = DateTime::createFromFormat("Y-m-d", $fecha);
+        if ($d && $d->format('N') === '7') return self::HORASDOMINGO;
+        return self::HORAS;
+    }
 
     // true si la tabla citas guarda la hora en una columna aparte (fecha DATE + hora TIME)
     private static function conHora(PDO $db): bool
@@ -140,7 +149,7 @@ class CitasCliente
             $bloques = [[16 * 60, 19 * 60]];
         }
         $ocupadas = [];
-        foreach (self::HORAS as $h) {
+        foreach (self::horasDelDia($fecha) as $h) {
             $ini = self::aMinutos($h);
             $fin = $ini + $durNueva;
             // La cita debe empezar y terminar dentro del turno del empleado
@@ -210,7 +219,7 @@ class CitasCliente
         if (!$d || $d->format('Y-m-d') !== $fecha) {
             return 'La fecha no es válida.';
         }
-        if (!in_array($hora, self::HORAS, true)) {
+        if (!in_array($hora, self::horasDelDia($fecha), true)) {
             return 'Elige una hora disponible.';
         }
         // Igual que el panel de citas: desde mañana y hasta un año
@@ -274,7 +283,7 @@ class CitasCliente
         }
         // Primero se avisa si ya tiene esa cita o ese servicio ese dia
         $fechaOk = DateTime::createFromFormat('Y-m-d', $fecha);
-        if ($fechaOk && $fechaOk->format('Y-m-d') === $fecha && in_array($hora, self::HORAS, true)) {
+        if ($fechaOk && $fechaOk->format('Y-m-d') === $fecha && in_array($hora, self::horasDelDia($fecha), true)) {
             if (self::citaIgual($idMascota, $idServicio, $idEmpleado, $fecha, $hora)) {
                 return 'Ya tienes esta cita agendada (' . $nombreMascota . ', ' . $srv['nombre'] . ', '
                     . date('d/m/Y', strtotime($fecha)) . ' ' . $hora . '). Revísala en Mis citas.';

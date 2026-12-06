@@ -103,7 +103,7 @@ $maxFecha = CitasCliente::fechaMaxima();
                         <p class="aviso">Elige servicio, empleado y fecha para ver los horarios.</p>
                     <?php else: ?>
                     <div class="selector-horario">
-                        <?php foreach (CitasCliente::HORAS as $h):
+                        <?php foreach (CitasCliente::horasDelDia($fecha) as $h):
                             $oc = in_array($h, $ocupadas, true);
                         ?>
                             <button class="selector-horario__hora<?= $oc ? ' es-ocupado' : '' ?><?= $hora === $h ? ' es-seleccionado' : '' ?>" type="button" data-hora="<?= $h ?>" <?= $oc ? 'disabled' : '' ?>><?= $h ?></button>
