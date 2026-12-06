@@ -271,6 +271,7 @@ foreach ($lotes as $lote){
 								data-id="<?= (int) $producto['id_producto'] ?>"
 								data-proveedor="<?= $escapar($producto['proveedor']) ?>"
 								data-existencia-maxima="<?= (int) $producto['existencia_maxima'] ?>"
+								data-existencia-actual="<?= (int) ($producto['existencia_actual'] ?? 0) ?>"
 								data-precio-compra="<?= $escapar($producto['precio_compra_lote'] ?? '') ?>"
 								data-ubicacion="<?= $escapar($producto['ubicacion_previa'] ?? '') ?>"
 							>
