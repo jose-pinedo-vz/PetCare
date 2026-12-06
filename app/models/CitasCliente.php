@@ -6,8 +6,17 @@ class CitasCliente
 {
     // Mismo horario que el panel de citas: 9 a 13 y 16 a 18
     public const HORAS = ['09:00', '10:00', '11:00', '12:00', '13:00', '16:00', '17:00', '18:00'];
+    public const HORASDOMINGO = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'];
+
 
     private static ?bool $conHora = null;
+
+    public static function horasDelDia(string $fecha)
+    {
+        $d = DateTime::createFromFormat("Y-m-d", $fecha);
+        if ($d && $d->format('N') === '7') return self::HORASDOMINGO;
+        return self::HORAS;
+    }
 
     // true si la tabla citas guarda la hora en una columna aparte (fecha DATE + hora TIME)
     private static function conHora(PDO $db): bool
@@ -124,26 +133,17 @@ class CitasCliente
             $citas[] = [$ini, $ini + $dur];
         }
         $durNueva = (int)$srv['duracion'] > 0 ? (int)$srv['duracion'] : 60;
-        // Domingo no se atiende
+        // Todos los empleados atienden todo el horario: 9 a 14 y 16 a 19; domingo 10 a 16
         $dia = DateTime::createFromFormat('Y-m-d', $fecha);
-        if ($dia && $dia->format('N') === '7') {
-            return self::HORAS;
-        }
-        // Turno del empleado: Matutino 9 a 14 h, Vespertino 16 a 19 h (otro horario: los dos)
-        $turno = $db->prepare("SELECT LOWER(TRIM(COALESCE(horario, ''))) FROM empleados WHERE id_empleado = ?");
-        $turno->execute([$emp]);
-        $turnoEmpleado = (string)$turno->fetchColumn();
         $bloques = [[9 * 60, 14 * 60], [16 * 60, 19 * 60]];
-        if (str_starts_with($turnoEmpleado, 'matutino')) {
-            $bloques = [[9 * 60, 14 * 60]];
-        } elseif (str_starts_with($turnoEmpleado, 'vespertino')) {
-            $bloques = [[16 * 60, 19 * 60]];
+        if ($dia && $dia->format('N') === '7') {
+            $bloques = [[10 * 60, 16 * 60]];
         }
         $ocupadas = [];
-        foreach (self::HORAS as $h) {
+        foreach (self::horasDelDia($fecha) as $h) {
             $ini = self::aMinutos($h);
             $fin = $ini + $durNueva;
-            // La cita debe empezar y terminar dentro del turno del empleado
+            // La cita debe empezar y terminar dentro del horario
             $dentroTurno = false;
             foreach ($bloques as [$bi, $bf]) {
                 if ($ini >= $bi && $fin <= $bf) {
@@ -210,7 +210,7 @@ class CitasCliente
         if (!$d || $d->format('Y-m-d') !== $fecha) {
             return 'La fecha no es válida.';
         }
-        if (!in_array($hora, self::HORAS, true)) {
+        if (!in_array($hora, self::horasDelDia($fecha), true)) {
             return 'Elige una hora disponible.';
         }
         // Igual que el panel de citas: desde mañana y hasta un año
@@ -220,11 +220,8 @@ class CitasCliente
         if ($fecha > self::fechaMaxima()) {
             return 'La fecha no puede ser mayor a un año en adelante.';
         }
-        if ($d->format('N') === '7') {
-            return 'Los domingos no hay citas, elige otro día.';
-        }
         if (in_array($hora, self::horasOcupadas($idServicio, $fecha, $excluirCita, $idEmpleado), true)) {
-            return 'Esa hora no está disponible para ese empleado (ya tiene cita o queda fuera de su turno), elige otra hora.';
+            return 'Esa hora no está disponible para ese empleado (ya tiene cita o la cita terminaría fuera del horario), elige otra hora.';
         }
         return '';
     }
@@ -274,7 +271,7 @@ class CitasCliente
         }
         // Primero se avisa si ya tiene esa cita o ese servicio ese dia
         $fechaOk = DateTime::createFromFormat('Y-m-d', $fecha);
-        if ($fechaOk && $fechaOk->format('Y-m-d') === $fecha && in_array($hora, self::HORAS, true)) {
+        if ($fechaOk && $fechaOk->format('Y-m-d') === $fecha && in_array($hora, self::horasDelDia($fecha), true)) {
             if (self::citaIgual($idMascota, $idServicio, $idEmpleado, $fecha, $hora)) {
                 return 'Ya tienes esta cita agendada (' . $nombreMascota . ', ' . $srv['nombre'] . ', '
                     . date('d/m/Y', strtotime($fecha)) . ' ' . $hora . '). Revísala en Mis citas.';

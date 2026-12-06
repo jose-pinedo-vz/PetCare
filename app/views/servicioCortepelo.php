@@ -64,7 +64,7 @@ function old(string $clave): string
 
         <div>
             <label class="label-campo" for="Tipo">Tipo de corte *:</label>
-            <select class="campo" name="Tipo" id="Tipo" required>
+            <select class="campo" name="Tipo" id="Tipo" data-otro required>
 
               <?php if (!empty($_SESSION['oldTipo'])) { ?>
                 <option value="<?php echo htmlspecialchars((string)($_SESSION['oldTipo'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldTipo'] ?? '')); unset($_SESSION['oldTipo']); ?></option>
@@ -75,13 +75,14 @@ function old(string $clave): string
               <option value="Rapado">Rapado</option>
               <option value="Corte sanitario / higiénico">Corte sanitario / higiénico</option>
               <option value="Sin corte solo mantenimiento">Sin corte solo mantenimiento</option>
+              <option value="Otro">Otro</option>
             </select>
           </div>
 
           
           <div>
-            <label class="label-campo" for="Longitud">Longitud (cm) *:</label>
-            <input type="number" class="campo" id="Longitud" name="Longitud" step="0.01" min="0" max="30" placeholder="Ej. 5.50" value="<?= old('oldLongitud'); unset($_SESSION['oldLongitud']);?>">
+            <label class="label-campo" for="Longitud">Longitud de corte (cm) *:</label>
+            <input type="number" class="campo" id="Longitud" name="Longitud" step="0.01" min="0" max="15" placeholder="Ej. 5.50" value="<?= old('oldLongitud'); unset($_SESSION['oldLongitud']);?>">
           </div>
 
           <div>
@@ -99,7 +100,7 @@ function old(string $clave): string
 
           <div>
             <label class="label-campo" for="corteCara">Corte de la cara *:</label>
-            <select class="campo" name="corteCara" id="corteCara" required>
+            <select class="campo" name="corteCara" id="corteCara" data-otro required>
 
               <?php if (!empty($_SESSION['oldCorteCara'])) { ?>
                 <option value="<?php echo htmlspecialchars((string)($_SESSION['oldCorteCara'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldCorteCara'] ?? '')); unset($_SESSION['oldCorteCara']); ?></option>
@@ -117,7 +118,7 @@ function old(string $clave): string
 
           <div>
             <label class="label-campo" for="cortePatas">Corte de las patas *:</label>
-            <select class="campo" name="cortePatas" id="cortePatas" required>
+            <select class="campo" name="cortePatas" id="cortePatas" data-otro required>
 
               <?php if (!empty($_SESSION['oldCortePatas'])) { ?>
                 <option value="<?php echo htmlspecialchars((string)($_SESSION['oldCortePatas'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldCortePatas'] ?? '')); unset($_SESSION['oldCortePatas']); ?></option>
@@ -126,6 +127,7 @@ function old(string $clave): string
               <option value="No requerido">No requerido</option>
               <option value="Despeje de pelo en cojinetes y entre los dedos">Despeje de pelo en cojinetes y entre los dedos</option>
               <option value="Recorte estético de contorno de patas">Recorte estético de contorno de patas</option>
+              <option value="Otro">Otro</option>
             </select>
           </div>
 
@@ -187,4 +189,5 @@ function old(string $clave): string
   </footer>
 
 </body>
+<script src="js/servicios.js?v=2"></script>
 </html>

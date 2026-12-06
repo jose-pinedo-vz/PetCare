@@ -103,17 +103,14 @@ $maxFecha = CitasCliente::fechaMaxima();
                         <p class="aviso">Elige servicio, empleado y fecha para ver los horarios.</p>
                     <?php else: ?>
                     <div class="selector-horario">
-                        <?php foreach (CitasCliente::HORAS as $h):
+                        <?php foreach (CitasCliente::horasDelDia($fecha) as $h):
                             $oc = in_array($h, $ocupadas, true);
                         ?>
                             <button class="selector-horario__hora<?= $oc ? ' es-ocupado' : '' ?><?= $hora === $h ? ' es-seleccionado' : '' ?>" type="button" data-hora="<?= $h ?>" <?= $oc ? 'disabled' : '' ?>><?= $h ?></button>
                         <?php endforeach; ?>
                     </div>
-                    <?php if (!array_diff(CitasCliente::HORAS, $ocupadas)): ?>
-                        <?php $diaSinHoras = DateTime::createFromFormat('!Y-m-d', $fecha); ?>
-                        <p class="aviso"><?= ($diaSinHoras && $diaSinHoras->format('N') === '7')
-                            ? 'Los domingos no hay citas, elige otro día.'
-                            : 'No hay horarios disponibles ese día con este empleado; elige otra fecha u otro empleado.' ?></p>
+                    <?php if (!array_diff(CitasCliente::horasDelDia($fecha), $ocupadas)): ?>
+                        <p class="aviso">No hay horarios disponibles ese día con este empleado; elige otra fecha u otro empleado.</p>
                     <?php endif; ?>
                     <?php endif; ?>
                     <input type="hidden" name="hora" id="hora" value="<?= htmlspecialchars($hora) ?>">
