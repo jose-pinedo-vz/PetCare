@@ -14,6 +14,11 @@ if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'ger
     header('Location: inicio.php');
     exit();
 }
+
+// puestos aceptados para hacer una cita (agendarCita.php) si no a citas.php
+$pustosNuevaConsulta = ['admin', 'gerente', 'recepcionista'];
+$puedeNuevaConsulta = in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), $pustosNuevaConsulta, true);
+
 $datos = extraerDatosMascota();
 
 $idMascota = $datos['idMascota'];
@@ -34,8 +39,13 @@ if ($idMascota > 0) {
     $txtProxima = $desparasitacion['proxima'] !== '' ? htmlspecialchars(formatearFechaEsp($desparasitacion['proxima'])) : 'No registrada';
 }
 
+
 /* $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#'; */
-$urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota : '#';
+if ($puedeNuevaConsulta) {
+    $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota : '#';
+} else {
+    $urlNuevaConsulta = 'citas.php';
+}
 $urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) : '#';
 
 /* $idConsulta    = 0; */
