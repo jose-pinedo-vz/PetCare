@@ -38,7 +38,8 @@ class Hotel
         return $stmt->rowCount() > 0;
     }
 
-    public static function existeReservaActiva(int $idCliente, int $idMascota): bool
+    // Reservacion abierta de la mascota que se empalma con esas fechas
+    public static function existeReservaActiva(int $idCliente, int $idMascota, string $entrada, string $salida): bool
     {
         $conexion = ConexionDB::obtenerConexion();
         $stmt = $conexion->prepare(
@@ -55,9 +56,11 @@ class Hotel
                    'confirmada',
                    'en jaula'
                )
+               AND ? < fecha_salida
+               AND ? > fecha_entrada
              LIMIT 1"
         );
-        $stmt->execute([$idCliente, $idMascota]);
+        $stmt->execute([$idCliente, $idMascota, $entrada, $salida]);
         return (bool) $stmt->fetchColumn();
     }
 
@@ -103,15 +106,19 @@ class Hotel
                        'confirmada',
                        'en jaula'
                    )
+                   AND :fecha_entrada < fecha_salida
+                   AND :fecha_salida > fecha_entrada
                  LIMIT 1"
             );
             $reservacionActiva->execute([
                 ':cliente' => (int) $datos['id_cliente'],
                 ':mascota' => (int) $datos['id_mascota'],
+                ':fecha_entrada' => $datos['fecha_entrada'],
+                ':fecha_salida' => $datos['fecha_salida'],
             ]);
             if ($reservacionActiva->fetchColumn() !== false) {
                 $conexion->rollBack();
-                return ['error' => 'El cliente ya tiene una reservación registrada para esta mascota.'];
+                return ['error' => 'Esta mascota ya tiene una reservación en esas fechas.'];
             }
 
             // La jaula puede tener otras reservaciones: solo se rechaza si esta en
