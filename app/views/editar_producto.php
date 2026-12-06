@@ -1,5 +1,6 @@
 <?php  
-session_start();
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor']);
 
     // Obtener errores y datos enviados previamente (si existen)
     $errores = $_SESSION['errores'] ?? [];

@@ -1,5 +1,6 @@
 <?php
-    session_start();
+    require_once __DIR__ . '/../controllers/requiere_rol.php';
+    requiereRol(['admin', 'gerente', 'vendedor']);
     require_once __DIR__ . "/../models/Productos.php";
     require_once __DIR__ . "/../controllers/validar_orden_compra.php";
 
