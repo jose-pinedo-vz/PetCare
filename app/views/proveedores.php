@@ -18,6 +18,8 @@ $proveedores = listar_proveedores();
 // Aviso de exito al agregar o editar
 $mensajeProveedores = (string)($_SESSION['mensaje_proveedores'] ?? '');
 unset($_SESSION['mensaje_proveedores']);
+$errorProveedores = (string)($_SESSION['error_proveedores'] ?? '');
+unset($_SESSION['error_proveedores']);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -37,6 +39,9 @@ unset($_SESSION['mensaje_proveedores']);
             <div class="encabezado-pagina">
             <h1>Proveedores</h1>
             </div>
+            <?php if ($errorProveedores !== ''): ?>
+                <p class="msg-error" role="alert"><?= htmlspecialchars($errorProveedores, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
             <?php if ($mensajeProveedores !== ''): ?>
                 <p class="msg-success" role="status"><?= htmlspecialchars($mensajeProveedores, ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>

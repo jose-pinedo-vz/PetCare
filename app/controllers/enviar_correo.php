@@ -42,6 +42,12 @@ if(count($errores) > 0) {
     exit;
 }
 
+// No se piden productos a un proveedor eliminado
+require_once __DIR__ . '/../models/proveedores.php';
+if (!proveedorActivo((int) $id_proveedor)) {
+    exit('El proveedor ya no está activo. <br><a href="../views/inventario.php">Regresar</a>');
+}
+
 $proveedorNombre = trim(Productos::obtenerNombreProveedor($id_proveedor) ?? '');
 $proveedorEmail = trim(Productos::obtenerCorreoProveedor($id_proveedor) ?? '');
 

@@ -60,6 +60,24 @@ function insertar(array $datos) {
     }
 }
 
+// Productos activos que surte el proveedor
+function productosActivosProveedor(int $id): int
+{
+    $db = ConexionDB::obtenerConexion();
+    $stmt = $db->prepare("SELECT COUNT(*) FROM productos WHERE id_proveedor = ? AND estado = 1");
+    $stmt->execute([$id]);
+    return (int)$stmt->fetchColumn();
+}
+
+// Saber si el proveedor sigue activo
+function proveedorActivo(int $id): bool
+{
+    $db = ConexionDB::obtenerConexion();
+    $stmt = $db->prepare("SELECT COUNT(*) FROM proveedores WHERE id_proveedor = ? AND esta_activo = 1");
+    $stmt->execute([$id]);
+    return (int)$stmt->fetchColumn() > 0;
+}
+
 function eliminar(int $id)
 {
     try {
