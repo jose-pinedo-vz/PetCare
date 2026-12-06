@@ -281,7 +281,7 @@ $estadosReservacion = [
                                                 : 'pendiente');
                                         $estadosAbiertos = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula'];
                                         $fechaSalidaISO = substr((string) $reservacion['fecha_salida'], 0, 10);
-                                        $puedeFinalizar = in_array($estado, ['pagado', 'en jaula'], true)
+                                        $puedeFinalizar = $estado === 'en jaula'
                                             && $fechaSalidaISO !== ''
                                             && $fechaSalidaISO <= date('Y-m-d');
                                         // Ya llego la mascota: se puede marcar en jaula desde su fecha de entrada
@@ -314,7 +314,7 @@ $estadosReservacion = [
                                                         <button type="button" class="btn btn-chico" data-hotel-accion="reservacion_en_jaula" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Llegó (en jaula)</button>
                                                     <?php endif; ?>
                                                     <button type="button" class="btn btn-secundario btn-chico" data-hotel-accion="reservacion_cancelar" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Cancelar</button>
-                                                    <?php if ($estado !== 'en jaula'): ?>
+                                                    <?php if ($estado !== 'en jaula' && substr((string) $reservacion['fecha_entrada'], 0, 10) <= date('Y-m-d')): ?>
                                                         <button type="button" class="btn btn-secundario btn-chico" data-hotel-accion="reservacion_no_asistio" data-id="<?= (int) $reservacion['id_reservacion'] ?>">No asistió</button>
                                                     <?php endif; ?>
                                                     
