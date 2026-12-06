@@ -203,13 +203,13 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
         $exito = $_GET['exito'] ?? '';
         if ($exito === '1')
         {
-          unset($_SESSION['error'])
-          ?> <div class="msg-success"><h3>La cita se agendó correctamente.</h3></div> <?php
+          unset($_SESSION['error']);
+          ?> <div class="msg-success" role="status">La cita se agendó correctamente.</div> <?php
         } 
         elseif ($exito === '2')
         {
-          unset($_SESSION['error'])
-          ?> <div class="msg-success"><h3>La consulta se guardó correctamente.</h3></div> <?php
+          unset($_SESSION['error']);
+          ?> <div class="msg-success" role="status">La consulta se guardó correctamente.</div> <?php
         }
       ?>
 

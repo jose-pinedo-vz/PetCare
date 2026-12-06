@@ -219,11 +219,13 @@ $listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion())
       const totalFilas = filas.length;
       const sinCoincidencias = document.getElementById('sin-coincidencias');
 
+      const normalizar = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
       function aplicarFiltros() {
         const origenVal = (filtroOrigen?.value || 'todos').toLowerCase();
         const rolVal = (filtroRol?.value || 'todos').toLowerCase();
         const estadoVal = (filtroEstado?.value || 'todos').toLowerCase();
-        const textoVal = (filtroBusqueda?.value || '').trim().toLowerCase();
+        const palabras = normalizar(filtroBusqueda?.value || '').split(/\s+/).filter(Boolean);
 
         let visibles = 0;
 
@@ -231,12 +233,12 @@ $listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion())
           const fOrigen = (fila.dataset.origen || '').toLowerCase();
           const fRol = (fila.dataset.rol || '').toLowerCase();
           const fEstado = (fila.dataset.estado || '').toLowerCase();
-          const fTexto = (fila.dataset.texto || '').toLowerCase();
+          const fTexto = normalizar(fila.dataset.texto || '');
 
           const coincideOrigen = (origenVal === 'todos') || (fOrigen === origenVal);
           const coincideRol = (rolVal === 'todos') || (fRol === rolVal);
           const coincideEstado = (estadoVal === 'todos') || (fEstado === estadoVal);
-          const coincideTexto = (textoVal === '') || fTexto.includes(textoVal);
+          const coincideTexto = (palabras.length === 0) || palabras.every((p) => fTexto.includes(p));
 
           const mostrar = coincideOrigen && coincideRol && coincideEstado && coincideTexto;
           fila.style.display = mostrar ? '' : 'none';

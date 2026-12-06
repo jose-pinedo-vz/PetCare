@@ -54,6 +54,10 @@ if ($accion !== '') {
         $_SESSION['error'] = "La acción no es válida.";
     } elseif (!Servicios::cambiarEstado($idEstado, $accion === 'activar' ? 1 : 0)) {
         $_SESSION['error'] = "No se pudo cambiar el estado del servicio.";
+    } else {
+        $_SESSION['exito_servicio'] = $accion === 'activar'
+            ? "Servicio activado correctamente."
+            : "Servicio desactivado correctamente.";
     }
 
     header("Location: ../views/servicios.php");
@@ -161,6 +165,9 @@ if ($res['exito']) {
         $_SESSION['oldEstado_servicios'],
         $_SESSION['oldDescripcion_servicios']
     );
+    $_SESSION['exito_servicio'] = $id_servicio > 0
+        ? "Servicio actualizado correctamente."
+        : "Servicio registrado correctamente.";
     header("Location: ../views/servicios.php");
     exit();
 }

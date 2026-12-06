@@ -97,7 +97,7 @@ unset($_SESSION['mensaje_proveedores']);
   <footer>
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
-  <script src="buscador_inteligente.js"></script>
+  <script src="js/buscador_inteligente.js"></script>
   <script>
     const buscarProveedor = document.getElementById('buscarProveedor');
     const cuerpoTablaProveedores = document.querySelector('.tabla-envoltura tbody');

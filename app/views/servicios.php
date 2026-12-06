@@ -33,9 +33,10 @@ $historial = array_values(array_filter($historial, function ($h) use ($fBuscar, 
     }
     return true;
 }));
-// Lee y limpia el error de sesion
+// Lee y limpia los avisos de sesion
 $error = $_SESSION['error'] ?? '';
-unset($_SESSION['error']);
+$exitoServicio = $_SESSION['exito_servicio'] ?? '';
+unset($_SESSION['error'], $_SESSION['exito_servicio']);
 $rolSesion = strtolower(trim((string)($_SESSION['rol'] ?? '')));
 $esAdmin = in_array($rolSesion, ['admin', 'gerente'], true);
 ?>
@@ -61,8 +62,11 @@ $esAdmin = in_array($rolSesion, ['admin', 'gerente'], true);
             </div>
  
             <div class="tarjeta">
+                 <?php if ($exitoServicio !== ''): ?>
+                    <div class="msg-success" role="status"><?php echo htmlspecialchars($exitoServicio); ?></div>
+                <?php endif; ?>
                  <?php if ($error !== ''): ?>
-                    <div class="msg-error"><?php echo htmlspecialchars($error); ?></div>
+                    <div class="msg-error" role="alert"><?php echo htmlspecialchars($error); ?></div>
                 <?php endif; ?>
                 <h2>Servicios disponibles</h2>
                 <div class="inventario-resumen">

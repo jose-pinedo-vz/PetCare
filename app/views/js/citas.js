@@ -24,11 +24,11 @@ function mostrarNombre(nombre,tarjetas)
     {
         nombre.addEventListener('input', (evento) => 
         {
-            const valor = normalizar(evento.target.value);
+            const palabras = normalizar(evento.target.value).split(/\s+/).filter(Boolean);
             tarjetas.forEach(tarjeta =>
                 {
-                    const nombreDuenio = normalizar(tarjeta.getAttribute('data-nombre'));
-                    if (nombreDuenio && nombreDuenio.includes(valor))
+                    const texto = normalizar(tarjeta.textContent || tarjeta.getAttribute('data-nombre'));
+                    if (palabras.length === 0 || palabras.every(p => texto.includes(p)))
                     {
                         tarjeta.classList.remove("oculto");
                     }

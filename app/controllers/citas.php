@@ -101,7 +101,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
 
     $metodoPago    = trim($_POST['metodo_pago'] ?? '');
     $referencia    = trim($_POST['referencia'] ?? '');
-    $numeroTarjeta = trim($_POST['numero_tarjeta'] ?? '');
+    $numeroTarjeta = preg_replace('/\D/', '', (string)($_POST['numero_tarjeta'] ?? ''));
     $titular       = trim($_POST['titular'] ?? '');
     $vencimiento   = trim($_POST['vencimiento'] ?? '');
     $cvv           = trim($_POST['cvv'] ?? '');

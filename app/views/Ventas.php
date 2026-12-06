@@ -1146,12 +1146,15 @@ $rutaFotoAnimal = function (string $foto): string {
             });
         });
 
+        const normalizarTextoBusqueda = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
         function filtrarPagosServicio() {
-            const q = document.getElementById('buscarPagoServicio').value.trim().toLowerCase();
+            const palabras = normalizarTextoBusqueda(document.getElementById('buscarPagoServicio').value).split(/\s+/).filter(Boolean);
             const tipo = document.getElementById('filtroTipoServicio').value;
             const estado = document.getElementById('filtroEstadoPago').value;
             filasSoloServicios.forEach((fila) => {
-                const coincide = (!q || fila.textContent.toLowerCase().includes(q)) &&
+                const texto = normalizarTextoBusqueda(fila.textContent);
+                const coincide = (palabras.length === 0 || palabras.every(p => texto.includes(p))) &&
                     (!tipo || fila.dataset.tipo === tipo) && (!estado || fila.dataset.estado === estado);
                 fila.hidden = !coincide;
             });
@@ -1161,10 +1164,11 @@ $rutaFotoAnimal = function (string $foto): string {
         });
 
         function filtrarPagosHotel() {
-            const q = document.getElementById('buscarPagoHotel').value.trim().toLowerCase();
+            const palabras = normalizarTextoBusqueda(document.getElementById('buscarPagoHotel').value).split(/\s+/).filter(Boolean);
             const estado = document.getElementById('filtroEstadoHotel').value;
             filasSoloHotel.forEach((fila) => {
-                fila.hidden = !((!q || fila.textContent.toLowerCase().includes(q)) && (!estado || fila.dataset.estado === estado));
+                const texto = normalizarTextoBusqueda(fila.textContent);
+                fila.hidden = !((palabras.length === 0 || palabras.every(p => texto.includes(p))) && (!estado || fila.dataset.estado === estado));
             });
         }
         ['buscarPagoHotel', 'filtroEstadoHotel'].forEach((id) => {

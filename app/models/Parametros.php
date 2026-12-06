@@ -5,7 +5,7 @@
 final class Parametros
 {
     // Costo del seguro por mascota (Hotel > Detalles hotel)
-    public const SEGURO_MASCOTA_DEFECTO = 3000.00;
+    public const SEGURO_MASCOTA_DEFECTO = 0.00;
     public const SEGURO_MASCOTA_MAXIMO = 999999.99;
 
     private static function archivo(): string
