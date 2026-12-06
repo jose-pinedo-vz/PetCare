@@ -625,6 +625,16 @@ class Hotel
             ];
         }
 
+        // Sin catalogo de vacunas para su especie no se recibe en el hotel
+        if (count($registros) === 0) {
+            return [
+                'consulta_ok' => true,
+                'valida' => false,
+                'vacunas' => [],
+                'errores' => ['El hotel solo recibe especies con cartilla de vacunas (perro y gato).'],
+            ];
+        }
+
         $vacunas = [];
         $errores = [];
         $registrosPorVacuna = [];

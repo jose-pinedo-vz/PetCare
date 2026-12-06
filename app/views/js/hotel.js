@@ -285,7 +285,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             mostrarVacunas(resultado.vacunas || []);
             if (estadoVacunas) {
-                if (!resultado.vacunas || resultado.vacunas.length === 0) {
+                if ((!resultado.vacunas || resultado.vacunas.length === 0) && !resultado.valida) {
+                    // Especie sin cartilla de vacunas: no se recibe
+                    mostrarErroresVacunas(resultado.errores || []);
+                } else if (!resultado.vacunas || resultado.vacunas.length === 0) {
                     estadoVacunas.className = 'nota-campo';
                     estadoVacunas.textContent = 'No hay vacunas configuradas para la especie de esta mascota.';
                 } else if (resultado.valida) {
