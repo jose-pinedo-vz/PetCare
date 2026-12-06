@@ -1,5 +1,10 @@
 <?php
-session_start();
+// Solo personal con sesion y con el mismo rol que puede ver Hotel
+require_once __DIR__ . '/../controllers/requiere_personal.php';
+if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente', 'hotelero', 'recepcionista'], true)) {
+    header('Location: inicio.php');
+    exit;
+}
 require_once __DIR__ . '/../controllers/hotel.php';
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 

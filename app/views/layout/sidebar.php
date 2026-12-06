@@ -125,7 +125,7 @@ if (!$puedeVerEstadisticasSidebar) {
       </nav>
 
       <div class="sesion">
-        <span>Empleado: <strong><?php echo htmlspecialchars($empleado_asociado); ?></strong></span>
+        <span>Empleado: <strong><?php echo htmlspecialchars((string) $empleado_asociado); ?></strong></span>
         <a href="../controllers/Login.php?action=logout">Cerrar sesión</a> 
       </div>
     </aside>

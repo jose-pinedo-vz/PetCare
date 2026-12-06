@@ -1,5 +1,13 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+// Mismos puestos que Inventario en el menu
+if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente', 'vendedor'], true)) {
+    header('Location: ' . (isset($_SESSION['usuario']) ? 'inicio.php' : 'login.php'));
+    exit();
+}
+if (session_status() === PHP_SESSION_NONE) {
 	session_start();
 }
 
@@ -174,7 +182,7 @@ try {
 				</div>
 				<div class="lote-campo">
 					<label for="pedido-ubicacion">Ubicación estantería *</label>
-					<input class="campo" id="pedido-ubicacion" name="ubicacion" type="text" maxlength="20" pattern="(?=.*[a-zA-ZñÑ])(?=.*\d)(?=.*[-_])[a-zA-Z0-9ñÑ_-]+" required>
+					<input class="campo" id="pedido-ubicacion" name="ubicacion" type="text" maxlength="20" pattern="(?=.*[a-zA-ZñÑ])(?=.*\d)(?=.*[\-_])[a-zA-Z0-9ñÑ_\-]+" required>
 				</div>
 				<div class="lote-campo">
 					<label for="pedido-cantidad">Cantidad *</label>

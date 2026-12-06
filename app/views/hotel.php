@@ -14,6 +14,9 @@ if (!in_array($rolSesion, ['admin', 'gerente', 'hotelero', 'recepcionista'], tru
 
 require_once __DIR__ . '/../models/Hotel.php';
 require_once __DIR__ . '/../models/Parametros.php';
+require_once __DIR__ . '/../models/CorteCaja.php';
+// Marcar fallecida paga el seguro desde caja: solo lo ve quien puede operar caja
+$puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(), (int)($_SESSION['id_empleado'] ?? 0), $rolSesion);
 
 if (empty($_SESSION['csrf_hotel'])) {
     $_SESSION['csrf_hotel'] = bin2hex(random_bytes(32));
@@ -318,7 +321,7 @@ $estadosReservacion = [
                                                     <?php if ($puedeFinalizar): ?>
                                                         <button type="button" class="btn btn-chico" data-hotel-accion="reservacion_finalizar" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Finalizar</button>
                                                     <?php endif; ?>
-                                                    <?php if ((int) ($reservacion['mensaje'] ?? 0) === 1): ?>
+                                                    <?php if (substr((string) $reservacion['fecha_entrada'], 0, 10) <= date('Y-m-d')): ?>
                                                         <button type="button" class="btn btn-chico" data-hotel-extender data-id="<?= (int) $reservacion['id_reservacion'] ?>">Extender días</button>
                                                     <?php endif; ?>
                                                 <?php else: ?>
@@ -348,7 +351,7 @@ $estadosReservacion = [
 
                     <?php if ($puedeVerSeguro): ?>
                     <div class="inventario-tarjeta" style="margin-bottom: 14px;">
-                        <h3>Seguro por mascota</h3>
+                        <h3>Seguro por mascota (igual para todas)</h3>
                         <p>$<?= number_format($seguroMascota, 2) ?></p>
                         <?php if ($puedeCambiarSeguro): ?>
                             <div class="barra-acciones" style="margin-top: 8px;">
@@ -418,9 +421,15 @@ $estadosReservacion = [
                                                 <?php endif; ?>
                                                 <?php if ($puedeAdopcion): ?>
                                                     <button type="button" class="btn btn-aviso btn-chico" data-detalle-accion="detalle_adopcion" data-id="<?= (int) $h['id_reservacion'] ?>" data-mascota="<?= $escapar($h['mascota']) ?>"
-                                                        <?= $avisoEnviado ? '' : 'disabled title="Primero envía el aviso al dueño"' ?>>Pasar a adopción y venta</button>
+                                                        <?= $avisoEnviado ? '' : 'disabled title="Primero envía el aviso al dueño"' ?>>Pasar a adopción</button>
+                                                    <button type="button" class="btn btn-aviso btn-chico" data-detalle-accion="detalle_adopcion" data-destino="venta" data-id="<?= (int) $h['id_reservacion'] ?>" data-mascota="<?= $escapar($h['mascota']) ?>"
+                                                        <?= $avisoEnviado ? '' : 'disabled title="Primero envía el aviso al dueño"' ?>>Pasar a venta</button>
                                                 <?php endif; ?>
+                                                <?php if (strtolower(trim((string) $h['estado'])) === 'en jaula' && !$puedeOperarCajaSesion): ?>
+                                                <span class="nota-campo">Si falleció, lo marca alguien con caja abierta (pago del seguro).</span>
+                                                <?php elseif (strtolower(trim((string) $h['estado'])) === 'en jaula'): ?>
                                                 <button type="button" class="btn btn-peligro btn-chico" data-detalle-fallecida data-id="<?= (int) $h['id_reservacion'] ?>" data-mascota="<?= $escapar($h['mascota']) ?>">Marcar fallecida</button>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -462,7 +471,7 @@ $estadosReservacion = [
             <p id="texto-modal-fallecida"></p>
             <label class="label-campo" for="causa-fallecida">¿Cómo o por qué falleció? *</label>
             <textarea class="campo" id="causa-fallecida" rows="4" minlength="10" maxlength="500" required></textarea>
-            <p class="jaula-dialog-nota">Se le enviará al dueño por correo. Se registra una salida de caja por el seguro<?= $puedeVerSeguro ? ' de $' . number_format($seguroMascota, 2) : '' ?> (necesitas tu caja abierta) y la mascota queda deshabilitada en el sistema.</p>
+            <p class="jaula-dialog-nota">Se le enviará al dueño por correo. Se registra una salida de caja por el seguro de la mascota (necesitas tu caja abierta) y la mascota queda deshabilitada en el sistema.</p>
             <p class="jaula-dialog-nota" id="mensaje-modal-fallecida" role="alert" hidden></p>
             <div class="jaula-dialog-acciones">
                 <button type="button" class="btn-secundario btn-chico" data-cerrar-fallecida>Cancelar</button>

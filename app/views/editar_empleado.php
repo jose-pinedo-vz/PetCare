@@ -145,7 +145,7 @@ unset($_SESSION['error']);
           <div>
             <label class="label-campo" for="telefono">Teléfono *:</label>
             <input type="tel" class="campo" id="telefono" name="telefono" maxlength="15" required
-              pattern="^[0-9]{10}$|^[0-9]{3}[-\s]?[0-9]{3}[-\s]?[0-9]{4}$"
+              pattern="^[0-9]{10}$|^[0-9]{3}[\-\s]?[0-9]{3}[\-\s]?[0-9]{4}$"
               title="10 dígitos numéricos (ej. 3312345678 o 345-103-2345)"
               value="<?= e($telefono) ?>">
           </div>
@@ -232,7 +232,6 @@ unset($_SESSION['error']);
               <option value="Estilista"     <?= $puesto === 'Estilista'     ? 'selected' : '' ?>>Estilista</option>
               <option value="Recepcionista" <?= $puesto === 'Recepcionista' ? 'selected' : '' ?>>Recepcionista</option>
               <option value="Hotelero"      <?= $puesto === 'Hotelero'      ? 'selected' : '' ?>>Hotelero</option>
-              <option value="Cajero"        <?= $puesto === 'Cajero'        ? 'selected' : '' ?>>Cajero</option>
             </select>
           </div>
 

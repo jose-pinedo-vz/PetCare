@@ -9,6 +9,11 @@ if (strtolower(trim((string)($_SESSION['rol'] ?? ''))) === 'cajero') {
     header('Location: inicio.php');
     exit();
 }
+// Mismos puestos que Veterinaria en el menu
+if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente', 'veterinario'], true)) {
+    header('Location: inicio.php');
+    exit();
+}
 $datos = extraerDatosMascota();
 
 $idMascota = $datos['idMascota'];

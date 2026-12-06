@@ -253,6 +253,7 @@ foreach ($especies as $registroEspecie) {
             <input type="number" step="0.01" min="0.01" max="100" class="campo" id="peso" name="peso" value="<?= dato($old, $mascota, 'peso') ?>">
           </div>
 
+
           <div>
             <label class="label-campo" for="tamanio">Tamaño *:</label>
             <select class="campo" id="tamanio" name="tamanio">

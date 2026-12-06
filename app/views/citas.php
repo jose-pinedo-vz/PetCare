@@ -8,6 +8,9 @@ if (strtolower(trim((string)($_SESSION['rol'] ?? ''))) === 'cajero') {
     header('Location: inicio.php');
     exit();
 }
+// "+ Agendar cita" solo para quien puede cobrar el anticipo en caja
+require_once __DIR__ . '/../models/CorteCaja.php';
+$puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(), (int)($_SESSION['id_empleado'] ?? 0), (string)($_SESSION['rol'] ?? ''));
 
 ?>
 
@@ -181,9 +184,11 @@ if (strtolower(trim((string)($_SESSION['rol'] ?? ''))) === 'cajero') {
 
         <div class="tarjeta">
       
+      <?php if ($puedeOperarCajaSesion): ?>
       <div class="barra-acciones">
         <a class="btn" href="agendarCita.php">+ Agendar cita</a>
       </div>
+      <?php endif; ?>
 
       
       <?php 

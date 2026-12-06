@@ -173,10 +173,12 @@ if ($datos['cantidad'] !== '' && ($cantidad === false || $cantidad <= 0)) {
                 if (
                     (int) $productoDisponible['id_producto'] === (int) $idProducto
                     && (int) $productoDisponible['existencia_maxima'] > 0
-                    && $cantidad > (int) $productoDisponible['existencia_maxima']
+                    && (int) $productoDisponible['existencia_actual'] + $cantidad > (int) $productoDisponible['existencia_maxima']
                 ) {
+                    // El maximo se compara con el total (lo que hay + el lote nuevo)
                     $maximo = (int) $productoDisponible['existencia_maxima'];
-                    $errores[] = 'La cantidad ingresada (' . $cantidad . ') excede el máximo permitido: ' . $maximo . '.';
+                    $actual = (int) $productoDisponible['existencia_actual'];
+                    $errores[] = 'Con este lote habría ' . ($actual + $cantidad) . ' piezas y el máximo es ' . $maximo . ' (ya hay ' . $actual . ' en existencia).';
                     break;
                 }
             }

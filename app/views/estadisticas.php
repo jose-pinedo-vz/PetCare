@@ -193,7 +193,7 @@ $datosGraficaClientes = array_map(
                         </article>
                         <article class="estadisticas-panel">
                             <h3>Ingresos cobrados por servicio</h3>
-                            <p class="estadisticas-panel-descripcion">Suma de pagos no devueltos registrados para citas.</p>
+                            <p class="estadisticas-panel-descripcion">Pagos de citas registrados por servicio.</p>
                             <?php if (!$datosEstadisticas['ingresos_disponibles']): ?>
                                 <div class="estadisticas-aviso-detalle" role="status"><?= htmlspecialchars($datosEstadisticas['ingresos_aviso']) ?></div>
                             <?php else: ?>

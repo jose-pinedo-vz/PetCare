@@ -148,7 +148,7 @@ $rutaFotoAnimal = function (string $foto): string {
                                     <th>Precio U.</th>
                                     <th>Cant.</th><!--este campo se puede hacer de ingremento(+,-) si asi se quiere -->
                                     <th>Descuento</th><!--este campo se puede hacer de entrada si se desea agregar algun descuento, o igual de incremento (+,-) -->
-                                    <th>Subtotal</th>
+                                    <th>Importe</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
@@ -279,6 +279,10 @@ $rutaFotoAnimal = function (string $foto): string {
                     // Abonado de mas (por ejemplo si cambio el precio del servicio)
                     if (!empty($ps['a_favor'])) {
                         $txtEstado .= ' · saldo a favor $' . number_format($ps['a_favor'], 2);
+                    }
+                    // Cita cancelada: el anticipo se queda en el negocio
+                    if (!empty($ps['retenido'])) {
+                        $txtEstado .= ' · anticipo retenido $' . number_format($ps['retenido'], 2);
                     }
                                 ?>
                                 <tr data-kind="<?= $ps['tipo'] ?>" data-id="<?= (int)$ps['id'] ?>" data-tipo="<?= htmlspecialchars(strtolower((string)$ps['categoria'])) ?>" data-estado="<?= $ps['estado'] ?>" data-fecha="<?= htmlspecialchars(substr((string)$ps['fecha'], 0, 10)) ?>" data-total="<?= $ps['total'] ?>" data-pagado="<?= $ps['abonado'] ?>" data-saldo="<?= $ps['saldo'] ?>">

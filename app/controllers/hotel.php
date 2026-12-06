@@ -44,16 +44,17 @@ function validar_datos_hotel(array $datos) {
         $errores[] = "El id de la mascota no existe en la base de datos.";
     }
 
-    // Un cliente no puede tener otra reservación activa para la misma mascota.
-    // Permite reservar cuando cambia a una mascota diferente.
+    // La mascota puede tener varias reservaciones si las fechas no se empalman
     if (
         !empty($datos['id_cliente']) &&
         !empty($datos['id_mascota']) &&
+        !empty($datos['fecha_entrada']) &&
+        !empty($datos['fecha_salida']) &&
         Hotel::existeCliente((int)$datos['id_cliente']) &&
         Hotel::existeMascota((int)$datos['id_mascota']) &&
-        Hotel::existeReservaActiva((int)$datos['id_cliente'], (int)$datos['id_mascota'])
+        Hotel::existeReservaActiva((int)$datos['id_cliente'], (int)$datos['id_mascota'], str_replace('T', ' ', (string)$datos['fecha_entrada']), str_replace('T', ' ', (string)$datos['fecha_salida']))
     ) {
-        $errores[] = "El cliente ya tiene una reservación registrada para esta mascota con estado Por pagar o Pagado.";
+        $errores[] = "Esta mascota ya tiene una reservación en esas fechas.";
     }
 
     //El id_jaula es obligatorio

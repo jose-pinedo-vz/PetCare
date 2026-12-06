@@ -2,6 +2,14 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+// Mismos puestos que Inventario en el menu
+if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente', 'vendedor'], true)) {
+    header('Location: ' . (isset($_SESSION['usuario']) ? 'inicio.php' : 'login.php'));
+    exit();
+}
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 if (!isset($_SESSION['usuario'])) {
     header("Location: ../views/login.php");
@@ -263,6 +271,7 @@ foreach ($lotes as $lote){
 								data-id="<?= (int) $producto['id_producto'] ?>"
 								data-proveedor="<?= $escapar($producto['proveedor']) ?>"
 								data-existencia-maxima="<?= (int) $producto['existencia_maxima'] ?>"
+								data-existencia-actual="<?= (int) ($producto['existencia_actual'] ?? 0) ?>"
 								data-precio-compra="<?= $escapar($producto['precio_compra_lote'] ?? '') ?>"
 								data-ubicacion="<?= $escapar($producto['ubicacion_previa'] ?? '') ?>"
 							>
@@ -286,7 +295,7 @@ foreach ($lotes as $lote){
 				</div>
 				<div class="lote-campo">
 					<label for="lote-ubicacion">Ubicación estantería</label>
-					<input class="campo" id="lote-ubicacion" name="ubicacion" type="text" maxlength="20" pattern="(?=.*[a-zA-ZñÑ])(?=.*\d)(?=.*[-_])[a-zA-Z0-9ñÑ_-]+" value="<?= $escapar($loteAnterior['ubicacion'] ?? '') ?>" required>
+					<input class="campo" id="lote-ubicacion" name="ubicacion" type="text" maxlength="20" pattern="(?=.*[a-zA-ZñÑ])(?=.*\d)(?=.*[\-_])[a-zA-Z0-9ñÑ_\-]+" value="<?= $escapar($loteAnterior['ubicacion'] ?? '') ?>" required>
 				</div>
 				<div class="lote-campo">
 					<label for="lote-cantidad">Cantidad</label>

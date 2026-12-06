@@ -26,7 +26,7 @@ function old(string $clave): string
   <!-- Esta vista se muestra desde /controllers/, asi que las rutas relativas
        (css, imagenes, links del sidebar) se calculan desde /views/ -->
   <base href="../views/">
-  <title>Veterinaria PetCare - Corte de uñas</title>
+  <title>Veterinaria PetCare - <?= htmlspecialchars($_GET['nombreServicio'] ?? 'Servicio general') ?></title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
 </head>
 <body>

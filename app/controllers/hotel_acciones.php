@@ -187,11 +187,21 @@ try {
 
         // Abandono: mas de 10 dias despues de la salida y ya avisado -> Adopcion y venta
         if ($accion === 'detalle_adopcion') {
-            $resultado = Hotel::pasarReservacionAAdopcion($id);
+            // El empleado elige: adopcion (sin precio) o venta (con precio)
+            $precio = 0.0;
+            if (($datos['destino'] ?? '') === 'venta') {
+                $textoPrecio = trim((string) ($datos['precio'] ?? ''));
+                if (!preg_match('/^\d{1,6}(\.\d{1,2})?$/', $textoPrecio) || (float) $textoPrecio <= 0) {
+                    errorHotelAccion(422, 'Escribe un precio de venta mayor a $0 con máximo dos decimales.');
+                }
+                $precio = (float) $textoPrecio;
+            }
+            $resultado = Hotel::pasarReservacionAAdopcion($id, $precio);
             if (isset($resultado['error'])) {
                 errorHotelAccion(409, $resultado['error']);
             }
-            responderHotelAccion(200, ['exito' => true, 'mensaje' => $reservacion['mascota_nombre'] . ' pasó a Adopción y venta.']);
+            $destino = $precio > 0 ? 'venta ($' . number_format($precio, 2) . ')' : 'adopción';
+            responderHotelAccion(200, ['exito' => true, 'mensaje' => $reservacion['mascota_nombre'] . ' pasó a Adopción y venta como ' . $destino . '.']);
         }
 
         // Fallecimiento: se paga el seguro desde la caja abierta, se avisa al dueno y la mascota se desactiva
@@ -202,7 +212,6 @@ try {
                 errorHotelAccion(422, 'Escribe cómo o por qué falleció (de 10 a 500 caracteres).');
             }
             require_once __DIR__ . '/../models/CorteCaja.php';
-            require_once __DIR__ . '/../models/Parametros.php';
             $db = ConexionDB::obtenerConexion();
             $idEmpleado = (int) ($_SESSION['id_empleado'] ?? 0);
             $corte = $idEmpleado > 0 ? CorteCaja::obtenerCorteAbierto($db, $idEmpleado) : null;
@@ -212,24 +221,25 @@ try {
             if (CorteCaja::arqueoPendiente((int) $corte['id'])) {
                 errorHotelAccion(409, CorteCaja::AVISO_ARQUEO);
             }
+            // Un solo seguro para todas las mascotas
+            require_once __DIR__ . '/../models/Parametros.php';
             $seguro = Parametros::seguroMascota();
-            try {
+            // Marcar fallecida y pagar el seguro van juntos: si algo falla no se guarda nada
+            $resultado = Hotel::marcarFallecida($id, $causa, function (PDO $conexion) use ($corte, $idEmpleado, $reservacion, $id, $seguro) {
                 CorteCaja::registrarMovimiento(
-                    $db,
+                    $conexion,
                     (int) $corte['id'],
                     $idEmpleado,
                     'gasto',
                     'Pago de seguro por fallecimiento: ' . $reservacion['mascota_nombre'] . ' (HT-' . $id . ')',
                     $seguro,
                     null,
-                    'Seguro de mascota del hotel'
+                    'Seguro de mascota del hotel',
+                    false
                 );
-            } catch (DomainException $e) {
-                errorHotelAccion(409, $e->getMessage());
-            }
-            $resultado = Hotel::marcarFallecida($id, $causa);
+            });
             if (isset($resultado['error'])) {
-                errorHotelAccion(409, $resultado['error'] . ' El pago del seguro ya quedó registrado en caja; avisa al administrador.');
+                errorHotelAccion(409, $resultado['error']);
             }
             $mensaje = 'Se registró el fallecimiento y el pago del seguro ($' . number_format($seguro, 2) . ').';
             try {
@@ -251,7 +261,7 @@ try {
         }
     }
 
-    // Monto del seguro por mascota (parametro de configuracion)
+    // Monto del seguro (igual para todas las mascotas)
     if ($accion === 'seguro_guardar') {
         if (!in_array($rol, ['admin', 'gerente'], true)) {
             errorHotelAccion(403, 'Solo administrador o gerente pueden cambiar el seguro.');

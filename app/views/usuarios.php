@@ -100,7 +100,6 @@ $listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion())
                   <option value="estilista">Estilista</option>
                   <option value="recepcionista">Recepcionista</option>
                   <option value="hotelero">Hotelero</option>
-                  <option value="cajero">Cajero</option>
                 </select>
               </div>
 
