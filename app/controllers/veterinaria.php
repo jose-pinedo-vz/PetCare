@@ -83,6 +83,7 @@ function extraerDatosMascota(): array {
     $vacunas = [];
     $imagenes = [];
     $fichas = [];
+    $desparasitaciones = [];
     $desparasitacion = ['fecha' => '', 'producto' => '', 'proxima' => ''];
     $idsPermitidos=array_map('intval',array_column($listaMascotas,'id_mascota'));
 
@@ -103,6 +104,7 @@ function extraerDatosMascota(): array {
             $vacunas = Veterinaria::historialVacunasMascota($idMascota);
             $imagenes = Veterinaria::historialImagenesMascota($idMascota);
             $fichas = Veterinaria::historialFichasMascota($idMascota);
+            $desparasitaciones = Veterinaria::historialDesparasitacionesMascota($idMascota);
 
             $desparasitacion['fecha'] = (string) ($detMascotas['ultima_desparasitacion'] ?? '');
 
@@ -127,7 +129,8 @@ function extraerDatosMascota(): array {
         'vacunas' => $vacunas,
         'imagenes' => $imagenes,
         'fichas' => $fichas,
-        'desparasitacion' => $desparasitacion
+        'desparasitacion' => $desparasitacion,
+        'desparasitaciones' => $desparasitaciones
     ];
 }
 

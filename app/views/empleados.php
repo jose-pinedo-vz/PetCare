@@ -126,6 +126,19 @@ unset($_SESSION['mensaje'], $_SESSION['error']);
             .toLocaleLowerCase();
           fila.hidden = !texto.includes(termino);
         });
+        // Aviso cuando ninguna fila coincide
+        let aviso = tablaEmpleados.querySelector('tr.sin-coincidencias');
+        if (!aviso) {
+          aviso = document.createElement('tr');
+          aviso.className = 'sin-coincidencias';
+          const celda = document.createElement('td');
+          celda.colSpan = tablaEmpleados.closest('table').querySelectorAll('thead th').length || 1;
+          celda.textContent = 'No hay coincidencias para la búsqueda.';
+          aviso.appendChild(celda);
+          tablaEmpleados.appendChild(aviso);
+        }
+        const filas = [...tablaEmpleados.querySelectorAll('tr:not(.sin-coincidencias)')];
+        aviso.hidden = filas.some((fila) => !fila.hidden);
       });
     }
   </script>

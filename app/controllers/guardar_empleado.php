@@ -140,6 +140,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $soloNumerosTel = preg_replace('/\D/', '', $telefono);
         if (strlen($soloNumerosTel) !== 10) {
             $errores[] = "El teléfono debe contener exactamente 10 dígitos (ej: 3312345678 o 345-103-2345).";
+        } elseif (preg_match('/^(\d)\1+$/', $soloNumerosTel)) {
+            // Igual que en el portal: no todos los digitos iguales
+            $errores[] = "El teléfono no puede tener todos los dígitos iguales.";
         } else {
             $telefono = $soloNumerosTel;
         }

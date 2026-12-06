@@ -113,6 +113,9 @@ if ($datos['fecha_caducidad'] !== '') {
         $errores[] = 'La fecha de caducidad no tiene un formato válido.';
     } elseif ($fecha < new DateTimeImmutable('today', new DateTimeZone('America/Mexico_City'))) {
         $errores[] = 'La fecha de caducidad no puede ser anterior a hoy.';
+    } elseif ($fecha > new DateTimeImmutable('today +6 years', new DateTimeZone('America/Mexico_City'))) {
+        // Limite de 6 años para evitar fechas absurdas
+        $errores[] = 'La fecha de caducidad no puede ser mayor a 6 años a partir de hoy.';
     }
 }
 
@@ -261,5 +264,10 @@ try {
 }
 
 unset($_SESSION['old'], $_SESSION['abrir_formulario_lote']);
+// Aviso de exito al registrar el lote
+$_SESSION['mensaje_lotes'] = [
+    'tipo' => 'success',
+    'texto' => 'El lote ' . $datos['lote'] . ' se registró correctamente.',
+];
 header('Location: ../views/lotes.php#lotes');
 exit;

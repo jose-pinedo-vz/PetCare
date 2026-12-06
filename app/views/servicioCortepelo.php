@@ -196,5 +196,5 @@ function old(string $clave): string
   </footer>
 
 </body>
-<script src="js/servicios.js?v=2"></script>
+<script src="js/servicios.js?v=3"></script>
 </html>

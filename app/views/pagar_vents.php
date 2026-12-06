@@ -98,8 +98,9 @@
                         <input class="campo" id="nombreTarjeta" type="text" autocomplete="cc-name" maxlength="60" minlength="3" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]{3,60}" title="Solo letras, espacios, punto, apóstrofo o guion (3 a 60 caracteres)" placeholder="Como aparece en la tarjeta">
                     </div>
                     <div>
-                        <label for="vencimientoTarjeta">Vencimiento (mes/año)</label>
-                        <input class="campo" id="vencimientoTarjeta" type="month" autocomplete="cc-exp">
+                        <label for="vencimientoTarjeta">Vencimiento (MM/AA)</label>
+                        <input class="campo" id="vencimientoTarjeta" type="text" data-vencimiento autocomplete="cc-exp" placeholder="MM/AA">
+                        <script src="js/vencimiento_tarjeta.js?v=1"></script>
                     </div>
                     <div>
                         <label for="cvvTarjeta">CVV</label>

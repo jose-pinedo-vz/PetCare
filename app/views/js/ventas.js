@@ -765,7 +765,7 @@
             datosPago = {
                 numero_tarjeta: campoNumero ? campoNumero.value.replace(/\D/g, '') : '',
                 titular: campoTitular ? campoTitular.value.trim() : '',
-                vencimiento: campoVencimiento ? campoVencimiento.value.trim() : '',
+                vencimiento: campoVencimiento ? vencimientoAAAAMM(campoVencimiento.value) : '',
                 cvv: campoCvv ? campoCvv.value.trim() : ''
             };
         } else if (formaPago === 'transferencia') {

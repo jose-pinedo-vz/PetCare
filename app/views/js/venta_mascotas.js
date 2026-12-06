@@ -159,7 +159,7 @@
         if (!adopcion && metodo === 'tarjeta') {
             const numero = document.getElementById('numeroTarjetaMascota').value.replace(/\D/g, '');
             const titular = document.getElementById('titularTarjetaMascota').value.trim().replace(/\s+/g, ' ');
-            const vencimiento = document.getElementById('vencimientoTarjetaMascota').value;
+            const vencimiento = vencimientoAAAAMM(document.getElementById('vencimientoTarjetaMascota').value);
             const cvv = document.getElementById('cvvTarjetaMascota').value;
             const hoy = new Date();
             const mesActual = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0');
@@ -172,7 +172,7 @@
                 return;
             }
             if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(vencimiento)) {
-                mostrarError('Selecciona el mes y año de vencimiento.');
+                mostrarError('Escribe el vencimiento como MM/AA, por ejemplo 08/29.');
                 return;
             }
             if (vencimiento < mesActual) {
@@ -204,7 +204,7 @@
             pago: {
                 numero: document.getElementById('numeroTarjetaMascota').value,
                 titular: document.getElementById('titularTarjetaMascota').value,
-                vencimiento: document.getElementById('vencimientoTarjetaMascota').value,
+                vencimiento: vencimientoAAAAMM(document.getElementById('vencimientoTarjetaMascota').value),
                 cvv: document.getElementById('cvvTarjetaMascota').value,
                 referencia: document.getElementById('referenciaMascota').value.trim()
             }
