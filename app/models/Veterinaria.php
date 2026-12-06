@@ -8,21 +8,46 @@ if (file_exists(__DIR__ . '/conexion_db.php')) {
     require_once __DIR__ . '/../../conexion_db.php';
 }
 
-function listaMascotas(?int $idVeterinario=null): array {
+function listaMascotas(?int $idVeterinario = null): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
+
         $sql = "
-            SELECT m.id_mascota, m.nombre,CONCAT(c.nombre, ' ', c.apellido) AS nombreCliente
-            FROM mascotas m, clientes c
-            WHERE m.id_cliente = c.id_cliente
-            AND m.esta_activo = 1
+            SELECT m.id_mascota, m.nombre,
+                   CONCAT(c.nombre, ' ', c.apellido) AS nombreCliente
+            FROM mascotas m
+            INNER JOIN clientes c
+                ON m.id_cliente = c.id_cliente
+            WHERE m.esta_activo = 1
         ";
 
         $parametros = [];
 
         if ($idVeterinario !== null) {
-            $sql .= " AND m.id_veterinario = ?";
-            $parametros[] = $idVeterinario;
+            $sql .= "
+                AND (
+                    m.id_veterinario = ?
+                    OR EXISTS (
+                        SELECT 1
+                        FROM citas ci
+                        INNER JOIN servicios s
+                            ON ci.servicio = s.id_servicio
+                        WHERE ci.mascota = m.id_mascota
+                        AND ci.empleado = ?
+                        AND s.categoria = 'Salud'
+                        AND ci.estado_cita IN (
+                            'pendiente',
+                            'atendida',
+                            'pagada'
+                        )
+                    )
+                )
+            ";
+
+            $parametros = [
+                $idVeterinario,
+                $idVeterinario
+            ];
         }
 
         $resultado = $conexion->prepare($sql);
@@ -32,8 +57,9 @@ function listaMascotas(?int $idVeterinario=null): array {
 
     } catch (Exception $error) {
         error_log(
-            "Error al obtener la lista de mascotas "
-            . $error->getMessage());
+            "Error al obtener mascotas: " . $error->getMessage()
+        );
+
         return [];
     }
 }
