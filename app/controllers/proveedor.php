@@ -102,6 +102,12 @@ function validar_datos($datos){
             $errores[] = "El teléfono debe contener exactamente 10 dígitos (ej: 3312345678).";
         }else if (existeTelefono($datos['telefono'])) {
             $errores[] = "El teléfono ya existe en la base de datos.";
+        }elseif (preg_match('/^0{3,}/', $datos['telefono'])) {
+            $errores[] = "El teléfono ingresado no es válido.";
+        }
+        // Bloquear un mismo dígito repetido en todo el número (1111111111, 2222222222, etc.)
+        elseif (preg_match('/^([0-9])\1+$/', $datos['telefono'])) {
+            $errores[] = "El teléfono no puede tener todos los dígitos iguales.";
         }
     }
     
@@ -290,6 +296,12 @@ function actualizar_proveedor(int $id, array $datos) {
             $errores[] = "El teléfono debe contener exactamente 10 dígitos (ej: 3312345678).";
         } else if (existeTelefono($datos['telefono'], $id)) {
             $errores[] = "El teléfono ya existe en la base de datos.";
+        }elseif (preg_match('/^0{3,}/', $datos['telefono'])) {
+            $errores[] = "El teléfono ingresado no es válido.";
+        }
+        // Bloquear un mismo dígito repetido en todo el número (1111111111, 2222222222, etc.)
+        elseif (preg_match('/^([0-9])\1+$/', $datos['telefono'])) {
+            $errores[] = "El teléfono no puede tener todos los dígitos iguales.";
         }
     }
 
