@@ -120,10 +120,16 @@ class PagosAdmin
         foreach ($filas as $f) {
             $f['total'] = (float)$f['total'];
             $f['abonado'] = (float)$f['abonado'];
-            if ($f['cancelada']) {
-                // El anticipo de una cita cancelada (o No asistio) no se devuelve
-                if ($f['tipo'] === 'cita') {
-                    [$f['retenido'], $f['pagos_retenidos']] = self::anticipoRetenido($db, (int)$f['id'], $f['total']);
+            if ($f['tipo'] === 'hotel' && strtolower(trim((string)$f['estado_cita'])) === 'fallecida') {
+                // Mascota fallecida: ya no se cobra el saldo
+                $f['saldo'] = 0.0;
+                $f['a_favor'] = 0.0;
+                $f['estado'] = 'pagado';
+            } elseif ($f['cancelada']) {
+                // El anticipo (10 %) de una cita o reservacion cancelada no se devuelve.
+                // En hotel, si ya pago anticipo en linea, ese es el que se queda.
+                if ($f['tipo'] === 'cita' || (float)($f['anticipo_hotel'] ?? 0) <= 0) {
+                    [$f['retenido'], $f['pagos_retenidos']] = self::anticipoRetenido($db, (int)$f['id'], $f['total'], $f['tipo']);
                     $f['abonado'] = round($f['abonado'] - $f['retenido'], 2);
                 }
                 // Solo interesa si hay dinero por devolver
@@ -352,10 +358,11 @@ class PagosAdmin
     // Pagos de una cita cancelada que se quedan como anticipo: los primeros pagos mientras no pasen del 10 %.
     // Si el primer pago ya es mayor al anticipo (se pago todo junto), no se retiene nada y se devuelve completo.
     // Regresa [monto retenido, ids de esos pagos].
-    private static function anticipoRetenido(PDO $db, int $idCita, float $total): array
+    private static function anticipoRetenido(PDO $db, int $idCita, float $total, string $tipo = 'cita'): array
     {
         $limite = self::anticipoCita($total);
-        $s = $db->prepare("SELECT id_pago, monto FROM pagos_cita WHERE id_cita = ? AND devuelto = 0 ORDER BY id_pago");
+        [$tabla, $colId] = self::tablaPagos($tipo);
+        $s = $db->prepare("SELECT id_pago, monto FROM $tabla WHERE $colId = ? AND devuelto = 0 ORDER BY id_pago");
         $s->execute([$idCita]);
         $suma = 0.0;
         $ids = [];
@@ -386,7 +393,7 @@ class PagosAdmin
         $s = $db->prepare("SELECT * FROM $tabla WHERE $colId = ? AND devuelto = 0 AND id_venta IS NULL ORDER BY id_pago");
         $s->execute([$id]);
         $pagos = $s->fetchAll(PDO::FETCH_ASSOC);
-        if ($tipo === 'cita') {
+        if (!empty($fila['pagos_retenidos'])) {
             // Los pagos que cubren el anticipo se quedan (el anticipo no se devuelve)
             $retenidos = $fila['pagos_retenidos'] ?? [];
             $pagos = array_values(array_filter($pagos, fn($p) => !in_array((int)$p['id_pago'], $retenidos, true)));

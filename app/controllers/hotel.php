@@ -169,22 +169,25 @@ function validar_datos_hotel(array $datos) {
     }
 
     //El precio por noche es obligatorio
-    if (empty($datos['precio_noche'])) {
+    $erroresAntesPrecio = count($errores);
+    if (trim((string)$datos['precio_noche']) === '') {
         $errores[] = "El precio por noche es obligatorio.";
-    }else if(!(float)$datos['precio_noche']){
+    }else if(!is_numeric($datos['precio_noche'])){
         $errores[] = "El precio por noche debe ser un valor numerico.";
     }else if ((float)$datos['precio_noche'] < Hotel::PRECIO_NOCHE_MINIMO) {
-        $errores[] = "El precio por noche no puede ser menor a $" . number_format(Hotel::PRECIO_NOCHE_MINIMO, 2) . ".";
+        $errores[] = "El precio por noche debe ser mayor a $0.";
     }else if (!preg_match('/^\d+(?:\.\d{1,2})?$/D', $datos['precio_noche'])) {
     $errores[] = 'El precio por noche debe ser numérico y no puede tener más de dos decimales.';
     }
 
-    //El saldo es obligatorio
-    if (empty($datos['saldo'])) {
+    //El saldo es obligatorio (se calcula del precio; si el precio ya tiene error no se repite)
+    if (count($errores) > $erroresAntesPrecio) {
+        // ya se aviso del precio
+    }else if (empty($datos['saldo'])) {
         $errores[] = "El total a pagar es obligatorio.";
     }else if(!(float)$datos['saldo']){
         $errores[] = "El total a pagar debe ser un valor numerico.";
-    }else if ((float)$datos['saldo'] < 1) {
+    }else if ((float)$datos['saldo'] <= 0) {
         $errores[] = "El total a pagar debe ser un valor mayor a 0.";
     }else if (!preg_match('/^\d+(?:\.\d{1,2})?$/D', $datos['saldo'])) {
     $errores[] = 'El total a pagar debe ser numérico y no puede tener más de dos decimales.';

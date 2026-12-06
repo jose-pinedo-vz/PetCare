@@ -1059,7 +1059,7 @@ class Hotel
 
     // ---------- Hotel > Detalles hotel ----------
     // Precio minimo por noche que acepta una reservacion
-    public const PRECIO_NOCHE_MINIMO = 180.0;
+    public const PRECIO_NOCHE_MINIMO = 0.01; // solo mayor a 0 (decision del equipo)
 
     public const ESTADOS_ABIERTOS = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula'];
 
@@ -1220,6 +1220,7 @@ class Hotel
             $conexion->prepare("
                 UPDATE hotel
                 SET estado = 'Fallecida',
+                    saldo = 0,
                     observaciones = CONCAT_WS(' | ', NULLIF(TRIM(observaciones), ''), ?)
                 WHERE id_reservacion = ?
             ")->execute(['Falleció: ' . $causa, $id]);
