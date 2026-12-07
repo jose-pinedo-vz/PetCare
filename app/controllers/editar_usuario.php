@@ -41,6 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "El estado seleccionado no es válido.";
     } elseif (!UsuariosDB::validarCombinacionRolPuesto(ConexionDB::obtenerConexion(), $empleado_asociado, $rol)) {
         $error = "El rol no coincide con el puesto del empleado asociado.";
+    } elseif (UsuariosDB::empleadoTieneOtroUsuario(ConexionDB::obtenerConexion(), $empleado_asociado, $id)) {
+        $error = "Ese empleado ya tiene otro usuario.";
     } else {
         UsuariosDB::insertar($id, $nuevo_usuario, $nueva_password, $empleado_asociado, $rol, $estado);
         $datosUsuario=ConexionDB::buscarUsuarioPorNombre($conexion, $nuevo_usuario);

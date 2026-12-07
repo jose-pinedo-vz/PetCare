@@ -70,6 +70,7 @@ function old(string $clave): string
 
               <option value="Baño normal">Baño normal</option>
               <option value="Baño antipulga">Baño antipulgas</option>
+              <option value="Baño medicado">Baño medicado</option>
               <option value="Otro">Otro</option>
 
             </select>

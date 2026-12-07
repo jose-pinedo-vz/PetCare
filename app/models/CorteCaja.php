@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class CorteCaja
 {
-    public const FONDO_INICIAL = 1000.00;
+    public const FONDO_INICIAL = 0.00;
     private const IMPORTE_MAXIMO = 99999999.99;
 
     public static function puedeOperarCaja(PDO $db, int $empleado, string $rol): bool

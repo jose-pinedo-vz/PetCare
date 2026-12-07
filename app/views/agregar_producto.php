@@ -1,10 +1,13 @@
-<?php  require_once __DIR__ . '/../models/proveedores.php';
+<?php
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor']);
+require_once __DIR__ . '/../models/proveedores.php';
 $proveedor = obtenerProveedoresActivos();
 
 require_once __DIR__ . '/../models/Categoria.php';
 $categorias = Categoria::obtenerCategoriasActivas();
 
-session_start();
+
 
 if (empty($_SESSION['csrf_categoria'])) {
     $_SESSION['csrf_categoria'] = bin2hex(random_bytes(32));

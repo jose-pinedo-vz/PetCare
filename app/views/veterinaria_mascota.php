@@ -42,11 +42,13 @@ if ($idMascota > 0) {
 
 /* $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#'; */
 if ($puedeNuevaConsulta) {
-    $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota : '#';
+    $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota . '&origen=veterinaria' : '#';
 } else {
     $urlNuevaConsulta = 'citas.php';
 }
-$urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) : '#';
+
+/* $urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) : '#'; */
+$urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) . '&origen=veterinaria' : '#';
 
 /* $idConsulta    = 0; */
 /* $idVeterinario = 1; */
@@ -200,7 +202,6 @@ unset($_SESSION['error']);
           <div class="tarjeta aviso-acceso">
             <p><strong>Estás consultando los pacientes de otro veterinario.</strong></p>
             <div class="acciones-acceso">
-                <a class="btn" href="citas.php">Ver citas del veterinario</a>
                 <form method="POST" action="../controllers/veterinaria_acceso.php">
                   <input type="hidden" name="accion" value="cerrarAcceso">
                   <!-- <button type="submit" class="btn">Cerrar acceso compartido</button> -->
@@ -347,7 +348,15 @@ unset($_SESSION['error']);
               <div class="msg-error" id="avisoSinMascota" role="alert" hidden>No hay mascota seleccionada.</div>
             <?php endif; ?>
             <div class="lista-accesos">
-                <a href="<?php echo $urlNuevaConsulta ?>" class="btn btn-chico" <?php echo $idMascota <= 0 ? 'data-sin-mascota' : '' ?>>Nueva consulta</a>
+
+                <?php if ($puedeNuevaConsulta): ?>
+                    <a href="<?php echo $urlNuevaConsulta ?>" class="btn btn-chico" <?php echo $idMascota <= 0 ? 'data-sin-mascota' : '' ?>>Nueva consulta</a>
+
+                <?php else: ?>
+                    <a href="<?php echo $urlNuevaConsulta ?>" class="btn btn-chico">Ver citas</a>
+
+                <?php endif; ?>
+
                 <a href="<?php echo $urlEditarMascota ?>" class="btn btn-chico btn-secundario" <?php echo $idMascota <= 0 ? 'data-sin-mascota' : '' ?>>Editar datos</a>
             </div>
             <?php if ($idMascota <= 0): ?>

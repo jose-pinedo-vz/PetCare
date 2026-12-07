@@ -8,6 +8,8 @@ if (!isset($_SESSION['usuario'])) {
     http_response_code(403);
     exit('Inicia sesión para descargar la orden de compra.');
 }
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor']);
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 require_once __DIR__ . '/../models/Pedidos.php';

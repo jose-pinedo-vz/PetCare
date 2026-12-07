@@ -177,7 +177,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <div class="campo campo--ancho-completo">
                         <label class="campo__etiqueta" for="numero">Número de tarjeta <span class="campo__obligatorio">*</span></label>
-                        <input class="campo__entrada" type="text" id="numero" name="numero" inputmode="numeric" maxlength="23" autocomplete="cc-number" required>
+                        <input class="campo__entrada" type="text" id="numero" name="numero" inputmode="numeric" maxlength="23" autocomplete="cc-number" required value="<?= htmlspecialchars((string)($_POST['numero'] ?? '')) ?>">
                     </div>
                     <div class="campo">
                         <label class="campo__etiqueta" for="vencimiento">Vencimiento (MM/AA) <span class="campo__obligatorio">*</span></label>
@@ -185,7 +185,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <div class="campo">
                         <label class="campo__etiqueta" for="cvv">CVV <span class="campo__obligatorio">*</span></label>
-                        <input class="campo__entrada" type="password" id="cvv" name="cvv" inputmode="numeric" maxlength="4" autocomplete="cc-csc" required>
+                        <input class="campo__entrada" type="password" id="cvv" name="cvv" inputmode="numeric" maxlength="4" autocomplete="cc-csc" required value="<?= htmlspecialchars((string)($_POST['cvv'] ?? '')) ?>">
                     </div>
                 </div>
                 <div class="grupo-botones">

@@ -3,6 +3,8 @@ require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor']);
 
 require_once __DIR__ . '/../models/Lotes.php';
 

@@ -339,6 +339,7 @@ function validar_datos_hotel(array $datos) {
                 exit();
             }
         }else {
+            $_SESSION['exito_hotel'] = 'Reservación registrada con éxito.';
             header("Location: hotel.php");
             exit();
         }

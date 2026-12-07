@@ -96,6 +96,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // Aviso del resultado
+    if (!isset($_SESSION['error']) && isset($resultado)) {
+        $avisos = ['agregarVacuna' => 'Vacuna agregada con éxito.', 'editarVacuna' => 'Vacuna actualizada con éxito.', 'eliminarVacuna' => 'Vacuna eliminada con éxito.'];
+        if ($resultado) {
+            $_SESSION['exito_vacunas'] = $avisos[$accion] ?? 'Cambios guardados.';
+        } else {
+            $_SESSION['error'] = 'No se pudo guardar el cambio. Inténtalo de nuevo.';
+        }
+    }
+
     if (isset($_SESSION['error'])) {
         $modales = [ 
             'agregarVacuna' => 'agregar',

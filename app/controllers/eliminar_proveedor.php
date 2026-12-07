@@ -25,7 +25,14 @@ if ($id === false || $id === null || $id <= 0) {
 
 require_once __DIR__ . '/../models/proveedores.php';
 
-eliminar($id);
+// No se elimina si todavia surte productos activos
+$productosActivos = productosActivosProveedor($id);
+if ($productosActivos > 0) {
+    $_SESSION['error_proveedores'] = 'No se puede eliminar el proveedor: surte ' . $productosActivos
+        . ($productosActivos === 1 ? ' producto activo' : ' productos activos') . '. Cambia su proveedor o elimínalos primero.';
+} else {
+    eliminar($id);
+}
 
 header('Location: ../views/proveedores.php');
 exit;

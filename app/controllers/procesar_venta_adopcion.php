@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero']);
 require_once __DIR__ . '/../models/adopcion_venta.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST')

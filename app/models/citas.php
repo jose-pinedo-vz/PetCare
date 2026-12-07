@@ -354,19 +354,23 @@
             return $stml->fetchColumn();
         }
 
-        public static function insertarDesparacitacion($id_cita, $TipoDesparacitacion, $ProductoUtilizado, $ProximaCita, $Docies, $empleado, $Observaciones)
+        public static function insertarDesparacitacion($id_cita, $TipoDesparacitacion, $ProductoUtilizado, $ProximaCita, $Docies, $empleado, $Observaciones, int $piezas = 1)
         {
             try
             {
                 $db = ConexionDB::obtenerConexion();
+                // Columnas de piezas y costo (se crean fuera de la transaccion)
+                require_once __DIR__ . '/PagosAdmin.php';
+                PagosAdmin::preparar($db);
                 $db->beginTransaction();
 
                 $idProducto = (int)$ProductoUtilizado;
-                $stmtProd = $db->prepare("SELECT id_producto FROM productos WHERE id_producto = ? AND estado = 1");
+                $stmtProd = $db->prepare("SELECT precio_venta FROM productos WHERE id_producto = ? AND estado = 1");
                 $stmtProd->execute([$idProducto]);
-                if (!$stmtProd->fetchColumn()) {
+                $precioProducto = $stmtProd->fetchColumn();
+                if ($precioProducto === false) {
                     $db->rollBack();
-                    return false;
+                    return 'El producto seleccionado ya no está disponible.';
                 }
 
                 $stmtLotes = $db->prepare(
@@ -383,25 +387,38 @@
                 foreach ($lotes as $lt) {
                     $stockTotal += (int)$lt['cantidad'];
                 }
-                if ($stockTotal < 1) {
+                if ($piezas < 1 || $stockTotal < $piezas) {
                     $db->rollBack();
-                    return false;
+                    return 'Solo hay ' . $stockTotal . ' pieza(s) disponibles de ese producto.';
                 }
 
-                $loteUsado = $lotes[0]['lote'];
-                $stmtDesc = $db->prepare("UPDATE lote_productos SET cantidad = cantidad - 1 WHERE id_producto = ? AND lote = ?");
-                $stmtDesc->execute([$idProducto, $loteUsado]);
+                // Se descuentan las piezas empezando por el lote que caduca primero
+                $stmtDesc = $db->prepare("UPDATE lote_productos SET cantidad = cantidad - ? WHERE id_producto = ? AND lote = ?");
+                $faltan = $piezas;
+                $lotesUsados = [];
+                foreach ($lotes as $lt) {
+                    if ($faltan <= 0) {
+                        break;
+                    }
+                    $tomar = min($faltan, (int)$lt['cantidad']);
+                    $stmtDesc->execute([$tomar, $idProducto, $lt['lote']]);
+                    $lotesUsados[] = $lt['lote'] . ' (' . $tomar . ')';
+                    $faltan -= $tomar;
+                }
+                $loteUsado = implode(', ', $lotesUsados);
 
                 $idVet = (!empty($empleado) && (int)$empleado > 0) ? (int)$empleado : 1;
                 $stmtMov = $db->prepare(
                     "INSERT INTO movimientos_inventario
                      (producto, fecha, tipo_movimiento, cantidad, existencia_anterior, existencia_posterior, motivo, empleado_responsable, numero_factura, observaciones, venta_origen)
-                     VALUES (?, CURDATE(), 'salida', 1, ?, ?, 'Desparasitación', ?, ?, ?, NULL)"
+                     VALUES (?, CURDATE(), 'salida', ?, ?, ?, 'Desparasitación', ?, ?, ?, NULL)"
                 );
-                $stmtMov->execute([$idProducto, $stockTotal, $stockTotal - 1, $idVet, 'CITA-' . (int)$id_cita, 'Lote ' . $loteUsado]);
+                $stmtMov->execute([$idProducto, $piezas, $stockTotal, $stockTotal - $piezas, $idVet, 'CITA-' . (int)$id_cita, 'Lote ' . $loteUsado]);
 
-                $query = "INSERT INTO servicio_desparasitacion (id_cita, tipo, producto_utilizado, proxima_aplicacion, dosis, veterinario, observaciones) 
-                  VALUES (?, ?, ?, ?, ?, ?, ?)";
+                // El producto usado se suma al total de la cita
+                $costoProducto = round((float)$precioProducto * $piezas, 2);
+                $query = "INSERT INTO servicio_desparasitacion (id_cita, tipo, producto_utilizado, proxima_aplicacion, dosis, veterinario, observaciones, piezas, costo_producto) 
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
                 $stml = $db->prepare($query);
                 $fechaProxima = (!empty($ProximaCita)) ? $ProximaCita : date('Y-m-d', strtotime('+3 months'));
                 $ok = $stml->execute([
@@ -411,7 +428,9 @@
                     $fechaProxima,
                     (float)$Docies,
                     $idVet,
-                    ($Observaciones !== '' && $Observaciones !== null) ? $Observaciones : ''
+                    ($Observaciones !== '' && $Observaciones !== null) ? $Observaciones : '',
+                    $piezas,
+                    $costoProducto
                 ]);
 
                 if (!$ok) {
@@ -646,7 +665,10 @@
             try
             {
                 $conexion = ConexionDB::obtenerConexion();
-                $query = "SELECT p.id_producto, p.nombre
+                $query = "SELECT p.id_producto, p.nombre, p.precio_venta,
+                               (SELECT COALESCE(SUM(l2.cantidad), 0) FROM lote_productos l2
+                                WHERE l2.id_producto = p.id_producto AND l2.cantidad > 0
+                                  AND (l2.fecha_caducidad IS NULL OR l2.fecha_caducidad >= CURDATE())) AS existencia
                         FROM productos p
                         INNER JOIN categoria_productos c ON p.id_categoria = c.id_categoria
                         WHERE c.nombre IN ('Desparasitante', 'Desparasitantes') AND c.estado = 'Activo' AND p.estado = 1

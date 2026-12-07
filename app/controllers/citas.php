@@ -101,7 +101,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
 
     $metodoPago    = trim($_POST['metodo_pago'] ?? '');
     $referencia    = trim($_POST['referencia'] ?? '');
-    $numeroTarjeta = trim($_POST['numero_tarjeta'] ?? '');
+    $numeroTarjeta = preg_replace('/\D/', '', (string)($_POST['numero_tarjeta'] ?? ''));
     $titular       = trim($_POST['titular'] ?? '');
     $vencimiento   = trim($_POST['vencimiento'] ?? '');
     $cvv           = trim($_POST['cvv'] ?? '');
@@ -559,7 +559,7 @@ function actualizarConsulta($idConsulta, $nuevaFecha, $responsable, $nuevoHorari
     {
         erroresDeReprogramarCitas("Error al actualizar la cita en la base de datos.", $nuevaFecha, $responsable, $nuevoHorario, $idConsulta);
     }
-    header("Location: ../views/citas.php");
+    header("Location: ../views/citas.php?exito=5");
     exit();
 }
 

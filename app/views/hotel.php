@@ -120,6 +120,11 @@ $estadosReservacion = [
             <div class="encabezado-pagina">
                 <h1>Hotel de mascotas</h1>
             </div>
+            <?php if (!empty($_SESSION['exito_hotel'])): ?>
+                <div class="msg-success" role="status"><?= htmlspecialchars((string)$_SESSION['exito_hotel'], ENT_QUOTES, 'UTF-8') ?></div>
+                <?php unset($_SESSION['exito_hotel']); ?>
+            <?php endif; ?>
+            <div class="msg-success" role="status" id="avisoHotel" hidden></div>
             <nav class="inventario-pestanas" aria-label="Secciones del hotel">
                 <a href="#hotel" class="activa" id="pestanaHotel" aria-controls="panel-hotel" aria-current="page">1. Hotel</a>
                 <a href="#detalles" id="pestanaDetalles" aria-controls="panel-detalles">2. Detalles hotel</a>
@@ -281,7 +286,7 @@ $estadosReservacion = [
                                                 : 'pendiente');
                                         $estadosAbiertos = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula'];
                                         $fechaSalidaISO = substr((string) $reservacion['fecha_salida'], 0, 10);
-                                        $puedeFinalizar = in_array($estado, ['pagado', 'en jaula'], true)
+                                        $puedeFinalizar = $estado === 'en jaula'
                                             && $fechaSalidaISO !== ''
                                             && $fechaSalidaISO <= date('Y-m-d');
                                         // Ya llego la mascota: se puede marcar en jaula desde su fecha de entrada
@@ -314,7 +319,7 @@ $estadosReservacion = [
                                                         <button type="button" class="btn btn-chico" data-hotel-accion="reservacion_en_jaula" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Llegó (en jaula)</button>
                                                     <?php endif; ?>
                                                     <button type="button" class="btn btn-secundario btn-chico" data-hotel-accion="reservacion_cancelar" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Cancelar</button>
-                                                    <?php if ($estado !== 'en jaula'): ?>
+                                                    <?php if ($estado !== 'en jaula' && substr((string) $reservacion['fecha_entrada'], 0, 10) <= date('Y-m-d')): ?>
                                                         <button type="button" class="btn btn-secundario btn-chico" data-hotel-accion="reservacion_no_asistio" data-id="<?= (int) $reservacion['id_reservacion'] ?>">No asistió</button>
                                                     <?php endif; ?>
                                                     

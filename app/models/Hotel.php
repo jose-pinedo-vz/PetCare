@@ -859,7 +859,7 @@ class Hotel
             $tieneHotelEnJaula = self::tieneColumna($conexion, 'jaula', 'hotel');
             $sqlJaula = $tieneIdJaula ? 'id_jaula' : 'NULL AS id_jaula';
             $stmt = $conexion->prepare("
-                SELECT estado, fecha_salida, {$sqlJaula}
+                SELECT estado, fecha_entrada, fecha_salida, saldo, {$sqlJaula}
                 FROM hotel
                 WHERE id_reservacion = ?
                 FOR UPDATE
@@ -887,6 +887,20 @@ class Hotel
             if ($accion === 'no_asistio' && $estadoActual === 'en jaula') {
                 $conexion->rollBack();
                 return ['error' => 'La mascota ya llegó y está en su jaula.'];
+            }
+            // No asistio solo desde el dia de entrada
+            if ($accion === 'no_asistio' && substr((string) $reservacion['fecha_entrada'], 0, 10) > date('Y-m-d')) {
+                $conexion->rollBack();
+                return ['error' => 'Solo se puede marcar No asistió a partir de la fecha de entrada.'];
+            }
+            // Finalizar solo si la mascota llego y no debe nada
+            if ($accion === 'finalizar' && $estadoActual !== 'en jaula') {
+                $conexion->rollBack();
+                return ['error' => 'Solo se puede finalizar una reservación con la mascota en su jaula.'];
+            }
+            if ($accion === 'finalizar' && round((float) $reservacion['saldo'], 2) > 0) {
+                $conexion->rollBack();
+                return ['error' => 'Cobra el saldo pendiente antes de finalizar la reservación.'];
             }
             if (
                 $accion === 'finalizar' &&

@@ -73,8 +73,9 @@ config_correo.php
 # Credenciales SMTP locales del cliente (recuperar contrasena)
 app/config/correo.local.php
 
-# archivos pptx
+# archivos varios
 *.pptx
+*.pdf
 
 # Parametros del negocio que se cambian desde el sistema (seguro de mascota)
 app/config/parametros.json
