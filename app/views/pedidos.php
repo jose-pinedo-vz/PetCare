@@ -174,7 +174,7 @@ try {
 				</div>
 				<div class="lote-campo">
 					<label for="pedido-caducidad">Fecha de caducidad:</label>
-					<input class="campo" id="pedido-caducidad" name="fecha_caducidad" type="date">
+					<input class="campo" id="pedido-caducidad" name="fecha_caducidad" type="date" min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+6 years')) ?>">
 				</div>
 				<div class="lote-campo">
 					<label for="pedido-precio">Precio de compra *:</label>

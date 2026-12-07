@@ -557,7 +557,8 @@ class Ventas
                         c.telefono AS cliente_telefono,
                         TRIM(CONCAT(COALESCE(e.nombre, ''), ' ', COALESCE(e.apellido, ''))) AS empleado_nombre,
                         COALESCE((SELECT SUM(dp.cantidad) FROM detalles_productos dp WHERE dp.id_venta = v.id_venta), 0)
-                          + (SELECT COUNT(*) FROM detalles_servicios ds WHERE ds.id_venta = v.id_venta) AS num_items,
+                          + (SELECT COUNT(*) FROM detalles_servicios ds WHERE ds.id_venta = v.id_venta)
+                          + (CASE WHEN v.observaciones LIKE 'Venta de mascota:%' THEN 1 ELSE 0 END) AS num_items,
                         v.total,
                         (SELECT p.forma_pago FROM pago p WHERE p.venta = v.id_venta ORDER BY p.id_pago LIMIT 1) AS forma_pago,
                         v.estado,

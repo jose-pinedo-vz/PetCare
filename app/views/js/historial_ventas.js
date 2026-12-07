@@ -304,7 +304,9 @@
         const productos = d.productos || [];
         contenidoDetalle.appendChild(el('h2', 'Productos', { fontSize: '16px', margin: '12px 0 6px' }));
         if (productos.length === 0) {
-            contenidoDetalle.appendChild(el('p', 'Sin productos.'));
+            // La venta de mascota no lleva productos: se muestra su descripcion
+            const obs = String((d.venta && d.venta.observaciones) || d.observaciones || '');
+            contenidoDetalle.appendChild(el('p', obs.indexOf('Venta de mascota:') === 0 ? obs : 'Sin productos.'));
         } else {
             contenidoDetalle.appendChild(tabla(
                 ['Código', 'Producto', 'Cantidad', 'Precio unitario', 'Descuento', 'IVA', 'Subtotal'],

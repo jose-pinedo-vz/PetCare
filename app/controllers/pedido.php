@@ -149,6 +149,9 @@ try {
                 $errores[] = 'La fecha de caducidad no tiene un formato válido.';
             } elseif ($fecha < new DateTimeImmutable('today', new DateTimeZone('America/Mexico_City'))) {
                 $errores[] = 'La fecha de caducidad no puede ser anterior a hoy.';
+            } elseif ($fecha > new DateTimeImmutable('today +6 years', new DateTimeZone('America/Mexico_City'))) {
+                // Igual que en lotes: maximo 6 anos
+                $errores[] = 'La fecha de caducidad no puede ser mayor a 6 años.';
             }
         }
 

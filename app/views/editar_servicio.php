@@ -108,7 +108,7 @@ unset(
 
               <div>
                 <label class="label-campo" for="precio">Precio ($) *:</label>
-                <input type="number" class="campo" id="precio" name="precio" step="0.01" min="1" max="999" inputmode="decimal" required placeholder="Ej. 250" title="El precio debe estar entre $1 y $999."
+                <input type="number" class="campo" id="precio" name="precio" step="0.01" min="1" max="9999" inputmode="decimal" required placeholder="Ej. 250" title="El precio debe estar entre $1 y $9,999."
                   value="<?php echo htmlspecialchars($f['precio']); ?>">
               </div>
 
