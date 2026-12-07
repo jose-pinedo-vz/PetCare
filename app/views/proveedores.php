@@ -15,6 +15,11 @@ if (!in_array($rolSesion, ['admin', 'gerente'], true)) {
 }
 require_once __DIR__ . '/../controllers/proveedor.php';
 $proveedores = listar_proveedores();
+require_once __DIR__ . '/../models/proveedores.php';
+$proveedoresInactivos = obtenerProveedoresInactivos();
+if (empty($_SESSION['csrf_proveedores'])) {
+    $_SESSION['csrf_proveedores'] = bin2hex(random_bytes(32));
+}
 // Aviso de exito al agregar o editar
 $mensajeProveedores = (string)($_SESSION['mensaje_proveedores'] ?? '');
 unset($_SESSION['mensaje_proveedores']);
@@ -95,6 +100,35 @@ unset($_SESSION['error_proveedores']);
                     </tbody>
                 </table>
             </div>
+            <?php if (!empty($proveedoresInactivos)): ?>
+                <details style="margin-top: 16px;">
+                    <summary>Proveedores eliminados (<?= count($proveedoresInactivos) ?>)</summary>
+                    <div class="tabla-envoltura">
+                    <table class="tabla-ancha">
+                        <thead>
+                            <tr><th>ID</th><th>Razón social</th><th>Teléfono</th><th>Correo</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($proveedoresInactivos as $inactivo): ?>
+                                <tr>
+                                    <td><?= (int)$inactivo['id_proveedor'] ?></td>
+                                    <td><?= htmlspecialchars((string)$inactivo['razon_social']) ?></td>
+                                    <td><?= htmlspecialchars((string)$inactivo['telefono']) ?></td>
+                                    <td><?= htmlspecialchars((string)($inactivo['correo'] ?? '')) ?></td>
+                                    <td class="acciones">
+                                        <form action="../controllers/reactivar_proveedor.php" method="POST" onsubmit="return confirm('¿Reactivar este proveedor?');">
+                                            <input type="hidden" name="id_proveedor" value="<?= (int)$inactivo['id_proveedor'] ?>">
+                                            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf_proveedores'], ENT_QUOTES, 'UTF-8') ?>">
+                                            <button type="submit" class="btn btn-chico">Reactivar</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    </div>
+                </details>
+            <?php endif; ?>
             </div>
         </main>
     </div>

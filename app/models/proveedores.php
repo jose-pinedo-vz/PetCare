@@ -90,6 +90,21 @@ function eliminar(int $id)
         return htmlspecialchars($e->getMessage());
     }
 }
+// Proveedores eliminados (para poder reactivarlos)
+function obtenerProveedoresInactivos(): array {
+    $conexion = ConexionDB::obtenerConexion();
+    $resultado = $conexion->query("SELECT id_proveedor, razon_social, telefono, correo FROM proveedores WHERE esta_activo = 0 ORDER BY razon_social");
+    return $resultado ? $resultado->fetchAll(PDO::FETCH_ASSOC) : [];
+}
+
+// Vuelve a activar un proveedor eliminado
+function reactivarProveedor(int $id): bool {
+    $conexion = ConexionDB::obtenerConexion();
+    $stmt = $conexion->prepare("UPDATE proveedores SET esta_activo = 1 WHERE id_proveedor = ? AND esta_activo = 0");
+    $stmt->execute([$id]);
+    return $stmt->rowCount() > 0;
+}
+
 // Obtiene los proveedores activos para mostrarlos en la vista
 function obtenerProveedoresActivos(): array {
     try {
