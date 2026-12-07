@@ -26,5 +26,12 @@ if ($servicio) {
     $_SESSION['oldServicio'] = $servicio;
 }
 
+// direccion si llega desde veterinaria 
+if (($_GET['origen'] ?? '') === 'veterinaria') {
+    $_SESSION['origen_agendar_cita'] = 'veterinaria';
+} else {
+    unset($_SESSION['origen_agendar_cita']);
+}
+
 header('Location: agendarCita.php');
 exit();

@@ -20,6 +20,12 @@ $tieneCajaAbierta = $idEmpCaja > 0 && CorteCaja::obtenerCorteAbierto(ConexionDB:
 // Veterinario, estilista u hotelero no manejan caja: no pueden cobrar el anticipo
 $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(), $idEmpCaja, (string)($_SESSION['rol'] ?? ''));
 // Mostrar nombre del usuario
+
+if (empty($_SESSION['oldClave']) && empty($_SESSION['error'])) {
+    unset($_SESSION['origen_agendar_cita']);
+}
+$vieneDeVeterinaria = ($_SESSION['origen_agendar_cita'] ?? '') === 'veterinaria';
+
 ?>
 
 <!DOCTYPE html>
@@ -241,7 +247,12 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
       </fieldset>
 
       <div class="acciones-formulario">
-        <a class="btn btn-secundario btn-chico" href="citas.php">Cancelar</a>
+        <?php if ($vieneDeVeterinaria): ?>
+            <a class="btn btn-secundario btn-chico" href="veterinaria_mascota.php">Regresar</a>
+        <?php else: ?>
+            <a class="btn btn-secundario btn-chico" href="citas.php">Cancelar</a>
+        <?php endif; ?>
+
         <!-- <button type="submit" class="btn btn-chico">Guardar cita</button> -->
         <button type="button" class="btn btn-chico" id="btnAnticipo" <?= !$tieneCajaAbierta ? 'disabled' : '' ?>>Agendar cita y anticipo</button>
         
