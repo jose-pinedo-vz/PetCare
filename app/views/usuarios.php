@@ -18,6 +18,10 @@ $usuario=$_SESSION['usuario'];
 $mensaje=$_SESSION['mensaje']??'';
 $error=$_SESSION['error']??'';
 unset($_SESSION['mensaje'],$_SESSION['error']);
+// Token para desactivar usuarios
+if (empty($_SESSION['csrf_usuarios'])) {
+    $_SESSION['csrf_usuarios'] = bin2hex(random_bytes(32));
+}
 
 $filtroTipo     = $_GET['tipo'] ?? 'todos';
 $filtroRol      = $_GET['rol'] ?? 'todos';
@@ -177,7 +181,11 @@ $listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion())
                       <?php if (!$esCliente): ?>
                         <a class="btn btn-chico" href="editar_usuarios.php?id_usuario=<?= urlencode((string)$u['id_registro']) ?>">Editar</a>
                         <?php if ($estado === 'activo'): ?>
-                          <a class="btn btn-chico btn-peligro" href="../controllers/eliminar_usuario.php?id=<?= urlencode((string)$u['id_registro']) ?>" style="margin-left: 6px;" onclick="return confirm('¿Seguro que quieres desactivar este usuario? Ya no podrá iniciar sesión y, si tiene empleado, el empleado también se dará de baja.');">Desactivar</a>
+                          <form action="../controllers/eliminar_usuario.php" method="POST" style="display:inline;" onsubmit="return confirm('¿Seguro que quieres desactivar este usuario? Ya no podrá iniciar sesión y, si tiene empleado, el empleado también se dará de baja.');">
+                            <input type="hidden" name="id" value="<?= (int)$u['id_registro'] ?>">
+                            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf_usuarios'], ENT_QUOTES, 'UTF-8') ?>">
+                            <button type="submit" class="btn btn-chico btn-peligro" style="margin-left: 6px;">Desactivar</button>
+                          </form>
                         <?php endif; ?>
                       <?php elseif ($estado !== 'activo'): ?>
                         <form action="../controllers/reactivar_cliente.php" method="POST" style="display:inline;" onsubmit="return confirm('¿Reactivar la cuenta de este cliente?');">
