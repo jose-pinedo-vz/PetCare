@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 require_once __DIR__ . '/../models/citas.php';
 require_once __DIR__ . '/cita_pendiente.php';
+require_once __DIR__ . '/../models/UsoInterno.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -72,6 +73,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         exit();
     }
 
+    // Accesorio de cortesia: 0 es ninguno, si no se descuenta una pieza
+    if (!ctype_digit($accesorios)) {
+        errorSession("Selecciona un accesorio de la lista.", $id_cita);
+        exit();
+    }
+    $idAccesorio = (int)$accesorios;
+    if ($idAccesorio > 0) {
+        $permitidos = array_map(fn($p) => (int)$p['id_producto'], UsoInterno::cortesias());
+        if (!in_array($idAccesorio, $permitidos, true)) {
+            errorSession("Ese accesorio ya no tiene existencia, elige otro.", $id_cita);
+            exit();
+        }
+        $salida = UsoInterno::extraer($idAccesorio, 1, 'Cortesía en corte de pelo, cita ' . (int)$id_cita, (int)($_SESSION['id_empleado'] ?? 0));
+        if (!$salida['ok']) {
+            errorSession($salida['error'], $id_cita);
+            exit();
+        }
+    }
+
     $tipo_servicio = "Corte de uñas";
     $precio = 0.00; 
     $estado = "1";    
@@ -85,7 +105,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         $cortePatas, 
         $Cepillado,
         $Deslanado, 
-        $accesorios, 
+        $idAccesorio > 0 ? $idAccesorio : null, 
         (float)0.00,
         $Observaciones, 
     );
