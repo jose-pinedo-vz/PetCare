@@ -164,6 +164,10 @@ try {
         if ($reservacion === null) {
             errorHotelAccion(409, 'La reservación ya no está abierta.');
         }
+        // Detalles hotel solo trabaja con mascotas que ya llegaron (En jaula)
+        if (strtolower(trim((string) $reservacion['estado'])) !== 'en jaula') {
+            errorHotelAccion(409, 'Esta mascota no está en jaula. Primero marca que llegó en la pestaña Hotel.');
+        }
 
         // Aviso al dueno: la estadia esta por vencer o ya se vencio
         if ($accion === 'detalle_aviso') {
@@ -211,6 +215,10 @@ try {
             if ($largoCausa < 10 || $largoCausa > 500) {
                 errorHotelAccion(422, 'Escribe cómo o por qué falleció (de 10 a 500 caracteres).');
             }
+            // Cada mascota tiene su seguro; sin monto capturado no se puede marcar fallecida
+            if ($reservacion['mascota_seguro'] === null) {
+                errorHotelAccion(409, 'Esta mascota no tiene seguro capturado. Un administrador o gerente debe capturarlo en Editar mascota antes de marcarla fallecida.');
+            }
             require_once __DIR__ . '/../models/CorteCaja.php';
             $db = ConexionDB::obtenerConexion();
             $idEmpleado = (int) ($_SESSION['id_empleado'] ?? 0);
@@ -221,9 +229,7 @@ try {
             if (CorteCaja::arqueoPendiente((int) $corte['id'])) {
                 errorHotelAccion(409, CorteCaja::AVISO_ARQUEO);
             }
-            // Un solo seguro para todas las mascotas
-            require_once __DIR__ . '/../models/Parametros.php';
-            $seguro = Parametros::seguroMascota();
+            $seguro = round((float) $reservacion['mascota_seguro'], 2);
             // Marcar fallecida y pagar el seguro van juntos: si algo falla no se guarda nada
             $resultado = Hotel::marcarFallecida($id, $causa, function (PDO $conexion) use ($corte, $idEmpleado, $reservacion, $id, $seguro) {
                 CorteCaja::registrarMovimiento(
@@ -261,7 +267,7 @@ try {
         }
     }
 
-    // Monto del seguro (igual para todas las mascotas)
+    // Monto del seguro por mascota (parametro de configuracion)
     if ($accion === 'seguro_guardar') {
         if (!in_array($rol, ['admin', 'gerente'], true)) {
             errorHotelAccion(403, 'Solo administrador o gerente pueden cambiar el seguro.');

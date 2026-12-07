@@ -36,6 +36,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         'restricciones_para_manejo' => trim($_POST['restricciones_para_manejo'] ?? ''),
         'observaciones'          => trim($_POST['observaciones'] ?? '')
     ];
+    if (puedeEditarSeguroMascota()) {
+        $datos['seguro'] = trim((string)($_POST['seguro'] ?? ''));
+    }
 
     if (!isset($_POST['Guardar'])) {
         // Recarga por cambio de color: conserva la foto elegida

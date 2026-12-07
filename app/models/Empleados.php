@@ -293,6 +293,25 @@ class Empleados {
         }
     }
 
+    // Empleados eliminados (para poder reactivarlos)
+    public static function listarEliminados() : array {
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $consulta = $conexion -> query("SELECT id_empleado, nombre, apellido, telefono, correo, puesto FROM empleados WHERE esta_activo = 0 ORDER BY nombre, apellido");
+            return $consulta -> fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (Exception $error) {
+            return [];
+        }
+    }
+
+    // Vuelve a activar al empleado; su usuario se activa aparte en Usuarios
+    public static function reactivar(int $id_empleado) : bool {
+        $conexion = ConexionDB::obtenerConexion();
+        $consulta = $conexion -> prepare("UPDATE empleados SET esta_activo = 1 WHERE id_empleado = ? AND esta_activo = 0");
+        $consulta -> execute([$id_empleado]);
+        return $consulta -> rowCount() > 0;
+    }
+
     public static function Listar_empleados_activos() : array {
         try {
             $conexion = ConexionDB::obtenerConexion();

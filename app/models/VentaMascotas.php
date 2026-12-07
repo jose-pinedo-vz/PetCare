@@ -200,7 +200,7 @@ class VentaMascotas
             $folio = null;
 
             if (!$adopcion) {
-                if (!in_array($metodo, ['efectivo', 'tarjeta', 'transferencia'], true)) {
+                if (!in_array($metodo, ['efectivo', 'tarjeta'], true)) {
                     throw new DomainException('Selecciona una forma de pago válida.');
                 }
                 $cambio = 0.0;

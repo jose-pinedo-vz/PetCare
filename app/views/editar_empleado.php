@@ -83,8 +83,8 @@ unset($_SESSION['error']);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Editar empleado</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
-  <script src="js/codigo_Postal.js"></script>
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
+  <script src="js/codigo_Postal.js?v=20261206"></script>
   <style>
     .campo:disabled {
         opacity: 0.9;

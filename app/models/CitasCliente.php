@@ -133,17 +133,26 @@ class CitasCliente
             $citas[] = [$ini, $ini + $dur];
         }
         $durNueva = (int)$srv['duracion'] > 0 ? (int)$srv['duracion'] : 60;
-        // Todos los empleados atienden todo el horario: 9 a 14 y 16 a 19; domingo 10 a 16
+        // Turno del empleado: matutino 9 a 14 h, vespertino 16 a 19 h (otro horario: los dos); domingo 10 a 16 para todos
         $dia = DateTime::createFromFormat('Y-m-d', $fecha);
         $bloques = [[9 * 60, 14 * 60], [16 * 60, 19 * 60]];
         if ($dia && $dia->format('N') === '7') {
             $bloques = [[10 * 60, 16 * 60]];
+        } else {
+            $turno = $db->prepare("SELECT LOWER(TRIM(COALESCE(horario, ''))) FROM empleados WHERE id_empleado = ?");
+            $turno->execute([$emp]);
+            $turnoEmpleado = (string)$turno->fetchColumn();
+            if (str_starts_with($turnoEmpleado, 'matutino')) {
+                $bloques = [[9 * 60, 14 * 60]];
+            } elseif (str_starts_with($turnoEmpleado, 'vespertino')) {
+                $bloques = [[16 * 60, 19 * 60]];
+            }
         }
         $ocupadas = [];
         foreach (self::horasDelDia($fecha) as $h) {
             $ini = self::aMinutos($h);
             $fin = $ini + $durNueva;
-            // La cita debe empezar y terminar dentro del horario
+            // La cita debe empezar y terminar dentro del turno del empleado
             $dentroTurno = false;
             foreach ($bloques as [$bi, $bf]) {
                 if ($ini >= $bi && $fin <= $bf) {
@@ -221,7 +230,7 @@ class CitasCliente
             return 'La fecha no puede ser mayor a un año en adelante.';
         }
         if (in_array($hora, self::horasOcupadas($idServicio, $fecha, $excluirCita, $idEmpleado), true)) {
-            return 'Esa hora no está disponible para ese empleado (ya tiene cita o la cita terminaría fuera del horario), elige otra hora.';
+            return 'Esa hora no está disponible para ese empleado (ya tiene cita o queda fuera de su turno), elige otra hora.';
         }
         return '';
     }

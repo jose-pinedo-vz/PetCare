@@ -42,7 +42,7 @@ if (empty($_SESSION['csrf_categoria'])) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Agregar producto</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
 </head>
 
@@ -127,7 +127,7 @@ if (empty($_SESSION['csrf_categoria'])) {
 
           <input class="label-campo" type="hidden" id="categoria_id_oculto" name="id_categoria" value="<?= htmlspecialchars($old['id_categoria'] ?? '') ?>">
 
-          <script src="js/busc_cat.js"></script>
+          <script src="js/busc_cat.js?v=20261206"></script>
 
           <div class="contenedor-buscador">
             <label class="label-campo" for="id_proveedor">Proveedor (ID) *:</label>
@@ -147,7 +147,7 @@ if (empty($_SESSION['csrf_categoria'])) {
               <?php endforeach; ?>
           </div>
           <input class="label-campo" type="hidden" id="proveedor_id_oculto" name="id_proveedor" value="<?= htmlspecialchars($old['id_proveedor'] ?? '') ?>">
-          <script src="js/busc_proveed.js"></script>
+          <script src="js/busc_proveed.js?v=20261206"></script>
 
           <div>
             <label class="label-campo" for="contenido">Contenido *:</label>
@@ -282,8 +282,8 @@ if (empty($_SESSION['csrf_categoria'])) {
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
-  <script src="js/crop-producto.js"></script>
-  <script src="js/modal_categoria.js"></script>
+  <script src="js/crop-producto.js?v=20261206"></script>
+  <script src="js/modal_categoria.js?v=20261206"></script>
 </body>
 
 </html>

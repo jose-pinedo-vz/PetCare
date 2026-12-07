@@ -37,7 +37,7 @@ $foto = rutaFotoMascota($mascota['fotografia']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Editar mascota</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css?v=4">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=20261206">
     <link rel="stylesheet" href="../js/libs/cropperjs/cropper.min.css">
 </head>
 <body>
@@ -182,7 +182,7 @@ $foto = rutaFotoMascota($mascota['fotografia']);
     </footer>
     <!-- Recorte de la foto: mismo código que el formulario del empleado -->
     <script src="../js/libs/cropperjs/cropper.min.js"></script>
-    <script src="../js/crop-mascota.js"></script>
+    <script src="../js/crop-mascota.js?v=20261206"></script>
     <script>
     // Cuando ya hay foto recortada se oculta la foto anterior (o el recuadro vacío)
     (function () {

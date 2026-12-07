@@ -100,7 +100,7 @@ $estadosReservacion = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Veterinaria PetCare - Hotel de mascotas</title>
-    <link rel="stylesheet" href="css/estilos_base_v2.css">
+    <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
     <style>
         .hotel-tabla-envoltura {
             border: 1px solid var(--border-light);
@@ -354,20 +354,6 @@ $estadosReservacion = [
                     <p>Mascotas que están hospedadas ahora. Cuando la estadía está por vencer o ya venció, envía el aviso al dueño.
                         Si pasan más de <?= (int) Hotel::DIAS_ABANDONO ?> días después de su salida y el dueño no respondió, se puede pasar a Adopción y venta.</p>
 
-                    <?php if ($puedeVerSeguro): ?>
-                    <div class="inventario-tarjeta" style="margin-bottom: 14px;">
-                        <h3>Seguro por mascota (igual para todas)</h3>
-                        <p>$<?= number_format($seguroMascota, 2) ?></p>
-                        <?php if ($puedeCambiarSeguro): ?>
-                            <div class="barra-acciones" style="margin-top: 8px;">
-                                <label class="visualmente-oculto" for="monto-seguro">Nuevo monto del seguro</label>
-                                <input class="campo" id="monto-seguro" type="number" min="0" max="999999.99" step="0.01" value="<?= $escapar(number_format($seguroMascota, 2, '.', '')) ?>" style="max-width: 160px;">
-                                <button type="button" class="btn btn-chico" id="btn-guardar-seguro">Cambiar seguro</button>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                    <?php endif; ?>
-
                     <p id="mensaje-detalles-hotel" role="alert" hidden></p>
 
                     <?php if ($errorHospedadas): ?>
@@ -418,7 +404,7 @@ $estadosReservacion = [
                                                     <span class="historial-estado cancelada">Vencida hace <?= $diasVencida ?> <?= $diasVencida === 1 ? 'día' : 'días' ?></span>
                                                 <?php endif; ?>
                                             </td>
-                                            <?php if ($puedeVerSeguro): ?><td>$<?= number_format($seguroMascota, 2) ?></td><?php endif; ?>
+                                            <?php if ($puedeVerSeguro): ?><td><?= $h['seguro'] === null ? 'Sin capturar' : '$' . number_format((float) $h['seguro'], 2) ?></td><?php endif; ?>
                                             <td><?= $avisoEnviado ? 'Enviado' : 'Sin enviar' ?></td>
                                             <td class="acciones">
                                                 <?php if ($diasFaltan <= 1): ?>
@@ -487,7 +473,7 @@ $estadosReservacion = [
     <script src="js/hotel_detalles.js?v=<?= filemtime(__DIR__ . '/js/hotel_detalles.js') ?>"></script>
     <script src="js/buscador_inteligente.js?v=<?= filemtime(__DIR__ . '/js/buscador_inteligente.js') ?>"></script>
     <script src="js/hotel_filtros.js?v=<?= filemtime(__DIR__ . '/js/hotel_filtros.js') ?>"></script>
-    <script src="js/hotel_acciones.js?v=<?= filemtime(__DIR__ . '/js/hotel_filtros.js') ?>"></script>
+    <script src="js/hotel_acciones.js?v=<?= filemtime(__DIR__ . '/js/hotel_acciones.js') ?>"></script>
 </body>
 
 </html>

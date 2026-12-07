@@ -46,6 +46,23 @@ class Publico
         }
     }
 
+    // Mascotas de la sucursal en venta o adopcion (solo para consulta)
+    public static function mascotasDisponibles(): array
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            $sql = "SELECT id_animal, especie, raza, sexo, fecha_de_nacimiento, color, peso,
+                           caracteristicas, fotografia, precio_de_venta, estado
+                    FROM animal_venta
+                    WHERE estado IN ('Disponible', 'Adopcion')
+                    ORDER BY estado, especie, id_animal DESC";
+            return $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Exception $e) {
+            error_log("Error en Publico::mascotasDisponibles: " . $e->getMessage());
+            return [];
+        }
+    }
+
     // Equipo que atiende a las mascotas: veterinarios, estilistas y hotel
     public static function equipo(string $tipo = ''): array
     {

@@ -121,7 +121,7 @@ foreach ($especies as $registroEspecie) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Editar mascota</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
   <link rel="stylesheet" href="js/libs/cropperjs/cropper.min.css">
   <style>
     /* Switch Activo / Inactivo (si otra vista lo necesita, moverlo a css/v2/base.css) */
@@ -261,6 +261,12 @@ foreach ($especies as $registroEspecie) {
             <input type="number" step="0.01" min="0.01" max="100" class="campo" id="peso" name="peso" value="<?= dato($old, $mascota, 'peso') ?>">
           </div>
 
+          <?php if (puedeEditarSeguroMascota()): ?>
+          <div>
+            <label class="label-campo" for="seguro">Seguro ($):</label>
+            <input type="number" step="0.01" min="0" max="999999.99" class="campo" id="seguro" name="seguro" value="<?= dato($old, $mascota, 'seguro') ?>" placeholder="Sin capturar">
+          </div>
+          <?php endif; ?>
 
           <div>
             <label class="label-campo" for="tamanio">Tamaño *:</label>
@@ -441,8 +447,8 @@ foreach ($especies as $registroEspecie) {
   </footer>
 
   <script src="js/libs/cropperjs/cropper.min.js"></script>
-  <script src="js/crop-mascota.js"></script>
-  <script src="js/mascota.js"></script>
+  <script src="js/crop-mascota.js?v=20261206"></script>
+  <script src="js/mascota.js?v=20261206"></script>
 
   <script>
     const previewImg = document.getElementById('preview-crop');

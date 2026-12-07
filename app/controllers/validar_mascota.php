@@ -333,7 +333,7 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     if ($desparasitacionEnviada || !$actualizacion) {
         // Ultima Desaparasitacion obligatorio
         if (empty(trim($datos['ultima_desparasitacion']))) {
-            $errores[] = "Debe especificar la última desparasitación.";
+            $datos['ultima_desparasitacion'] = Null;
         } else {
             try {
                 $fechaActual    = new DateTime('today');

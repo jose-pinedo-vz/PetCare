@@ -966,9 +966,9 @@ class Hotel
     }
 
     // Dias despues de la fecha de salida para considerar abandonada a la mascota
-    const DIAS_ABANDONO = 10;
+    const DIAS_ABANDONO = 3;
 
-    // Pasa a adopcion las mascotas que nadie recogio 10 dias despues de su salida
+    // Pasa a adopcion las mascotas que nadie recogio DIAS_ABANDONO dias despues de su salida
     public static function pasarAbandonadasAAdopcion(): int
     {
         $movidas = 0;
@@ -1082,7 +1082,7 @@ class Hotel
     {
         try {
             $conexion = ConexionDB::obtenerConexion();
-            $abiertos = "'" . implode("', '", self::ESTADOS_ABIERTOS) . "'";
+            // Solo las mascotas que de verdad llegaron al hotel (estado En jaula)
             $stmt = $conexion->query("
                 SELECT h.id_reservacion, h.fecha_entrada, h.fecha_salida, h.estado, h.mensaje, h.saldo, h.id_jaula,
                        m.id_mascota, COALESCE(m.nombre, 'Mascota no disponible') AS mascota, m.especie, m.raza, m.fotografia, m.seguro,
@@ -1091,8 +1091,7 @@ class Hotel
                 FROM hotel h
                 LEFT JOIN mascotas m ON m.id_mascota = h.mascota
                 LEFT JOIN clientes c ON c.id_cliente = h.cliente
-                WHERE LOWER(TRIM(h.estado)) IN ($abiertos)
-                  AND DATE(h.fecha_entrada) <= CURDATE()
+                WHERE LOWER(TRIM(h.estado)) = 'en jaula'
                 ORDER BY h.fecha_salida ASC, h.id_reservacion ASC
             ");
             return $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];

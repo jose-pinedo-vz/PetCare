@@ -50,12 +50,6 @@
                     <small>Débito / Crédito</small>
                     <span class="pago-metodo-marca" aria-hidden="true"></span>
                 </button>
-                <button class="pago-metodo" type="button" data-metodo-pago="Transferencia" aria-pressed="false">
-                    <span class="pago-metodo-icono" aria-hidden="true"></span>
-                    <strong>Transferencia</strong>
-                    <small>SPEI / Bancaria</small>
-                    <span class="pago-metodo-marca" aria-hidden="true"></span>
-                </button>
             </div>
 
             <div class="pago-calculo">
@@ -105,7 +99,7 @@
                     <div>
                         <label for="vencimientoTarjeta">Vencimiento (MM/AA)</label>
                         <input class="campo" id="vencimientoTarjeta" type="text" data-vencimiento autocomplete="cc-exp" placeholder="MM/AA">
-                        <script src="js/vencimiento_tarjeta.js?v=1"></script>
+                        <script src="js/vencimiento_tarjeta.js?v=20261206"></script>
                     </div>
                     <div>
                         <label for="cvvTarjeta">CVV</label>

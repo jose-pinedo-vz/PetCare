@@ -256,7 +256,8 @@ function validar_datos($datos) {
     // Desparasitación (fecha)
     $despRaw = trim($datos['desparasitacion'] ?? '');
     if ($despRaw === '') {
-        $errores[] = "Debe especificar la fecha de desparasitación.";
+        // Opcional: sin fecha se guarda vacia
+        $datos['desparasitacion'] = null;
     } else {
         try {
             $fechaDesp = new DateTime($despRaw);

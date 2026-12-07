@@ -39,7 +39,7 @@ if ($veterinarioViejo === '' && $idVeterinario > 0) {
        (css, imagenes, links del sidebar) se calculan desde /views/ -->
   <base href="../views/">
   <title>Veterinaria PetCare - Ficha veterinaria</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
 </head>
 <body>
@@ -242,7 +242,7 @@ if ($veterinarioViejo === '' && $idVeterinario > 0) {
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
-  <script src="js/crop-radiografias.js"></script>
+  <script src="js/crop-radiografias.js?v=20261206"></script>
 
 </body>
 </html>

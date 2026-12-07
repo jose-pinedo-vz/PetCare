@@ -65,7 +65,7 @@ $vacunasGuardadas = isset($old['vacunas'])
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Editar adopción y venta</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
   <style>
     .rejilla-vacunas { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; margin-top: 8px; }
@@ -284,10 +284,10 @@ $vacunasGuardadas = isset($old['vacunas'])
     </div>
 
     <div>
-        <label class="label-campo" for="desparasitacion">Desparasitación *:</label>
+        <label class="label-campo" for="desparasitacion">Desparasitación:</label>
         <input type="date" class="campo" id="desparasitacion" name="desparasitacion"
           min="<?= date('Y-m-d', strtotime('-35 years')) ?>" max="<?= date('Y-m-d') ?>"
-          value="<?= htmlspecialchars(!empty($old['desparasitacion']) ? $old['desparasitacion'] : substr((string)($registro['desparasitacion'] ?? ''), 0, 10)) ?>" required>
+          value="<?= htmlspecialchars(!empty($old['desparasitacion']) ? $old['desparasitacion'] : substr((string)($registro['desparasitacion'] ?? ''), 0, 10)) ?>">
     </div>
 
     <div class="campo-completo">
@@ -313,7 +313,7 @@ $vacunasGuardadas = isset($old['vacunas'])
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
-  <script src="js/crop-adopcion_venta.js"></script>
+  <script src="js/crop-adopcion_venta.js?v=20261206"></script>
   <script>
     (function() {
       const selectColor = document.getElementById('color');
@@ -378,7 +378,7 @@ $vacunasGuardadas = isset($old['vacunas'])
       }
     })();
   </script>
-  <script src="js/mascota.js"></script>
+  <script src="js/mascota.js?v=20261206"></script>
 
 </body>
 </html>

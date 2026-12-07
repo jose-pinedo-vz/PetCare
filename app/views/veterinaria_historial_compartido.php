@@ -47,7 +47,7 @@ $desparasitaciones = Veterinaria::historialDesparasitaciones(
 
     <title>PetCare - Historial compartido</title>
 
-    <link rel="stylesheet" href="css/estilos_base_v2.css">
+    <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
 </head>
 
 <body>

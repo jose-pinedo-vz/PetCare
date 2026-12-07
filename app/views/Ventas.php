@@ -61,9 +61,7 @@ try {
 $serviciosCitas = array_values(array_filter($pagosServicios, fn($f) => $f['tipo'] === 'cita'));
 $serviciosHotel = array_values(array_filter($pagosServicios, fn($f) => $f['tipo'] === 'hotel'));
 $pendientesServ = array_filter($serviciosCitas, fn($f) => $f['saldo'] > 0 && $f['estado'] !== 'devolver');
-$porDevolver = array_filter($serviciosCitas, fn($f) => $f['estado'] === 'devolver');
 $pendientesHotel = array_filter($serviciosHotel, fn($f) => $f['saldo'] > 0 && $f['estado'] !== 'devolver');
-$porDevolverHotel = array_filter($serviciosHotel, fn($f) => $f['estado'] === 'devolver');
 $saldoHotel = array_sum(array_column($pendientesHotel, 'saldo'));
 $conAbonoHotel = count(array_filter($pendientesHotel, fn($f) => $f['abonado'] > 0));
 $saldoServ = array_sum(array_column($pendientesServ, 'saldo'));
@@ -96,7 +94,7 @@ $rutaFotoAnimal = function (string $foto): string {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Veterinaria PetCare - Ventas</title>
-    <link rel="stylesheet" href="css/estilos_base_v2.css">
+    <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
 </head>
 <body>
     <div class="layout">
@@ -217,10 +215,6 @@ $rutaFotoAnimal = function (string $foto): string {
                         <h3>Con abonos</h3>
                         <p id="pagosConAbonoConteo"><?= $conAbonoServ ?></p>
                     </article>
-                    <article class="inventario-tarjeta">
-                        <h3>Por devolver</h3>
-                        <p id="pagosPorDevolver">$<?= number_format(array_sum(array_column($porDevolver, 'abonado')), 2) ?></p>
-                    </article>
                 </div>
 
                 <section class="tarjeta" aria-labelledby="tituloPagosPendientes">
@@ -251,7 +245,6 @@ $rutaFotoAnimal = function (string $foto): string {
                                 <option value="pendiente">Por pagar</option>
                                 <option value="parcial">Abono parcial</option>
                                 <option value="pagado">Pagado</option>
-                                <option value="devolver">Por devolver</option>
                             </select>
                         </div>
                     </div>
@@ -323,10 +316,6 @@ $rutaFotoAnimal = function (string $foto): string {
                         <h3>Con abonos</h3>
                         <p><?= $conAbonoHotel ?></p>
                     </article>
-                    <article class="inventario-tarjeta">
-                        <h3>Por devolver</h3>
-                        <p>$<?= number_format(array_sum(array_column($porDevolverHotel, 'abonado')), 2) ?></p>
-                    </article>
                 </div>
 
                 <section class="tarjeta" aria-labelledby="tituloPagosHotel">
@@ -348,7 +337,6 @@ $rutaFotoAnimal = function (string $foto): string {
                                 <option value="pendiente">Por pagar</option>
                                 <option value="parcial">Abono parcial</option>
                                 <option value="pagado">Pagado</option>
-                                <option value="devolver">Por devolver</option>
                             </select>
                         </div>
                     </div>
@@ -731,7 +719,6 @@ $rutaFotoAnimal = function (string $foto): string {
                 <select class="campo" id="metodoPagoMascota">
                     <option value="efectivo">Efectivo</option>
                     <option value="tarjeta">Tarjeta</option>
-                    <option value="transferencia">Transferencia</option>
                 </select>
                 <div id="efectivoMascota">
                     <label class="label-campo" for="recibidoMascota">Monto recibido *</label>

@@ -13,6 +13,10 @@ if (strtolower((string)($_SESSION['rol'] ?? '')) !== 'admin') {
 
 require_once __DIR__ . '/../models/Empleados.php';
 $empleados = Empleados::Listar_empleados_activos();
+$empleadosEliminados = Empleados::listarEliminados();
+if (empty($_SESSION['csrf_empleados'])) {
+    $_SESSION['csrf_empleados'] = bin2hex(random_bytes(32));
+}
 $mensaje = $_SESSION['mensaje'] ?? '';
 $error = $_SESSION['error'] ?? '';
 unset($_SESSION['mensaje'], $_SESSION['error']);
@@ -24,7 +28,7 @@ unset($_SESSION['mensaje'], $_SESSION['error']);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Empleados</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
 </head>
 
 <body>
@@ -56,6 +60,7 @@ unset($_SESSION['mensaje'], $_SESSION['error']);
             <input class="campo buscador-inteligente" id="buscarEmpleado" type="search" placeholder="Buscar..." autocomplete="off">
           </div>
           <div class="barra-acciones">
+            <button type="button" class="btn btn-secundario" id="btnEliminados">Empleados eliminados</button>
             <a class="btn" href="agregar_empleado.php">+ Agregar empleado</a>
           </div>
         </div>
@@ -110,7 +115,56 @@ unset($_SESSION['mensaje'], $_SESSION['error']);
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
 
+  <dialog class="producto-dialog" id="modalEliminados">
+    <div class="producto-dialog-encabezado">
+      <h1>Empleados eliminados</h1>
+      <form method="dialog"><button class="producto-dialog-cerrar" aria-label="Cerrar">&times;</button></form>
+    </div>
+    <div class="detalle-cuerpo">
+      <?php if (empty($empleadosEliminados)): ?>
+        <p>No hay empleados eliminados.</p>
+      <?php else: ?>
+        <div class="tabla-envoltura">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Teléfono</th>
+                <th>Correo</th>
+                <th>Puesto</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($empleadosEliminados as $ee): ?>
+                <tr>
+                  <td><strong>#<?= (int)$ee['id_empleado'] ?></strong></td>
+                  <td><?= htmlspecialchars($ee['nombre'] . ' ' . $ee['apellido']) ?></td>
+                  <td><?= htmlspecialchars((string)$ee['telefono']) ?></td>
+                  <td><?= htmlspecialchars((string)$ee['correo']) ?></td>
+                  <td><?= htmlspecialchars((string)$ee['puesto']) ?></td>
+                  <td>
+                    <form action="../controllers/reactivar_empleado.php" method="POST" onsubmit="return confirm('¿Reactivar a este empleado?');">
+                      <input type="hidden" name="id_empleado" value="<?= (int)$ee['id_empleado'] ?>">
+                      <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf_empleados'], ENT_QUOTES, 'UTF-8') ?>">
+                      <button type="submit" class="btn btn-chico">Reactivar</button>
+                    </form>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
+    </div>
+  </dialog>
+
   <script>
+    document.getElementById('btnEliminados')?.addEventListener('click', () => {
+      document.getElementById('modalEliminados').showModal();
+    });
+
     const buscarEmpleado = document.getElementById('buscarEmpleado');
     const tablaEmpleados = document.querySelector('.tabla-envoltura tbody');
 

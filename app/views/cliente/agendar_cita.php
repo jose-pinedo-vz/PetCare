@@ -40,7 +40,7 @@ $maxFecha = CitasCliente::fechaMaxima();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Agendar cita</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css?v=6">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=20261206">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>

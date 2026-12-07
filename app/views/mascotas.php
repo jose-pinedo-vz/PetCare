@@ -12,7 +12,7 @@ $usuario=$_SESSION['usuario'];
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - mascotas</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
 
 </head>
 
@@ -49,7 +49,7 @@ $usuario=$_SESSION['usuario'];
           </form>
 
           <div class="barra-acciones">
-            <button type="button" class="btn btn-secundario" id="btnMascotasDesactivadas">Mascotas desactivadas</button>
+            <button type="button" class="btn btn-secundario" id="btnMascotasDesactivadas">Mascotas eliminadas</button>
             <a class="btn" href="agregar_mascota.php">+ Agregar mascota</a>
           </div>
         </div>
@@ -162,14 +162,14 @@ $usuario=$_SESSION['usuario'];
 
   <dialog class="producto-dialog" id="modalDesactivadas">
     <div class="producto-dialog-encabezado">
-      <h1>Mascotas desactivadas</h1>
+      <h1>Mascotas eliminadas</h1>
       <form method="dialog"><button class="producto-dialog-cerrar" aria-label="Cerrar">&times;</button></form>
     </div>
     <div class="detalle-cuerpo">
       <?php if (empty($mascotasDesactivadas)): ?>
-        <p>No hay mascotas desactivadas.</p>
+        <p>No hay mascotas eliminadas.</p>
       <?php else: ?>
-        <div style="overflow-x: auto;">
+        <div class="tabla-envoltura">
           <table>
             <thead>
               <tr>
@@ -225,8 +225,8 @@ $usuario=$_SESSION['usuario'];
     </div>
   </div>
 
-  <script src="js/buscador_inteligente.js"></script>
-  <script src="js/visor_imagen.js"></script>
+  <script src="js/buscador_inteligente.js?v=20261206"></script>
+  <script src="js/visor_imagen.js?v=20261206"></script>
   <script>
     document.getElementById('btnMascotasDesactivadas')?.addEventListener('click', () => {
       document.getElementById('modalDesactivadas').showModal();
