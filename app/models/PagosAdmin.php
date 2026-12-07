@@ -130,18 +130,8 @@ class PagosAdmin
                 $f['a_favor'] = 0.0;
                 $f['estado'] = 'pagado';
             } elseif ($f['cancelada']) {
-                // El anticipo (10 %) de una cita o reservacion cancelada no se devuelve.
-                // En hotel, si ya pago anticipo en linea, ese es el que se queda.
-                if ($f['tipo'] === 'cita' || (float)($f['anticipo_hotel'] ?? 0) <= 0) {
-                    [$f['retenido'], $f['pagos_retenidos']] = self::anticipoRetenido($db, (int)$f['id'], $f['total'], $f['tipo']);
-                    $f['abonado'] = round($f['abonado'] - $f['retenido'], 2);
-                }
-                // Solo interesa si hay dinero por devolver
-                if ($f['abonado'] <= 0) {
-                    continue;
-                }
-                $f['saldo'] = 0.0;
-                $f['estado'] = 'devolver';
+                // Cancelada: lo pagado no se devuelve y ya no se cobra nada
+                continue;
             } else {
                 $f['saldo'] = max(0, round($f['total'] - $f['abonado'], 2));
                 // Se abono de mas (el precio del servicio cambio despues de cobrar)
@@ -382,6 +372,10 @@ class PagosAdmin
 
     public static function devolver(PDO $db, string $tipo, int $id, ?int $empleado): array
     {
+        // Lo pagado no se devuelve
+        return $empleado === null
+            ? ['ok' => true, 'devuelto' => 0.0, 'pendiente' => 0.0]
+            : ['ok' => false, 'error' => 'Lo pagado no se devuelve.'];
         self::preparar($db);
         if (!in_array($tipo, ['cita', 'hotel'], true) || $id <= 0) {
             return ['ok' => false, 'error' => 'Servicio no válido.'];

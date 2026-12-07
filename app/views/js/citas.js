@@ -194,7 +194,7 @@ function mostrarModalCancelarCita(idCita)
             <fieldset>
                 <p>
                     ¿Está seguro de que desea cancelar esta cita? 
-                    Esta acción no se puede deshacer y el anticipo pagado no se devuelve.
+                    Esta acción no se puede deshacer y lo pagado no se devuelve.
                 </p>
             </fieldset>
             <div class="acciones-formulario">

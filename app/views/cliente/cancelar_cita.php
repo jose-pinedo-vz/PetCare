@@ -17,21 +17,7 @@ if (!$cita || !CitasCliente::modificable($cita)) {
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     CitasCliente::cancelar($idCita, $idCliente);
-    $_SESSION['exito_cita'] = 'Tu cita fue cancelada. El anticipo no es reembolsable.';
-    try {
-        $dev = PagosAdmin::devolver(ConexionDB::obtenerConexion(), 'cita', $idCita, null);
-        if (!empty($dev['ok']) && $dev['devuelto'] > 0) {
-            $_SESSION['exito_cita'] .= ' Te devolvimos $' . number_format($dev['devuelto'], 2) . ' a tu tarjeta.';
-        }
-        if (!empty($dev['ok']) && $dev['pendiente'] > 0) {
-            $_SESSION['exito_cita'] .= ' Pasa a sucursal por la devolución de $' . number_format($dev['pendiente'], 2) . '.';
-        }
-        if (empty($dev['ok'])) {
-            $_SESSION['exito_cita'] .= ' La devolución quedó pendiente; el personal la procesará.';
-        }
-    } catch (Throwable $e) {
-        error_log('Devolucion al cancelar: ' . $e->getMessage());
-    }
+    $_SESSION['exito_cita'] = 'Tu cita fue cancelada. Lo que pagaste no es reembolsable.';
     header('Location: mis_citas.php');
     exit;
 }
@@ -51,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="contenedor contenedor--angosto">
         <div class="tarjeta tarjeta--formulario">
             <h1 class="tarjeta__titulo">Cancelar cita</h1>
-            <p class="tarjeta__subtitulo">¿Seguro que quieres cancelar esta cita? El anticipo que pagaste no se devuelve.</p>
+            <p class="tarjeta__subtitulo">¿Seguro que quieres cancelar esta cita? Lo que pagaste no se devuelve.</p>
 
             <div class="tarjeta resumen-cita">
                 <dl class="resumen-cita__lista">

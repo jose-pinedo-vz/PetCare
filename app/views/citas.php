@@ -213,7 +213,7 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
         }
         elseif ($exito === '3')
         {
-          ?> <div class="msg-success" role="status">La cita se canceló. El anticipo pagado no se devuelve.</div> <?php
+          ?> <div class="msg-success" role="status">La cita se canceló. Lo pagado no se devuelve.</div> <?php
         }
         elseif ($exito === '4')
         {
