@@ -98,7 +98,7 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
           <td><?php echo htmlspecialchars($servicios[$d['servicio']] ?? 'Sin servicio'); ?></td>
           
           <td>
-            <a class="btn" href="Ventas.php#pagos">Pagar</a>
+            <a class="btn" href="Ventas.php?cita=<?php echo (int)$d['id_consulta']; ?>#pagos">Pagar</a>
           </td>
 
         </tr>

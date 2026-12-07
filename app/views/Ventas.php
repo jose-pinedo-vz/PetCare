@@ -1133,6 +1133,18 @@ $rutaFotoAnimal = function (string $foto): string {
             });
         });
 
+        // Viene de Citas > Atendidas: abre el pago de esa cita
+        const citaPorPagar = new URLSearchParams(window.location.search).get('cita');
+        if (citaPorPagar) {
+            history.replaceState(null, '', 'Ventas.php#pagos');
+            const filaCita = filasPagoServicio.find((f) => f.dataset.kind === 'cita' && f.dataset.id === citaPorPagar);
+            const botonCita = filaCita ? filaCita.querySelector('[data-registrar-pago]') : null;
+            if (botonCita && !botonCita.disabled) {
+                filaCita.scrollIntoView({ block: 'center' });
+                botonCita.click();
+            }
+        }
+
         const normalizarTextoBusqueda = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
         function filtrarPagosServicio() {
