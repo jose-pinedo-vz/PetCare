@@ -50,12 +50,6 @@
                     <small>Débito / Crédito</small>
                     <span class="pago-metodo-marca" aria-hidden="true"></span>
                 </button>
-                <button class="pago-metodo" type="button" data-metodo-pago="Transferencia" aria-pressed="false">
-                    <span class="pago-metodo-icono" aria-hidden="true"></span>
-                    <strong>Transferencia</strong>
-                    <small>SPEI / Bancaria</small>
-                    <span class="pago-metodo-marca" aria-hidden="true"></span>
-                </button>
             </div>
 
             <div class="pago-calculo">

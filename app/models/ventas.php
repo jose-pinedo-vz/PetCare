@@ -91,7 +91,7 @@ class Ventas
     // Guarda la venta completa en una sola transaccion
     public static function guardarVenta(array $items, string $formaPago, float $recibido, int $idEmpleado, int $idCliente, array $servicios = [], array $datosPago = []): array
     {
-        $formasValidas = ['efectivo', 'tarjeta', 'transferencia'];
+        $formasValidas = ['efectivo', 'tarjeta'];
         if ((empty($items) && empty($servicios)) || !in_array($formaPago, $formasValidas, true)) {
             return ['ok' => false, 'error' => 'Datos de venta no válidos.'];
         }

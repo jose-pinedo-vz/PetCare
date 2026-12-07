@@ -46,7 +46,6 @@ $vieneDeVeterinaria = ($_SESSION['origen_agendar_cita'] ?? '') === 'veterinaria'
   <select id="antMetodo">
     <option value="efectivo">Efectivo</option>
     <option value="tarjeta">Tarjeta</option>
-    <option value="transferencia">Transferencia</option>
   </select>
   <label>Monto</label>
   <input type="number" id="antMonto" step="0.01">

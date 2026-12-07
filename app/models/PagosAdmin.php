@@ -242,7 +242,7 @@ class PagosAdmin
         }
         $monto = round($monto, 2);
         $metodo = strtolower(trim($metodo));
-        if (!in_array($metodo, ['efectivo', 'tarjeta', 'transferencia'], true)) {
+        if (!in_array($metodo, ['efectivo', 'tarjeta'], true)) {
             return ['ok' => false, 'error' => 'Método de pago no válido.'];
         }
         $corte = CorteCaja::obtenerCorteAbierto($db, $empleado);

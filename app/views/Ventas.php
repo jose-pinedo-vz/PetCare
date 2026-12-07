@@ -719,7 +719,6 @@ $rutaFotoAnimal = function (string $foto): string {
                 <select class="campo" id="metodoPagoMascota">
                     <option value="efectivo">Efectivo</option>
                     <option value="tarjeta">Tarjeta</option>
-                    <option value="transferencia">Transferencia</option>
                 </select>
                 <div id="efectivoMascota">
                     <label class="label-campo" for="recibidoMascota">Monto recibido *</label>
