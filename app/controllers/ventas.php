@@ -3,6 +3,10 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Solo los roles que entran a Ventas
+require_once __DIR__ . '/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero']);
+
 require_once __DIR__ . '/../models/ventas.php';
 
 const ID_CLIENTE_PUBLICO = 11;
