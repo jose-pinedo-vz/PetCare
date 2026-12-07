@@ -129,7 +129,13 @@ function ventaGuardarFactura()
     }
 
     $idVenta = (int)($datos['id_venta'] ?? 0);
-    echo json_encode(Ventas::guardarFactura($idVenta, $datos));
+    $r = Ventas::guardarFactura($idVenta, $datos);
+    // Si se guardo, se manda el PDF al correo del cliente
+    if (!empty($r['ok'])) {
+        require_once __DIR__ . '/factura_correo.php';
+        $r['correo_enviado'] = enviarFacturaPorCorreo($idVenta);
+    }
+    echo json_encode($r);
     exit;
 }
 

@@ -468,6 +468,15 @@
             });
             if (r.ok) {
                 modalFactura.close();
+                // Avisa si la factura llego al correo
+                const aviso = document.getElementById('avisoFacturaHistorial');
+                if (aviso) {
+                    aviso.className = r.correo_enviado ? 'msg-success' : 'msg-error';
+                    aviso.textContent = r.correo_enviado
+                        ? 'Factura guardada y enviada al correo ' + datos.correo + '.'
+                        : 'Factura guardada, pero no se pudo enviar por correo; descarga el PDF.';
+                    aviso.hidden = false;
+                }
                 cargar(paginaActual);
                 return;
             }
