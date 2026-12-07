@@ -121,7 +121,7 @@ if (empty($_SESSION['csrf_inventario'])) {
 
         <div class="inventario-toolbar agregar-buscar">
           <label class="visualmente-oculto" for="buscar-producto">Buscar producto</label>
-          <input id="buscar-producto" type="search" class="campo inventario-buscador buscador-inteligente" placeholder="Buscar por nombre o código de barras...">
+          <input id="buscar-producto" type="search" data-sin-resultados="sinResultadosInventario" class="campo inventario-buscador buscador-inteligente" placeholder="Buscar por nombre o código de barras...">
           <a class="btn" href="agregar_producto.php">+ Agregar producto</a>
         </div>
 
@@ -221,6 +221,7 @@ if (empty($_SESSION['csrf_inventario'])) {
               <?php else: ?>
                   <tr><td colspan="6">No hay productos registrados.</td></tr>
               <?php endif; ?>
+              <tr id="sinResultadosInventario" hidden><td colspan="6">No se encontró ningún producto con eso.</td></tr>
             </tbody>
           </table>
         </div>
@@ -375,7 +376,7 @@ if (empty($_SESSION['csrf_inventario'])) {
         });
     </script>
 
-    <script src="js/buscador_inteligente.js?v=20261206"></script>
+    <script src="js/buscador_inteligente.js?v=20261207"></script>
 </body>
 
 </html>

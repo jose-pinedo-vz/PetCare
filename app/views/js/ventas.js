@@ -194,7 +194,7 @@
     // Muestra los productos encontrados
     function dibujarResultados(productos) {
         if (productos.length === 0) {
-            filaMensaje('No se encontraron productos.');
+            filaMensaje('No se encontró ningún producto con eso.');
             return;
         }
         tbodyResultados.innerHTML = '';
@@ -259,7 +259,7 @@
     // Muestra los servicios encontrados
     function dibujarServicios(servicios) {
         if (!Array.isArray(servicios) || servicios.length === 0) {
-            filaMensajeServicio('No se encontraron servicios.');
+            filaMensajeServicio('No se encontró ningún servicio con eso.');
             return;
         }
         tbodyServicios.innerHTML = '';

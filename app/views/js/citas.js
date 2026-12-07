@@ -266,7 +266,7 @@ function actualizarSinCoincidencias()
             aviso.className = 'sin-coincidencias';
             const celda = document.createElement('td');
             celda.colSpan = tbody.closest('table')?.querySelectorAll('thead th').length || 1;
-            celda.textContent = 'No hay coincidencias para la búsqueda.';
+            celda.textContent = 'No se encontró ninguna cita con eso.';
             aviso.appendChild(celda);
             tbody.appendChild(aviso);
         }

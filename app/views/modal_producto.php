@@ -28,7 +28,7 @@ require_once __DIR__ . '/../models/Ventas_db.php';
                     $resultado = Ventas::cargar(conexionDB::obtenerConexion(), $busqueda);
 
                     if (empty($resultado)) {
-                        echo '<tr><td colspan="5" style="text-align: center;">No se encontraron productos</td></tr>';
+                        echo '<tr><td colspan="5" style="text-align: center;">No se encontró ningún producto con eso.</td></tr>';
                     } else {
                         foreach ($resultado as $p) {
                             ?>

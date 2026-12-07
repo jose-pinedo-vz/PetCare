@@ -265,7 +265,7 @@ $animales = listar_adopciones_ventas();
                                 </tr>
                             <?php endif; ?>
                             <tr id="sinResultados" hidden>
-                                <td colspan="19" style="text-align: center;">No hay coincidencias para la búsqueda.</td>
+                                <td colspan="19" style="text-align: center;">No se encontró ninguna mascota con eso.</td>
                             </tr>
                         </tbody>
                     </table>

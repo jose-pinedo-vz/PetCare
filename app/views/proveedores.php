@@ -54,7 +54,7 @@ unset($_SESSION['error_proveedores']);
             <div class="barra-acciones-busqueda">
                 <div class="busqueda-barra" role="search">
                     <label class="visualmente-oculto" for="buscarProveedor">Buscar proveedor</label>
-                    <input class="campo buscador-inteligente" id="buscarProveedor" type="search" placeholder="Buscar por datos del proveedor..." autocomplete="off">
+                    <input class="campo buscador-inteligente" id="buscarProveedor" data-sin-resultados="sinResultadosProveedor" type="search" placeholder="Buscar por datos del proveedor..." autocomplete="off">
                 </div>
                 <div class="barra-acciones">
                     <button type="button" class="btn btn-secundario" id="btnEliminados">Proveedores eliminados</button>
@@ -96,7 +96,7 @@ unset($_SESSION['error_proveedores']);
                                 <tr><td colspan="8">No hay proveedores registrados.</td></tr>
                             <?php endif; ?>
                             <tr id="sinResultadosProveedor" hidden>
-                                <td colspan="8">No hay coincidencias para la búsqueda.</td>
+                                <td colspan="8">No se encontró ningún proveedor con eso.</td>
                             </tr>
                     </tbody>
                 </table>
@@ -145,7 +145,7 @@ unset($_SESSION['error_proveedores']);
   <footer>
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
-  <script src="js/buscador_inteligente.js?v=20261206"></script>
+  <script src="js/buscador_inteligente.js?v=20261207"></script>
   <script>
     const buscarProveedor = document.getElementById('buscarProveedor');
     document.getElementById('btnEliminados')?.addEventListener('click', () => {

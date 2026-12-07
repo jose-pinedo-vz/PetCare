@@ -187,7 +187,7 @@ unset($_SESSION['mensaje'], $_SESSION['error']);
           aviso.className = 'sin-coincidencias';
           const celda = document.createElement('td');
           celda.colSpan = tablaEmpleados.closest('table').querySelectorAll('thead th').length || 1;
-          celda.textContent = 'No hay coincidencias para la búsqueda.';
+          celda.textContent = 'No se encontró ningún empleado con eso.';
           aviso.appendChild(celda);
           tablaEmpleados.appendChild(aviso);
         }

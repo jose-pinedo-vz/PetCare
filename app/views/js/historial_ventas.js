@@ -151,7 +151,7 @@
 
     function dibujarTabla(ventas) {
         if (ventas.length === 0) {
-            filaMensaje('No hay ventas con esos filtros.');
+            filaMensaje('No se encontró ninguna venta con eso.');
             return;
         }
         tbody.innerHTML = '';
@@ -199,7 +199,7 @@
             acciones.appendChild(btnFactura);
 
             if (v.tiene_factura) {
-                const btnPdf = boton('Factura PDF', 'btn btn-chico', 'Descargar factura en PDF de la venta ' + folio, function () {
+                const btnPdf = boton('Factura PDF', 'btn btn-chico accion-pdf', 'Descargar factura en PDF de la venta ' + folio, function () {
                     window.open('../controllers/pdf_factura.php?id=' + encodeURIComponent(v.id_venta), '_blank');
                 });
                 acciones.appendChild(btnPdf);

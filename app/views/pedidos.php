@@ -141,7 +141,7 @@ try {
 					<?php endforeach; ?>
 				</div>
 
-				<p class="pedido-sin-resultados" id="sin-pedidos" <?= $pedidos === [] ? '' : 'hidden' ?>>No hay pedidos que coincidan con la búsqueda.</p>
+				<p class="pedido-sin-resultados" id="sin-pedidos" <?= $pedidos === [] ? '' : 'hidden' ?>><?= $pedidos === [] ? 'No hay pedidos registrados.' : 'No se encontró ningún pedido con eso.' ?></p>
 				<div class="pedido-paginacion" aria-label="Paginación de pedidos">
 					<span><?= count($pedidos) ?> pedidos</span>
 				</div>

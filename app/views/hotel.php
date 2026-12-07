@@ -339,7 +339,7 @@ $estadosReservacion = [
                             </table>
                         </div>
                         <p id="sin-reservaciones" class="vacio" <?= $reservaciones ? 'hidden' : '' ?>>
-                            No hay reservaciones que coincidan con los filtros.
+                            <?= $reservaciones ? 'No se encontró ninguna reservación con eso.' : 'No hay reservaciones registradas.' ?>
                         </p>
                     <?php endif; ?>
                 </section>

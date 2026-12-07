@@ -189,7 +189,7 @@ $esAdmin = in_array($rolSesion, ['admin', 'gerente'], true);
         const filas = [...tabla.querySelectorAll('tr.fila-historial')];
         if (!filas.length) return;
         const aviso = document.createElement('tr');
-        aviso.innerHTML = '<td colspan="10">No hay coincidencias para la búsqueda.</td>';
+        aviso.innerHTML = '<td colspan="10">No se encontró ningún servicio con eso.</td>';
         aviso.hidden = true;
         tabla.appendChild(aviso);
         campo.addEventListener('input', () => {

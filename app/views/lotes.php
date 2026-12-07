@@ -216,7 +216,7 @@ foreach ($lotes as $lote){
     				<?php endforeach; ?>
 				</div>
 
-				<p class="lotes-sin-resultados" id="sin-lotes" hidden>No hay lotes que coincidan con la búsqueda.</p>
+				<p class="lotes-sin-resultados" id="sin-lotes" hidden>No se encontró ningún lote con eso.</p>
 			</section>
 		</main>
 	</div>

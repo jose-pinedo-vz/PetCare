@@ -216,7 +216,7 @@
 
   if (cuerpoTablaClientes && buscarCliente) {
     const filaSinResultados = document.createElement('tr');
-    filaSinResultados.innerHTML = '<td colspan="6">No se encontraron clientes con esa búsqueda.</td>';
+    filaSinResultados.innerHTML = '<td colspan="6">No se encontró ningún cliente con eso.</td>';
     filaSinResultados.hidden = true;
     cuerpoTablaClientes.appendChild(filaSinResultados);
 
