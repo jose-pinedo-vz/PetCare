@@ -541,6 +541,7 @@ class Hotel
             $columnaJaula = $tieneIdJaula ? 'h.id_jaula' : 'NULL';
             $stmt = $conexion->prepare("
                 SELECT h.estado, h.fecha_entrada, h.fecha_salida, h.num_noches, h.mensaje,
+                    h.precio_noche, h.anticipo,
                     {$columnaJaula} AS id_jaula
                 FROM hotel h
                 WHERE h.id_reservacion = ?
@@ -559,6 +560,20 @@ class Hotel
                 return ['error' => 'Solo se pueden extender reservaciones activas.'];
             }
             // Ya no hace falta el aviso de salida: cualquier estadia abierta se puede extender
+
+            $pagadoActual = 0.0;
+            if ((bool) $conexion->query("SHOW TABLES LIKE 'pagos_hotel'")->fetchColumn()) {
+                $consultaPagado = $conexion->prepare('SELECT COALESCE(SUM(monto), 0) FROM pagos_hotel WHERE id_reservacion = ? AND devuelto = 0');
+                $consultaPagado->execute([$id]);
+                $pagadoActual = (float) $consultaPagado->fetchColumn();
+            }
+            $pendienteActual = round((int) $reservacion['num_noches'] * (float) $reservacion['precio_noche']
+                - (float) ($reservacion['anticipo'] ?? 0) - $pagadoActual, 2);
+            if ($pendienteActual > 0) {
+                $conexion->rollBack();
+                return ['error' => 'Primero se deben pagar los días que ya tiene la reservación (falta $'
+                    . number_format($pendienteActual, 2) . ') para poder extenderla.'];
+            }
 
             $salidaActual = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', (string) $reservacion['fecha_salida'])
                 ?: DateTimeImmutable::createFromFormat('Y-m-d', substr((string) $reservacion['fecha_salida'], 0, 10));
@@ -1098,6 +1113,67 @@ class Hotel
         } catch (Throwable $e) {
             error_log('Error al cargar mascotas hospedadas: ' . $e->getMessage());
             return ['error' => 'No fue posible cargar las mascotas hospedadas.'];
+        }
+    }
+
+    public static function fichasReservaciones(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($id) => $id > 0)));
+        if (!$ids) {
+            return [];
+        }
+        try {
+            $conexion = ConexionDB::obtenerConexion();
+            $marcas = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = $conexion->prepare("
+                SELECT h.id_reservacion, h.fecha_entrada, h.fecha_salida, h.num_noches, h.estado, h.id_jaula,
+                       h.servicios_adicionales, h.alimentacion_habitual, h.cantidad_alimento, h.horario_alimentacion,
+                       h.medicamentos AS medicamentos_estancia, h.horario_medicamentos, h.persona_recoge,
+                       h.telefono_emergencia, h.necesidades_especiales, h.observaciones AS observaciones_estancia,
+                       m.id_mascota, m.nombre AS mascota, m.especie, m.raza, m.sexo, m.edad, m.color, m.peso, m.tamanio,
+                       m.fotografia, m.alergias, m.enfermedades, m.medicamentos AS medicamentos_mascota,
+                       m.condiciones_especiales, m.temperamento, m.restricciones_para_manejo, m.ultima_desparasitacion,
+                       m.observaciones AS observaciones_mascota,
+                       CONCAT_WS(' ', c.nombre, c.apellido) AS cliente, c.telefono AS telefono_cliente, c.correo
+                FROM hotel h
+                LEFT JOIN mascotas m ON m.id_mascota = h.mascota
+                LEFT JOIN clientes c ON c.id_cliente = h.cliente
+                WHERE h.id_reservacion IN ($marcas)
+            ");
+            $stmt->execute($ids);
+            $fichas = [];
+            $mascotas = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $fila) {
+                $fila['vacunas'] = [];
+                $fichas[(int) $fila['id_reservacion']] = $fila;
+                if (!empty($fila['id_mascota'])) {
+                    $mascotas[(int) $fila['id_mascota']] = true;
+                }
+            }
+            if ($mascotas) {
+                $idsMascotas = array_keys($mascotas);
+                $marcasMascotas = implode(',', array_fill(0, count($idsMascotas), '?'));
+                $vacunas = $conexion->prepare("
+                    SELECT v.id_mascota, COALESCE(l.nombre, 'Vacuna') AS nombre, v.fecha_aplicacion, v.fecha_proxima
+                    FROM vacunas v
+                    LEFT JOIN lista_vacunas l ON l.id = v.vacuna_puesta
+                    WHERE v.id_mascota IN ($marcasMascotas)
+                    ORDER BY v.fecha_aplicacion DESC
+                ");
+                $vacunas->execute($idsMascotas);
+                $porMascota = [];
+                foreach ($vacunas->fetchAll(PDO::FETCH_ASSOC) ?: [] as $vacuna) {
+                    $porMascota[(int) $vacuna['id_mascota']][] = $vacuna;
+                }
+                foreach ($fichas as &$ficha) {
+                    $ficha['vacunas'] = $porMascota[(int) ($ficha['id_mascota'] ?? 0)] ?? [];
+                }
+                unset($ficha);
+            }
+            return $fichas;
+        } catch (Throwable $e) {
+            error_log('Error al cargar las fichas del hotel: ' . $e->getMessage());
+            return [];
         }
     }
 

@@ -45,6 +45,10 @@ if ($errorHospedadas) {
     $mensajeErrorHospedadas = $hospedadas['error'];
     $hospedadas = [];
 }
+$fichasHotel = Hotel::fichasReservaciones(array_merge(
+    array_column($reservaciones, 'id_reservacion'),
+    array_column($hospedadas, 'id_reservacion')
+));
 $seguroMascota = Parametros::seguroMascota();
 // El seguro lo ven admin, gerente, hotelero y veterinario; solo admin y gerente lo cambian
 $puedeVerSeguro = in_array($rolSesion, ['admin', 'gerente', 'hotelero', 'veterinario'], true);
@@ -107,6 +111,86 @@ $estadosReservacion = [
             border-radius: 10px;
             overflow-x: auto;
             overflow-y: hidden;
+        }
+        .link-ficha-hotel {
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--primary-dark);
+            font: inherit;
+            font-weight: 600;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .link-ficha-hotel:hover {
+            color: var(--primary);
+        }
+        .ficha-hotel-dialog {
+            width: min(720px, calc(100% - 32px));
+            max-height: 92vh;
+            overflow: hidden;
+        }
+        .ficha-hotel-contenido {
+            max-height: calc(92vh - 150px);
+            overflow-y: auto;
+        }
+        .ficha-hotel-cabecera {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+        .ficha-hotel-cabecera img {
+            width: 90px;
+            height: 90px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 1px solid var(--border-light);
+        }
+        .ficha-hotel-cabecera h3 {
+            margin: 0 0 4px;
+            font-size: 20px;
+        }
+        .ficha-hotel-cabecera p {
+            margin: 0;
+            color: var(--texto-suave);
+        }
+        .ficha-hotel-seccion {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            background: #fffaf0;
+        }
+        .ficha-hotel-seccion h4 {
+            margin: 0 0 8px;
+            font-size: 15px;
+        }
+        .ficha-hotel-seccion--destacada {
+            border-color: var(--primary-dark);
+            background: #fff3d6;
+        }
+        .ficha-hotel-datos {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 8px 16px;
+            margin: 0;
+        }
+        .ficha-hotel-datos div {
+            margin: 0;
+        }
+        .ficha-hotel-datos dt {
+            font-size: 12px;
+            color: var(--texto-suave);
+        }
+        .ficha-hotel-datos dd {
+            margin: 2px 0 0;
+            font-weight: 600;
+            white-space: pre-line;
+        }
+        .ficha-hotel-vacunas {
+            margin: 0;
+            padding-left: 18px;
         }
     </style>
 </head>
@@ -301,7 +385,7 @@ $estadosReservacion = [
                                         >
                                             <td><?= $escapar('HT-' . $reservacion['id_reservacion']) ?></td>
                                             <td><?= $escapar($reservacion['cliente']) ?></td>
-                                            <td><?= $escapar($reservacion['mascota']) ?></td>
+                                            <td><button type="button" class="link-ficha-hotel" data-ficha-hotel="<?= (int) $reservacion['id_reservacion'] ?>"><?= $escapar($reservacion['mascota']) ?></button></td>
                                             <td>
                                                 <?= $escapar('J-' . $reservacion['id_jaula']) ?>
                                                 <?php if (!empty($reservacion['tamano_jaula'])): ?>
@@ -390,7 +474,7 @@ $estadosReservacion = [
                                     ?>
                                         <tr>
                                             <td><?= $escapar('HT-' . $h['id_reservacion']) ?></td>
-                                            <td><strong><?= $escapar($h['mascota']) ?></strong><br><small><?= $escapar(trim(($h['especie'] ?? '') . ' ' . ($h['raza'] ?? ''))) ?></small></td>
+                                            <td><strong><button type="button" class="link-ficha-hotel" data-ficha-hotel="<?= (int) $h['id_reservacion'] ?>"><?= $escapar($h['mascota']) ?></button></strong><br><small><?= $escapar(trim(($h['especie'] ?? '') . ' ' . ($h['raza'] ?? ''))) ?></small></td>
                                             <td><?= $escapar($h['cliente']) ?><br><small><?= $escapar($h['correo'] ?? '') ?></small></td>
                                             <td><?= $fechaCorta($h['fecha_entrada']) ?></td>
                                             <td><?= $fechaCorta($h['fecha_salida']) ?></td>
@@ -470,6 +554,20 @@ $estadosReservacion = [
             </div>
         </div>
     </dialog>
+    <dialog class="jaula-dialog ficha-hotel-dialog" id="modal-ficha-hotel" aria-labelledby="titulo-modal-ficha-hotel">
+        <div class="jaula-dialog-encabezado">
+            <h2 id="titulo-modal-ficha-hotel">Datos de la mascota</h2>
+            <button type="button" class="jaula-dialog-cerrar" data-cerrar-ficha-hotel aria-label="Cerrar">×</button>
+        </div>
+        <div class="jaula-dialog-contenido ficha-hotel-contenido" id="contenido-ficha-hotel"></div>
+        <div class="jaula-dialog-contenido">
+            <div class="jaula-dialog-acciones" style="margin-top: 0;">
+                <button type="button" class="btn btn-chico" data-cerrar-ficha-hotel>Cerrar</button>
+            </div>
+        </div>
+    </dialog>
+    <script type="application/json" id="datos-fichas-hotel"><?= json_encode($fichasHotel, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+    <script src="js/hotel_ficha.js?v=<?= filemtime(__DIR__ . '/js/hotel_ficha.js') ?>"></script>
     <script src="js/hotel_detalles.js?v=<?= filemtime(__DIR__ . '/js/hotel_detalles.js') ?>"></script>
     <script src="js/buscador_inteligente.js?v=<?= filemtime(__DIR__ . '/js/buscador_inteligente.js') ?>"></script>
     <script src="js/hotel_filtros.js?v=<?= filemtime(__DIR__ . '/js/hotel_filtros.js') ?>"></script>
