@@ -114,8 +114,8 @@ if (!preg_match('/^[0-9]{1,6}$/', $duracion)) {
 
 if (!preg_match('/^[0-9]{1,7}(\.[0-9]{1,2})?$/', $precio)) {
     errorSession("El precio debe ser un número con máximo 2 decimales (sin letras, símbolos ni negativos).");
-} elseif ((float)$precio < 1 || (float)$precio > 999) {
-    errorSession("El precio debe estar entre $1 y $999.");
+} elseif ((float)$precio < 1 || (float)$precio > 9999) {
+    errorSession("El precio debe estar entre $1 y $9,999.");
 }
 
 // Empleado responsable oculto por ahora: ya no es obligatorio

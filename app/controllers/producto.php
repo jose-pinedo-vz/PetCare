@@ -231,6 +231,7 @@ function validar_datos(array $datos) {
             } else {
                 // Éxito: redirige a la lista de productos
                 unset($_SESSION['imagen_producto_pendiente']);
+                $_SESSION['exito_producto'] = 'Producto registrado con éxito.';
                 header('Location: ../views/inventario.php');
                 exit;
             }
