@@ -125,73 +125,6 @@ $estadosReservacion = [
         .link-ficha-hotel:hover {
             color: var(--primary);
         }
-        .ficha-hotel-dialog {
-            width: min(720px, calc(100% - 32px));
-            max-height: 92vh;
-            overflow: hidden;
-        }
-        .ficha-hotel-contenido {
-            max-height: calc(92vh - 150px);
-            overflow-y: auto;
-        }
-        .ficha-hotel-cabecera {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            margin-bottom: 14px;
-        }
-        .ficha-hotel-cabecera img {
-            width: 90px;
-            height: 90px;
-            border-radius: 8px;
-            object-fit: cover;
-            border: 1px solid var(--border-light);
-        }
-        .ficha-hotel-cabecera h3 {
-            margin: 0 0 4px;
-            font-size: 20px;
-        }
-        .ficha-hotel-cabecera p {
-            margin: 0;
-            color: var(--texto-suave);
-        }
-        .ficha-hotel-seccion {
-            margin-top: 14px;
-            padding: 12px 14px;
-            border: 1px solid var(--border-light);
-            border-radius: 8px;
-            background: #fffaf0;
-        }
-        .ficha-hotel-seccion h4 {
-            margin: 0 0 8px;
-            font-size: 15px;
-        }
-        .ficha-hotel-seccion--destacada {
-            border-color: var(--primary-dark);
-            background: #fff3d6;
-        }
-        .ficha-hotel-datos {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 8px 16px;
-            margin: 0;
-        }
-        .ficha-hotel-datos div {
-            margin: 0;
-        }
-        .ficha-hotel-datos dt {
-            font-size: 12px;
-            color: var(--texto-suave);
-        }
-        .ficha-hotel-datos dd {
-            margin: 2px 0 0;
-            font-weight: 600;
-            white-space: pre-line;
-        }
-        .ficha-hotel-vacunas {
-            margin: 0;
-            padding-left: 18px;
-        }
     </style>
 </head>
 
@@ -554,17 +487,12 @@ $estadosReservacion = [
             </div>
         </div>
     </dialog>
-    <dialog class="jaula-dialog ficha-hotel-dialog" id="modal-ficha-hotel" aria-labelledby="titulo-modal-ficha-hotel">
-        <div class="jaula-dialog-encabezado">
-            <h2 id="titulo-modal-ficha-hotel">Datos de la mascota</h2>
-            <button type="button" class="jaula-dialog-cerrar" data-cerrar-ficha-hotel aria-label="Cerrar">×</button>
+    <dialog class="producto-dialog" id="modal-ficha-hotel" style="max-width: 700px; width: 90%; max-height: 85vh; overflow-y: auto; padding: 2px;">
+        <div class="producto-dialog-encabezado">
+            <h1>Detalle de la mascota</h1>
+            <form method="dialog"><button class="producto-dialog-cerrar" aria-label="cerrar">&times;</button></form>
         </div>
-        <div class="jaula-dialog-contenido ficha-hotel-contenido" id="contenido-ficha-hotel"></div>
-        <div class="jaula-dialog-contenido">
-            <div class="jaula-dialog-acciones" style="margin-top: 0;">
-                <button type="button" class="btn btn-chico" data-cerrar-ficha-hotel>Cerrar</button>
-            </div>
-        </div>
+        <div class="detalle-cuerpo grid-formulario" id="contenido-ficha-hotel" style="text-align: center;"></div>
     </dialog>
     <script type="application/json" id="datos-fichas-hotel"><?= json_encode($fichasHotel, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
     <script src="js/hotel_ficha.js?v=<?= filemtime(__DIR__ . '/js/hotel_ficha.js') ?>"></script>
