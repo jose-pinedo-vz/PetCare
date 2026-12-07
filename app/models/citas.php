@@ -494,8 +494,8 @@
             try
             {
                 $query = "INSERT INTO servicio_corte_pelo (id_cita, tipo_corte, longitud_corte, corte_higienico, corte_cara, corte_patas, cepillado, deslanado,  
-                precio, observaciones) 
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                accesorios, precio, observaciones) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
@@ -508,7 +508,8 @@
                     $corte_patas, 
                     $cepillado, 
                     $deslanado, 
-                    //$accesorios, 
+ 
+                    $accesorios, 
                     $precio, 
                     $observaciones
                 ]);

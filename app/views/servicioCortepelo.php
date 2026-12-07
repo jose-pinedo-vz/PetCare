@@ -160,17 +160,22 @@ function old(string $clave): string
       </fieldset>
 
       <fieldset>
-          <div>
-            <label class="label-campo" for="Accesorios">Accesorios *:</label>
-            <select class="campo" name="Accesorios" id="Accesorios" required>
-
-              <?php if (!empty($_SESSION['oldAccesorios'])) { ?>
-                <option value="<?php echo htmlspecialchars((string)($_SESSION['oldAccesorios'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldAccesorios'] ?? '')); unset($_SESSION['oldAccesorios']); ?></option>
-              <?php } else { ?> <option value="">Selecciona una opción</option> <?php }?>
-
-              <option value="Si">Sí</option>
-              <option value="No">No</option>
+          <div class="campo-completo">
+            <?php
+              // Accesorio de cortesia: se descuenta una pieza del inventario
+              require_once __DIR__ . '/../models/UsoInterno.php';
+              $cortesias = UsoInterno::cortesias();
+              $accesorioPrevio = (int)($_SESSION['oldAccesorios'] ?? 0);
+              unset($_SESSION['oldAccesorios']);
+            ?>
+            <label class="label-campo" for="accesorios">Accesorio de cortesía: *</label>
+            <select class="campo" id="accesorios" name="accesorios" required>
+              <option value="0">Ninguno</option>
+              <?php foreach ($cortesias as $c): ?>
+                <option value="<?= (int)$c['id_producto'] ?>" <?= $accesorioPrevio === (int)$c['id_producto'] ? 'selected' : '' ?>><?= htmlspecialchars($c['nombre']) ?> (<?= (int)$c['existencia'] ?> disp.)</option>
+              <?php endforeach; ?>
             </select>
+            <small class="nota-campo">Se regala una pieza y se descuenta del inventario.</small>
           </div>
 
         <div class="campo-completo">

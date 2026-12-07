@@ -58,20 +58,8 @@ require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
             exit();
         }
 
-<<<<<<< HEAD
-        $clasificacion = ConexionesClientes::consultarServicioPorCategoria((string)$id_servicio);
-        if ($clasificacion['categoria'] === 'Salud') {
-            header("Location: FichaMedicaController.php?id_consulta=" . urlencode((string)$id_consulta));
-            exit();
-        } else 
-        {
-            header("Location: ../views/servicioGeneral.php?id_consulta=" . urlencode((string)$id_consulta) . "&nombreServicio=" . urlencode($esrvicio['nombre']));
-            exit();
-        }
-=======
         // Lo demas usa el formulario general
         header("Location: ../views/servicioGeneral.php?id_consulta=" . urlencode((string)$id_consulta) . "&nombreServicio=" . urlencode($esrvicio['nombre']));
         exit();
->>>>>>> 358d8525e1ba6847dda5b2d27d63f89a48e38021
     }
 ?>
