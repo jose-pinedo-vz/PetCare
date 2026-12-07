@@ -2642,8 +2642,10 @@
 
 .historial-acciones button.accion-detalles,
 .historial-acciones button.accion-imprimir,
-.historial-acciones button.accion-factura {
-  flex: 1;
+.historial-acciones button.accion-factura,
+.historial-acciones button.accion-pdf {
+  /* No se encoge menos que su texto (antes "Factura solicitada" se salia del boton) */
+  flex: 1 0 auto;
   padding: 6px 7px;
   font-weight: bold;
   white-space: nowrap;
