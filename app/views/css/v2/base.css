@@ -198,14 +198,14 @@ legend {
   text-decoration: underline;
 }
 
-.msg-success, .msg-error {
+.msg-success, .alerta-exito, .msg-error {
   padding: 12px 15px;
   border-radius: 6px;
   margin-bottom: 20px;
   font-weight: bold;
 }
 
-.msg-success {
+.msg-success, .alerta-exito {
   background: #e8f5e9;
   color: #2e7d32;
   border: 1px solid #c8e6c9;

@@ -139,7 +139,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                     <label class="label-campo" for="fondoInicial">Fondo inicial</label>
                                     <div class="corte-input-monto">
                                         <span aria-hidden="true">$</span>
-                                        <input class="campo" id="fondoInicial" name="fondo_inicial" type="number" min="0" step="0.01" value="<?= number_format(CorteCaja::fondoSugerido($db, (int)$idEmpleado), 2, '.', '') ?>" required>
+                                        <input class="campo" id="fondoInicial" name="fondo_inicial" type="number" min="0" step="0.01" value="0.00" required>
                                     </div>
                                 </div>
                                 <button class="btn btn-chico" type="submit">Abrir caja</button>

@@ -11,6 +11,11 @@ if (strtolower(trim((string)($_SESSION['rol'] ?? ''))) === 'cajero') {
     header('Location: inicio.php');
     exit();
 }
+// Mismos puestos que Veterinaria en el menu
+if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente', 'veterinario'], true)) {
+    header('Location: inicio.php');
+    exit();
+}
 
 $citas = extraerCitasHoy();
 
@@ -39,24 +44,6 @@ $citas = extraerCitasHoy();
       <div class="migaja">Veterinaria /</div>
       <div class="encabezado-pagina">
         <h1>Veterinaria</h1>
-      </div>
-
-      <div class="resumen">
-        <div class="resumen-item">
-        <a class="btn" href="veterinaria_mascota.php">
-          Detalles mascotas
-        </a>
-        </div>
-        <div class="resumen-item">
-        <a class="btn" href="citas.php">
-          Citas
-        </a>
-        </div>
-        <div class="resumen-item">
-        <a class="btn" href="veterinaria_vacunas.php" >
-          Vacunas
-        </a>
-      </div>
       </div>
 
       <div class="panel-inicio">
@@ -106,7 +93,9 @@ $citas = extraerCitasHoy();
             <div class="lista-accesos">
               <a class="btn" href="agendarCita.php">Nueva consulta</a>
               <a class="btn" href="citas.php">Ver citas</a>
-
+              <a class="btn" href="veterinaria_mascota.php">Ver mis pacientes</a>
+              <a class="btn" href="veterinaria_vacunas.php">Agregar vacuna</a>
+              
               <button type="button" class="btn" onclick="abrirAcceso()">Acceder como otro veterinario</button>
 
               <form method="POST" action="../controllers/veterinaria_acceso.php">

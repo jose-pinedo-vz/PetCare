@@ -120,6 +120,11 @@ $estadosReservacion = [
             <div class="encabezado-pagina">
                 <h1>Hotel de mascotas</h1>
             </div>
+            <?php if (!empty($_SESSION['exito_hotel'])): ?>
+                <div class="msg-success" role="status"><?= htmlspecialchars((string)$_SESSION['exito_hotel'], ENT_QUOTES, 'UTF-8') ?></div>
+                <?php unset($_SESSION['exito_hotel']); ?>
+            <?php endif; ?>
+            <div class="msg-success" role="status" id="avisoHotel" hidden></div>
             <nav class="inventario-pestanas" aria-label="Secciones del hotel">
                 <a href="#hotel" class="activa" id="pestanaHotel" aria-controls="panel-hotel" aria-current="page">1. Hotel</a>
                 <a href="#detalles" id="pestanaDetalles" aria-controls="panel-detalles">2. Detalles hotel</a>
@@ -281,7 +286,7 @@ $estadosReservacion = [
                                                 : 'pendiente');
                                         $estadosAbiertos = ['por pagar', 'pagado', 'activo', 'pendiente de pago', 'pendiente cartilla', 'confirmada', 'en jaula'];
                                         $fechaSalidaISO = substr((string) $reservacion['fecha_salida'], 0, 10);
-                                        $puedeFinalizar = in_array($estado, ['pagado', 'en jaula'], true)
+                                        $puedeFinalizar = $estado === 'en jaula'
                                             && $fechaSalidaISO !== ''
                                             && $fechaSalidaISO <= date('Y-m-d');
                                         // Ya llego la mascota: se puede marcar en jaula desde su fecha de entrada
@@ -314,7 +319,7 @@ $estadosReservacion = [
                                                         <button type="button" class="btn btn-chico" data-hotel-accion="reservacion_en_jaula" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Llegó (en jaula)</button>
                                                     <?php endif; ?>
                                                     <button type="button" class="btn btn-secundario btn-chico" data-hotel-accion="reservacion_cancelar" data-id="<?= (int) $reservacion['id_reservacion'] ?>">Cancelar</button>
-                                                    <?php if ($estado !== 'en jaula'): ?>
+                                                    <?php if ($estado !== 'en jaula' && substr((string) $reservacion['fecha_entrada'], 0, 10) <= date('Y-m-d')): ?>
                                                         <button type="button" class="btn btn-secundario btn-chico" data-hotel-accion="reservacion_no_asistio" data-id="<?= (int) $reservacion['id_reservacion'] ?>">No asistió</button>
                                                     <?php endif; ?>
                                                     
@@ -351,7 +356,7 @@ $estadosReservacion = [
 
                     <?php if ($puedeVerSeguro): ?>
                     <div class="inventario-tarjeta" style="margin-bottom: 14px;">
-                        <h3>Seguro por defecto (mascotas nuevas)</h3>
+                        <h3>Seguro por mascota (igual para todas)</h3>
                         <p>$<?= number_format($seguroMascota, 2) ?></p>
                         <?php if ($puedeCambiarSeguro): ?>
                             <div class="barra-acciones" style="margin-top: 8px;">
@@ -413,7 +418,7 @@ $estadosReservacion = [
                                                     <span class="historial-estado cancelada">Vencida hace <?= $diasVencida ?> <?= $diasVencida === 1 ? 'día' : 'días' ?></span>
                                                 <?php endif; ?>
                                             </td>
-                                            <?php if ($puedeVerSeguro): ?><td><?= $h['seguro'] === null ? 'Sin capturar' : '$' . number_format((float) $h['seguro'], 2) ?></td><?php endif; ?>
+                                            <?php if ($puedeVerSeguro): ?><td>$<?= number_format($seguroMascota, 2) ?></td><?php endif; ?>
                                             <td><?= $avisoEnviado ? 'Enviado' : 'Sin enviar' ?></td>
                                             <td class="acciones">
                                                 <?php if ($diasFaltan <= 1): ?>
@@ -421,7 +426,9 @@ $estadosReservacion = [
                                                 <?php endif; ?>
                                                 <?php if ($puedeAdopcion): ?>
                                                     <button type="button" class="btn btn-aviso btn-chico" data-detalle-accion="detalle_adopcion" data-id="<?= (int) $h['id_reservacion'] ?>" data-mascota="<?= $escapar($h['mascota']) ?>"
-                                                        <?= $avisoEnviado ? '' : 'disabled title="Primero envía el aviso al dueño"' ?>>Pasar a adopción y venta</button>
+                                                        <?= $avisoEnviado ? '' : 'disabled title="Primero envía el aviso al dueño"' ?>>Pasar a adopción</button>
+                                                    <button type="button" class="btn btn-aviso btn-chico" data-detalle-accion="detalle_adopcion" data-destino="venta" data-id="<?= (int) $h['id_reservacion'] ?>" data-mascota="<?= $escapar($h['mascota']) ?>"
+                                                        <?= $avisoEnviado ? '' : 'disabled title="Primero envía el aviso al dueño"' ?>>Pasar a venta</button>
                                                 <?php endif; ?>
                                                 <?php if (strtolower(trim((string) $h['estado'])) === 'en jaula' && !$puedeOperarCajaSesion): ?>
                                                 <span class="nota-campo">Si falleció, lo marca alguien con caja abierta (pago del seguro).</span>

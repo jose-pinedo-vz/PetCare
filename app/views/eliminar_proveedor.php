@@ -15,6 +15,8 @@ if (!isset($_SESSION['usuario']))
   header("Location: ../views/login.php");
   exit();
 }
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente']);
 $usuario=$_SESSION['usuario'];
 // Mostrar nombre del usuario
 // Si sí llegaron, los guardamos con seguridad

@@ -1,5 +1,6 @@
 <?php  
-session_start();
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor']);
 
     // Obtener errores y datos enviados previamente (si existen)
     $errores = $_SESSION['errores'] ?? [];
@@ -117,7 +118,7 @@ $imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
 
         <div class="grid-formulario">
           <div>
-            <label class="label-campo" for="codigo">Código:</label>
+            <label class="label-campo" for="codigo">Código *:</label>
             <input
             type="text"
             class="campo"
@@ -130,7 +131,7 @@ $imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
 
 
           <div class="campo-completo">
-            <label class="label-campo" for="nombre">Nombre:</label>
+            <label class="label-campo" for="nombre">Nombre *:</label>
             <input
             type="text"
             class="campo"
@@ -142,7 +143,7 @@ $imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
           </div>
 
           <div class="categoria-campo">
-                <label class="label-campo" for="id_categoria">Categoría (ID):</label>
+                <label class="label-campo" for="id_categoria">Categoría (ID) *:</label>
                 <div class="categoria-controles">
                   <div class="contenedor-buscador">
                     <input
@@ -169,7 +170,7 @@ $imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
             <script src="js/busc_cat.js"></script>
 
           <div class="contenedor-buscador">
-            <label class="label-campo" for="id_proveedor">Proveedor (ID):</label>
+            <label class="label-campo" for="id_proveedor">Proveedor (ID) *:</label>
             <input
             type="text"
             class="campo"
@@ -189,7 +190,7 @@ $imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
           <script src="js/busc_proveed.js"></script>
 
           <div>
-            <label class="label-campo" for="contenido">Contenido:</label>
+            <label class="label-campo" for="contenido">Contenido *:</label>
             <input
             type="number"
             step="0.01"
@@ -204,7 +205,7 @@ $imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
             $unidadActual = $old['unidad_medida'] ?? $producto['unidad_medida'] ?? '';
           ?>
           <div>
-            <label class="label-campo" for="unidad_medida">Unidad de medida:</label>
+            <label class="label-campo" for="unidad_medida">Unidad de medida *:</label>
             <select
             class="campo"
             id="unidad_medida"
@@ -221,7 +222,7 @@ $imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
           </div>
 
           <div class="campo-completo">
-            <label class="label-campo" for="descripcion">Descripción:</label>
+            <label class="label-campo" for="descripcion">Descripción *:</label>
             <textarea
             class="campo"
             id="descripcion"
@@ -258,7 +259,7 @@ $imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
 
         <div class="grid-formulario">
           <div>
-            <label class="label-campo" for="precio_venta">Precio de venta ($):</label>
+            <label class="label-campo" for="precio_venta">Precio de venta ($) *:</label>
             <input
             type="number"
             step="0.01"
@@ -273,7 +274,7 @@ $imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
           </div>
 
           <div>
-            <label class="label-campo" for="existencia_minima">Existencia mínima:</label>
+            <label class="label-campo" for="existencia_minima">Existencia mínima *:</label>
             <input
             type="number"
             step="0.01"
@@ -285,7 +286,7 @@ $imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
           </div>
 
           <div>
-            <label class="label-campo" for="existencia_maxima">Existencia máxima:</label>
+            <label class="label-campo" for="existencia_maxima">Existencia máxima *:</label>
             <input
             type="number"
             step="0.01"
@@ -300,7 +301,7 @@ $imagenProducto = is_string($imagenPendiente) && $imagenPendiente !== ''
             $estado = $old['estado'] ?? $producto['estado'] ?? '';
           ?>
           <div>
-            <label class="label-campo" for="estado">Estado:</label>
+            <label class="label-campo" for="estado">Estado *:</label>
             <select
             class="campo"
             id="estado"

@@ -29,6 +29,14 @@ $old     = $_SESSION['old'] ?? [];
 unset($_SESSION['errores']);
 unset($_SESSION['old']);
 
+// verificar de donde viene (si es de mascotas = cancelar, si es de veterinaria regresar)
+if (($_GET['origen'] ?? '') === 'veterinaria') {
+    $_SESSION['origen_editar_mascota'] = 'veterinaria';
+} elseif (!$errores && !$old && empty($_GET['error'])) {
+    unset($_SESSION['origen_editar_mascota']);
+}
+$vieneDeVeterinaria = ($_SESSION['origen_editar_mascota'] ?? '') === 'veterinaria';
+
 // Foto nueva ya subida en el intento anterior; si se entra de nuevo al formulario se descarta y se borra
 $contextoFoto = 'editar_' . $idMascota;
 $fotoTemporal = fotoTemporalMascota($contextoFoto) ?? '';
@@ -253,12 +261,6 @@ foreach ($especies as $registroEspecie) {
             <input type="number" step="0.01" min="0.01" max="100" class="campo" id="peso" name="peso" value="<?= dato($old, $mascota, 'peso') ?>">
           </div>
 
-          <?php if (puedeEditarSeguroMascota()): ?>
-          <div>
-            <label class="label-campo" for="seguro">Seguro ($):</label>
-            <input type="number" step="0.01" min="0" max="999999.99" class="campo" id="seguro" name="seguro" value="<?= dato($old, $mascota, 'seguro') ?>" placeholder="Sin capturar">
-          </div>
-          <?php endif; ?>
 
           <div>
             <label class="label-campo" for="tamanio">Tamaño *:</label>
@@ -420,7 +422,11 @@ foreach ($especies as $registroEspecie) {
       </fieldset>
 
       <div class="acciones-formulario">
-        <a class="btn btn-secundario btn-chico" href="mascotas.php">Cancelar</a>
+        <?php if ($vieneDeVeterinaria): ?>
+            <a class="btn btn-secundario btn-chico" href="veterinaria_mascota.php">Regresar</a>
+        <?php else: ?>
+            <a class="btn btn-secundario btn-chico" href="mascotas.php">Cancelar</a>
+        <?php endif; ?>
         <button type="submit" class="btn btn-chico">Guardar cambios</button>
       </div>
     </form>

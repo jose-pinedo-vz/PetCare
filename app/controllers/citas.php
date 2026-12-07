@@ -101,7 +101,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
 
     $metodoPago    = trim($_POST['metodo_pago'] ?? '');
     $referencia    = trim($_POST['referencia'] ?? '');
-    $numeroTarjeta = trim($_POST['numero_tarjeta'] ?? '');
+    $numeroTarjeta = preg_replace('/\D/', '', (string)($_POST['numero_tarjeta'] ?? ''));
     $titular       = trim($_POST['titular'] ?? '');
     $vencimiento   = trim($_POST['vencimiento'] ?? '');
     $cvv           = trim($_POST['cvv'] ?? '');
@@ -209,7 +209,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
         $duracion = (string)$duracionCatalogo;
     }
 
-    // Mismas reglas de horario que el portal: sin domingos, dentro del turno y sin encimarse
+    // Mismas reglas de horario que el portal: dentro del horario (domingo 10 a 16) y sin encimarse
     $errorHorario = CitasCliente::validarHorario((int)$servicio, $fecha, substr($horaLimpia, 0, 5), 0, (int)$responsable);
     if ($errorHorario !== '')
     {
@@ -280,7 +280,7 @@ if ($accion === 'horario' || $accion === 'orario')
 function horarios()
 {
     // Mismas reglas que el portal del cliente (CitasCliente::horasOcupadas):
-    // horas fijas, sin domingos, dentro del turno del empleado, con la duracion del servicio del catalogo
+    // horas fijas (domingo 10 a 16), dentro del horario, con la duracion del servicio del catalogo
     // y sin encimarse con otras citas del empleado.
     $fechaSeleccionada = (string)($_GET['fecha'] ?? '');
     $empleado = (int)($_GET['responsable'] ?? 0);
@@ -300,7 +300,7 @@ function horarios()
     $d = DateTime::createFromFormat('Y-m-d', $fechaSeleccionada);
     if ($d && $d->format('Y-m-d') === $fechaSeleccionada && $servicio > 0 && $empleado > 0) {
         $ocupadas = CitasCliente::horasOcupadas($servicio, $fechaSeleccionada, $idConsulta, $empleado);
-        foreach (CitasCliente::HORAS as $h) {
+        foreach (CitasCliente::horasDelDia($fechaSeleccionada) as $h) {
             if (!in_array($h, $ocupadas, true)) {
                 $Horarios[] = DateTime::createFromFormat('H:i', $h)->format('g:i A');
             }
@@ -534,7 +534,7 @@ function actualizarConsulta($idConsulta, $nuevaFecha, $responsable, $nuevoHorari
         exit();
     }
 
-    // Mismas reglas de horario que el portal: sin domingos, dentro del turno y sin encimarse
+    // Mismas reglas de horario que el portal: dentro del horario (domingo 10 a 16) y sin encimarse
     if ($citaDetalle)
     {
         $errorHorario = CitasCliente::validarHorario((int)$citaDetalle['servicio'], $nuevaFecha, substr($horaLimpia, 0, 5), (int)$idConsulta, (int)$citaDetalle['empleado']);
@@ -559,7 +559,7 @@ function actualizarConsulta($idConsulta, $nuevaFecha, $responsable, $nuevoHorari
     {
         erroresDeReprogramarCitas("Error al actualizar la cita en la base de datos.", $nuevaFecha, $responsable, $nuevoHorario, $idConsulta);
     }
-    header("Location: ../views/citas.php");
+    header("Location: ../views/citas.php?exito=5");
     exit();
 }
 

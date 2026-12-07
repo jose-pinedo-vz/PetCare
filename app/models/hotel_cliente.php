@@ -93,6 +93,13 @@ class HotelCliente
                 return ['exito' => false, 'mensaje' => 'El hotel solo recibe perros, gatos y mamíferos pequeños (conejos, roedores)'];
             }
 
+            // Vacunas obligatorias: mismas reglas que el panel del hotel
+            require_once __DIR__ . '/Hotel.php';
+            $revision = Hotel::validarVacunasMascota((int)$mascota['id_mascota'], $salida->format('Y-m-d'));
+            if (!$revision['consulta_ok'] || !$revision['valida']) {
+                return ['exito' => false, 'mensaje' => 'Tu mascota no tiene todas sus vacunas vigentes. ' . implode(' ', $revision['errores']) . ' Acude a la veterinaria para ponerlas al día.'];
+            }
+
             // Con vacunas registradas paga en recepcion; sin vacunas debe llevar cartilla
             $vacunas = trim((string)($mascota['vacunas'] ?? ''));
             $estado = ($vacunas !== '') ? self::ESTADO_PENDIENTE_PAGO : self::ESTADO_PENDIENTE_CARTILLA;

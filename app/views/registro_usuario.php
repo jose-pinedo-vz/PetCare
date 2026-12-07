@@ -103,7 +103,6 @@ $usuario = $_SESSION['usuario'];
                             <option value="estilista" <?= $oldRol === 'estilista' ? 'selected' : ''; ?>>Estilista</option>
                             <option value="recepcionista" <?= $oldRol === 'recepcionista' ? 'selected' : ''; ?>>Recepcionista</option>
                             <option value="hotelero" <?= $oldRol === 'hotelero' ? 'selected' : ''; ?>>Hotelero</option>
-                            <option value="cajero" <?= $oldRol === 'cajero' ? 'selected' : ''; ?>>Cajero</option>
                         </select>
                     </div>
                     

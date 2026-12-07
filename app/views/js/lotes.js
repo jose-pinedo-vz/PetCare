@@ -23,7 +23,9 @@ function actualizarLimiteCantidad(producto) {
         return;
     }
 
-    campoCantidad.max = String(existenciaMaxima);
+    // Solo cabe lo que falta para llegar al maximo
+    const existenciaActual = Number(producto.dataset.existenciaActual) || 0;
+    campoCantidad.max = String(Math.max(0, existenciaMaxima - existenciaActual));
 }
 
 busquedaProducto.addEventListener('focus', () => {

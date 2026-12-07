@@ -90,16 +90,22 @@
                 <div class="pago-tarjeta-grid">
                     <div class="pago-campo-completo">
                         <label for="numeroTarjeta">Número de tarjeta</label>
-                        <input class="campo" id="numeroTarjeta" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" placeholder="0000 0000 0000 0000" pattern="[0-9 ]{13,19}" aria-describedby="ayudaNumeroTarjeta">
-                        <small id="ayudaNumeroTarjeta">Ingresa de 13 a 19 dígitos, sin guiones.</small>
+                        <input class="campo" id="numeroTarjeta" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" placeholder="0000000000000000" pattern="[0-9]{13,19}" aria-describedby="ayudaNumeroTarjeta">
+                        <small id="ayudaNumeroTarjeta">Ingresa de 13 a 19 dígitos, sin espacios ni guiones.</small>
+                        <script>
+                            document.getElementById('numeroTarjeta')?.addEventListener('input', function () {
+                                this.value = this.value.replace(/\D/g, '').slice(0, 19);
+                            });
+                        </script>
                     </div>
                     <div class="pago-campo-completo">
                         <label for="nombreTarjeta">Titular de la tarjeta</label>
                         <input class="campo" id="nombreTarjeta" type="text" autocomplete="cc-name" maxlength="60" minlength="3" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]{3,60}" title="Solo letras, espacios, punto, apóstrofo o guion (3 a 60 caracteres)" placeholder="Como aparece en la tarjeta">
                     </div>
                     <div>
-                        <label for="vencimientoTarjeta">Vencimiento (mes/año)</label>
-                        <input class="campo" id="vencimientoTarjeta" type="month" autocomplete="cc-exp">
+                        <label for="vencimientoTarjeta">Vencimiento (MM/AA)</label>
+                        <input class="campo" id="vencimientoTarjeta" type="text" data-vencimiento autocomplete="cc-exp" placeholder="MM/AA">
+                        <script src="js/vencimiento_tarjeta.js?v=1"></script>
                     </div>
                     <div>
                         <label for="cvvTarjeta">CVV</label>

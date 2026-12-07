@@ -8,13 +8,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (buscador && filas.length > 0) {
         buscador.addEventListener("input", (e) => {
-            const textoBusqueda = normalizar(e.target.value);
+            const palabras = normalizar(e.target.value).split(/\s+/).filter(Boolean);
             let visibles = 0;
             
             filas.forEach(fila => {
                 const textoFila = normalizar(fila.textContent);
 
-                if (textoBusqueda === "" || textoFila.includes(textoBusqueda)) {
+                if (palabras.length === 0 || palabras.every(p => textoFila.includes(p))) {
                     fila.style.display = ""; 
                     visibles++;
                 } else {

@@ -58,9 +58,6 @@ try {
             'restricciones_para_manejo' => trim($_POST['restricciones_para_manejo'] ?? ''),
             'observaciones' => trim($_POST['observaciones'] ?? '')
         ];
-        if (puedeEditarSeguroMascota()) {
-            $datos['seguro'] = trim((string)($_POST['seguro'] ?? ''));
-        }
 
         if (array_key_exists('ultima_desparasitacion', $_POST)) {
             $datos['ultima_desparasitacion'] = $_POST['ultima_desparasitacion'];

@@ -553,7 +553,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let totalIva = 0;
 
 
-          // datos para mandar a servidor
+    // datos para mandar a servidor
     btnConfirmar?.addEventListener('click', async () => 
         {
             const metodoSeleccionado = document.querySelector('.pago-metodo.seleccionado')?.dataset.metodoPago;
@@ -605,19 +605,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (numTarjeta === "") {alert("Ingrese una tarjeta por favor."); return;}
                 if (titular === "") {alert("Ingrese un titular válido por favor."); return;}
             }
-            console.log("Listo para enviar:", {
-                idEmpleado,
-                idCliente,
-                metodoSeleccionado,
-                total,
-                MontoResivido,
-                iva,
-                referencia
-            });
+            // console.log("Listo para enviar:", {
+            //     idEmpleado,
+            //     idCliente,
+            //     metodoSeleccionado,
+            //     total,
+            //     MontoResivido,
+            //     iva,
+            //     referencia
+            // });
 
 
             // mandar datos 
-
             const form = document.getElementById('formCita');
 
             if (!form.checkValidity()) {
@@ -626,11 +625,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
+            // elementos cargador en la interfarz para mandar al server
             document.getElementById('hMetodoPago').value = metodoSeleccionado ?? '';
             document.getElementById('hMontoRecibido').value = MontoResivido;
             document.getElementById('hReferencia').value = referencia;
             document.getElementById('hNumeroTarjeta').value = numTarjeta;
-            document.getElementById('hVencimiento').value = document.getElementById('vencimientoTarjeta')?.value || '';
+            const vencTxt = document.getElementById('vencimientoTarjeta')?.value || '';
+            document.getElementById('hVencimiento').value = typeof vencimientoAAAAMM === 'function' ? vencimientoAAAAMM(vencTxt) : vencTxt;
             document.getElementById('hCvv').value = document.getElementById('cvvTarjeta')?.value || '';
             document.getElementById('hTitular').value = titular;
 
@@ -674,6 +675,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    // cargar los datos del anticipo en la ventana de pago
     botonAnticipo?.addEventListener('click', async () => {
         const idServicio = document.getElementById('servicio').value;
         const motivo = document.getElementById('motivoConsulta').value.trim();
@@ -699,6 +701,7 @@ document.addEventListener("DOMContentLoaded", () => {
         var iva = precio - subtotal;
         totalIva = precio;          
 
+        // insertar los totales en la ventana
         const totalesPago = modalPagarVenta.querySelectorAll('.pago-totales strong');
         if (totalesPago.length >= 3) {
             //totalesPago[0].textContent = '$' + precio.toFixed(2); // subotoal 1
@@ -713,6 +716,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (totalPagar) totalPagar.textContent = '$' + totalIva.toFixed(2);
         if (inputMonto) inputMonto.value = totalIva.toFixed(2);
 
+
         // precio de inva en tabla 
         // elimina campos incesesarios para productos
         document.querySelectorAll('#tablaResumenPago thead th:nth-child(2), #tablaResumenPago thead th:nth-child(3)')
@@ -726,6 +730,9 @@ document.addEventListener("DOMContentLoaded", () => {
         // ocultar el cuadro vacio que sale a lado del servicio
         const iconoServicio = document.querySelector('#tablaResumenPago .pago-producto-icono');
         if (iconoServicio) iconoServicio.style.display = 'none';
+
+        const icono = document.querySelector('#tablaResumenPagos .pago-producto-icono');
+        if (icono) icono.style.display = 'none';
 
 
 

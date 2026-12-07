@@ -13,6 +13,11 @@ Class Lotes
             $conexion = ConexionDB::obtenerConexion();
             $sql = "SELECT p.id_producto, p.codigo, p.nombre, p.existencia_maxima,
                            COALESCE((
+                               SELECT SUM(lp.cantidad)
+                               FROM lote_productos AS lp
+                               WHERE lp.id_producto = p.id_producto
+                           ), 0) AS existencia_actual,
+                           COALESCE((
                                SELECT MAX(lp.precio_compra)
                                FROM lote_productos AS lp
                                WHERE lp.id_producto = p.id_producto
@@ -187,10 +192,11 @@ Class Lotes
             $existenciaAnterior = (int) $existencia->fetchColumn();
 
             $cantidadRegistrar = (int) $datos['cantidad'];
-            if ($existenciaMaxima > 0 && $cantidadRegistrar > $existenciaMaxima) {
+            // El maximo se compara con el total (lo que hay + el lote nuevo)
+            if ($existenciaMaxima > 0 && $existenciaAnterior + $cantidadRegistrar > $existenciaMaxima) {
                 throw new DomainException(
-                    'La cantidad ingresada (' . $cantidadRegistrar . ') excede el máximo permitido: '
-                    . $existenciaMaxima . '.'
+                    'Con este lote habría ' . ($existenciaAnterior + $cantidadRegistrar) . ' piezas y el máximo es '
+                    . $existenciaMaxima . ' (ya hay ' . $existenciaAnterior . ' en existencia).'
                 );
             }
 

@@ -8,6 +8,8 @@ if (!isset($_SESSION['usuario'])) {
     header('Location: ../views/login.php');
     exit;
 }
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero']);
 require_once '../models/conexion_db.php';
 $conexion = ConexionDB::obtenerConexion();
 

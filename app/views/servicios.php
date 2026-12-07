@@ -33,9 +33,10 @@ $historial = array_values(array_filter($historial, function ($h) use ($fBuscar, 
     }
     return true;
 }));
-// Lee y limpia el error de sesion
+// Lee y limpia los avisos de sesion
 $error = $_SESSION['error'] ?? '';
-unset($_SESSION['error']);
+$exitoServicio = $_SESSION['exito_servicio'] ?? '';
+unset($_SESSION['error'], $_SESSION['exito_servicio']);
 $rolSesion = strtolower(trim((string)($_SESSION['rol'] ?? '')));
 $esAdmin = in_array($rolSesion, ['admin', 'gerente'], true);
 ?>
@@ -61,8 +62,11 @@ $esAdmin = in_array($rolSesion, ['admin', 'gerente'], true);
             </div>
  
             <div class="tarjeta">
+                 <?php if ($exitoServicio !== ''): ?>
+                    <div class="msg-success" role="status"><?php echo htmlspecialchars($exitoServicio); ?></div>
+                <?php endif; ?>
                  <?php if ($error !== ''): ?>
-                    <div class="msg-error"><?php echo htmlspecialchars($error); ?></div>
+                    <div class="msg-error" role="alert"><?php echo htmlspecialchars($error); ?></div>
                 <?php endif; ?>
                 <h2>Servicios disponibles</h2>
                 <div class="inventario-resumen">
@@ -108,7 +112,7 @@ $esAdmin = in_array($rolSesion, ['admin', 'gerente'], true);
                     <h2>Historial de servicios</h2>
  
                     <form class="inventario-pedidos-toolbar" action="servicios.php" method="GET">
-                        <input type="text" class="campo" name="buscar" value="<?= htmlspecialchars($fBuscar) ?>" placeholder="Buscar por cliente, mascota o servicio" aria-label="Buscar por cliente, mascota o servicio">
+                        <input type="search" class="campo" id="buscarHistorial" name="buscar" autocomplete="off" value="<?= htmlspecialchars($fBuscar) ?>" placeholder="Buscar por cliente, mascota o servicio" aria-label="Buscar por cliente, mascota o servicio">
                         <input type="date" class="campo pedidos-filtro-estado" name="fecha" value="<?= htmlspecialchars($fFecha) ?>" aria-label="Fecha" onchange="this.form.submit()">
                         <select class="campo pedidos-filtro-estado" name="estado" aria-label="Estado" onchange="this.form.submit()">
                             <option value="">Todos los estados</option>
@@ -138,7 +142,7 @@ $esAdmin = in_array($rolSesion, ['admin', 'gerente'], true);
                                     <th>Observación</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="tablaHistorial">
                                 <?php if (empty($historial)): ?>
                                     <tr><td colspan="10"><?= ($fBuscar !== '' || $fFecha !== '' || $fEstado !== '') ? 'Ninguna cita coincide con el filtro.' : 'Sin citas registradas.' ?></td></tr>
                                 <?php endif; ?>
@@ -147,7 +151,7 @@ $esAdmin = in_array($rolSesion, ['admin', 'gerente'], true);
                                     $clase = (strpos($est, 'cancel') !== false || strpos($est, 'no asist') !== false) ? 'cancelada'
                                         : ((strpos($est, 'sin atender') === false && (strpos($est, 'atendida') !== false || strpos($est, 'complet') !== false)) ? 'pagada' : 'pendiente');
                                 ?>
-                                <tr>
+                                <tr class="fila-historial">
                                     <td><?php echo (int)$h['id_cita']; ?></td>
                                     <td><?php echo htmlspecialchars($h['fecha']); ?></td>
                                     <td><?php echo htmlspecialchars(substr((string)$h['hora'], 0, 5)); ?></td>
@@ -172,6 +176,31 @@ $esAdmin = in_array($rolSesion, ['admin', 'gerente'], true);
     <footer>
         <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
     </footer>
+    <script>
+    // Busqueda inteligente: filtra el historial mientras se escribe (sin acentos ni mayusculas)
+    (function () {
+        const campo = document.getElementById('buscarHistorial');
+        const tabla = document.getElementById('tablaHistorial');
+        if (!campo || !tabla) return;
+        const normalizar = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        const filas = [...tabla.querySelectorAll('tr.fila-historial')];
+        if (!filas.length) return;
+        const aviso = document.createElement('tr');
+        aviso.innerHTML = '<td colspan="10">No hay coincidencias para la búsqueda.</td>';
+        aviso.hidden = true;
+        tabla.appendChild(aviso);
+        campo.addEventListener('input', () => {
+            const palabras = normalizar(campo.value).split(/\s+/).filter(Boolean);
+            let visibles = 0;
+            filas.forEach((fila) => {
+                const texto = normalizar(fila.textContent);
+                fila.hidden = !palabras.every((p) => texto.includes(p));
+                if (!fila.hidden) visibles++;
+            });
+            aviso.hidden = visibles > 0;
+        });
+    })();
+    </script>
 </body>
  
 </html>

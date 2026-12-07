@@ -54,6 +54,10 @@ if ($accion !== '') {
         $_SESSION['error'] = "La acción no es válida.";
     } elseif (!Servicios::cambiarEstado($idEstado, $accion === 'activar' ? 1 : 0)) {
         $_SESSION['error'] = "No se pudo cambiar el estado del servicio.";
+    } else {
+        $_SESSION['exito_servicio'] = $accion === 'activar'
+            ? "Servicio activado correctamente."
+            : "Servicio desactivado correctamente.";
     }
 
     header("Location: ../views/servicios.php");
@@ -110,8 +114,8 @@ if (!preg_match('/^[0-9]{1,6}$/', $duracion)) {
 
 if (!preg_match('/^[0-9]{1,7}(\.[0-9]{1,2})?$/', $precio)) {
     errorSession("El precio debe ser un número con máximo 2 decimales (sin letras, símbolos ni negativos).");
-} elseif ((float)$precio < 1 || (float)$precio > 999) {
-    errorSession("El precio debe estar entre $1 y $999.");
+} elseif ((float)$precio < 1 || (float)$precio > 9999) {
+    errorSession("El precio debe estar entre $1 y $9,999.");
 }
 
 // Empleado responsable oculto por ahora: ya no es obligatorio
@@ -161,6 +165,9 @@ if ($res['exito']) {
         $_SESSION['oldEstado_servicios'],
         $_SESSION['oldDescripcion_servicios']
     );
+    $_SESSION['exito_servicio'] = $id_servicio > 0
+        ? "Servicio actualizado correctamente."
+        : "Servicio registrado correctamente.";
     header("Location: ../views/servicios.php");
     exit();
 }

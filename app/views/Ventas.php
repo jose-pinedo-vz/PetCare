@@ -742,8 +742,8 @@ $rutaFotoAnimal = function (string $foto): string {
                     <input class="campo" id="numeroTarjetaMascota" type="text" inputmode="numeric" maxlength="23" autocomplete="cc-number">
                     <label class="label-campo" for="titularTarjetaMascota">Titular *</label>
                     <input class="campo" id="titularTarjetaMascota" type="text" maxlength="60" autocomplete="cc-name">
-                    <label class="label-campo" for="vencimientoTarjetaMascota">Vencimiento (mes/año) *</label>
-                    <input class="campo" id="vencimientoTarjetaMascota" type="month" autocomplete="cc-exp">
+                    <label class="label-campo" for="vencimientoTarjetaMascota">Vencimiento (MM/AA) *</label>
+                    <input class="campo" id="vencimientoTarjetaMascota" type="text" data-vencimiento autocomplete="cc-exp" placeholder="MM/AA">
                     <label class="label-campo" for="cvvTarjetaMascota">CVV *</label>
                     <input class="campo" id="cvvTarjetaMascota" type="password" inputmode="numeric" maxlength="4" autocomplete="cc-csc">
                 </div>
@@ -992,8 +992,6 @@ $rutaFotoAnimal = function (string $foto): string {
             numeroTarjeta.setCustomValidity(cantidadDigitos >= 13 && cantidadDigitos <= 19 ? '' : 'Ingresa entre 13 y 19 dígitos.');
         });
 
-        document.getElementById('vencimientoTarjeta').min = new Date().toISOString().slice(0, 7);
-        document.getElementById('vencimientoTarjeta').max = (new Date().getFullYear() + 15) + '-12';
 
         function limpiarDatosTarjeta() {
             const avisoError = document.getElementById('errorPagoModal');
@@ -1064,7 +1062,7 @@ $rutaFotoAnimal = function (string $foto): string {
                     tarjeta: {
                         numero: numeroTarjeta.value,
                         titular: nombreTarjeta.value,
-                        vencimiento: vencimientoTarjeta.value,
+                        vencimiento: vencimientoAAAAMM(vencimientoTarjeta.value),
                         cvv: cvvTarjeta.value
                     }
                 }).then((r) => {
@@ -1148,12 +1146,15 @@ $rutaFotoAnimal = function (string $foto): string {
             });
         });
 
+        const normalizarTextoBusqueda = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
         function filtrarPagosServicio() {
-            const q = document.getElementById('buscarPagoServicio').value.trim().toLowerCase();
+            const palabras = normalizarTextoBusqueda(document.getElementById('buscarPagoServicio').value).split(/\s+/).filter(Boolean);
             const tipo = document.getElementById('filtroTipoServicio').value;
             const estado = document.getElementById('filtroEstadoPago').value;
             filasSoloServicios.forEach((fila) => {
-                const coincide = (!q || fila.textContent.toLowerCase().includes(q)) &&
+                const texto = normalizarTextoBusqueda(fila.textContent);
+                const coincide = (palabras.length === 0 || palabras.every(p => texto.includes(p))) &&
                     (!tipo || fila.dataset.tipo === tipo) && (!estado || fila.dataset.estado === estado);
                 fila.hidden = !coincide;
             });
@@ -1163,10 +1164,11 @@ $rutaFotoAnimal = function (string $foto): string {
         });
 
         function filtrarPagosHotel() {
-            const q = document.getElementById('buscarPagoHotel').value.trim().toLowerCase();
+            const palabras = normalizarTextoBusqueda(document.getElementById('buscarPagoHotel').value).split(/\s+/).filter(Boolean);
             const estado = document.getElementById('filtroEstadoHotel').value;
             filasSoloHotel.forEach((fila) => {
-                fila.hidden = !((!q || fila.textContent.toLowerCase().includes(q)) && (!estado || fila.dataset.estado === estado));
+                const texto = normalizarTextoBusqueda(fila.textContent);
+                fila.hidden = !((palabras.length === 0 || palabras.every(p => texto.includes(p))) && (!estado || fila.dataset.estado === estado));
             });
         }
         ['buscarPagoHotel', 'filtroEstadoHotel'].forEach((id) => {

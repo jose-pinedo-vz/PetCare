@@ -102,21 +102,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             unset(
                 $_SESSION['intentos_acceso'],
-                $_SESSION['fin_intentos']
+                $_SESSION['fin_intentos'],
+                $_SESSION['mascotaSeleccionada'],
+                $_SESSION['oldMascota']
             );
 
-            header(
-                'Location: ../views/veterinaria_historial_compartido.php'
-            );
+            header('Location: ../views/veterinaria_mascota.php');
+            
 
             exit();
         }
 
-        // SALIR DEL HISTORIAL COMPARTIDO
         elseif ($accion === 'cerrarAcceso') {
-
-            unset($_SESSION['acceso_veterinario']);
-
+        
+            unset(
+                $_SESSION['acceso_veterinario'],
+                $_SESSION['mascotaSeleccionada'],
+                $_SESSION['oldMascota']
+            );
+        
             regresarInicio();
         }
 

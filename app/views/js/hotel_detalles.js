@@ -70,13 +70,24 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-detalle-accion]').forEach((boton) => {
         boton.addEventListener('click', async () => {
             const accion = boton.dataset.detalleAccion;
+            const extra = {};
+            // Venta: pide el precio
+            if (accion === 'detalle_adopcion' && boton.dataset.destino === 'venta') {
+                const precio = window.prompt('Precio de venta de ' + (boton.dataset.mascota || 'la mascota') + ' ($):', '');
+                if (precio === null) {
+                    return;
+                }
+                extra.destino = 'venta';
+                extra.precio = precio.trim();
+            }
+            const destino = extra.destino === 'venta' ? 'venta' : 'adopción';
             if (accion === 'detalle_adopcion'
-                && !window.confirm('¿Pasar a ' + (boton.dataset.mascota || 'la mascota') + ' a Adopción y venta? El dueño ya no podrá recogerla en el sistema.')) {
+                && !window.confirm('¿Pasar a ' + (boton.dataset.mascota || 'la mascota') + ' a ' + destino + '? El dueño ya no podrá recogerla en el sistema.')) {
                 return;
             }
             boton.disabled = true;
             try {
-                const r = await enviar({ accion, id: Number(boton.dataset.id) });
+                const r = await enviar({ accion, id: Number(boton.dataset.id), ...extra });
                 recargarConMensaje(r.mensaje || 'Listo.');
             } catch (error) {
                 mostrarMensaje(error.message, true);

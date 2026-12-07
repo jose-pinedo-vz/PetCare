@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/../controllers/producto.php';
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor']);
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $datos = [

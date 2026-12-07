@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/../controllers/busca_producto.php';
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero']);
 require_once __DIR__ . '/../controllers/busca_servicio.php';
 $iva = isset($subtotalGeneral) ? $subtotalGeneral * 0.16 : 0;
 $totalGeneral = isset($subtotalGeneral) ? $subtotalGeneral + $iva : 0;

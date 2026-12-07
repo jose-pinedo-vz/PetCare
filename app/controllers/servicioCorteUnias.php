@@ -73,7 +73,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
 
     // actualizar consulta
 
-    header("Location: ../views/citas.php");
+    header("Location: ../views/citas.php?exito=2");
     exit();
 }
 ?>

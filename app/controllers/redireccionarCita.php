@@ -50,7 +50,8 @@ require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
         if ($clasificacion['categoria'] === 'Salud') {
             header("Location: FichaMedicaController.php?id_consulta=" . urlencode((string)$id_consulta));
             exit();
-        } else {
+        } else 
+        {
             header("Location: ../views/servicioGeneral.php?id_consulta=" . urlencode((string)$id_consulta) . "&nombreServicio=" . urlencode($esrvicio['nombre']));
             exit();
         }

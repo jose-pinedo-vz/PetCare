@@ -285,7 +285,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             mostrarVacunas(resultado.vacunas || []);
             if (estadoVacunas) {
-                if (!resultado.vacunas || resultado.vacunas.length === 0) {
+                if ((!resultado.vacunas || resultado.vacunas.length === 0) && !resultado.valida) {
+                    // Especie sin cartilla de vacunas: no se recibe
+                    mostrarErroresVacunas(resultado.errores || []);
+                } else if (!resultado.vacunas || resultado.vacunas.length === 0) {
                     estadoVacunas.className = 'nota-campo';
                     estadoVacunas.textContent = 'No hay vacunas configuradas para la especie de esta mascota.';
                 } else if (resultado.valida) {
@@ -327,7 +330,23 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Oculta las jaulas ocupadas en las fechas elegidas y quita la seleccion si ya no sirve
+    // Tamaño como numero: chico/pequeño 1, mediano 2, grande 3 (0 si no se sabe)
+    function nivelTamano(valor) {
+        const t = (valor || '').trim().toLowerCase().replace('ñ', 'n');
+        return { chico: 1, pequeno: 1, mediano: 2, grande: 3 }[t] || 0;
+    }
+
+    // Indica si la jaula es mas chica que la mascota elegida (misma regla que el servidor)
+    function jaulaChica(opcion) {
+        const mascota = listaMascotas && idMascotaOculto && idMascotaOculto.value
+            ? listaMascotas.querySelector(`li[data-id="${idMascotaOculto.value}"]`)
+            : null;
+        const nivelMascota = nivelTamano(mascota ? mascota.dataset.tamanio : '');
+        const nivelJaula = nivelTamano(opcion.dataset.tamano);
+        return nivelMascota > 0 && nivelJaula > 0 && nivelJaula < nivelMascota;
+    }
+
+    // Oculta las jaulas ocupadas en las fechas elegidas o mas chicas que la mascota
     function filtrarJaulasPorFechas() {
         const listaJaulas = document.getElementById('lista_jaulas');
         const inputJaula = document.getElementById('id_jaula');
@@ -337,12 +356,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         Array.from(listaJaulas.querySelectorAll('li')).forEach((opcion) => {
             const empalmada = jaulaEmpalmada(opcion);
-            opcion.style.display = empalmada ? 'none' : '';
-            if (empalmada && idJaulaOculto && idJaulaOculto.value === opcion.dataset.id) {
+            const chica = jaulaChica(opcion);
+            opcion.style.display = empalmada || chica ? 'none' : '';
+            if ((empalmada || chica) && idJaulaOculto && idJaulaOculto.value === opcion.dataset.id) {
                 idJaulaOculto.value = '';
                 if (inputJaula) {
                     inputJaula.value = '';
-                    inputJaula.placeholder = 'La jaula elegida está ocupada en esas fechas; elige otra';
+                    inputJaula.placeholder = chica
+                        ? 'La jaula elegida es más chica que la mascota; elige otra'
+                        : 'La jaula elegida está ocupada en esas fechas; elige otra';
                 }
             }
         });
@@ -372,6 +394,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         filtrarMascotas(idClienteOculto ? idClienteOculto.value : '');
         validarVacunasSeleccionadas();
+        filtrarJaulasPorFechas();
     }
 
     controles.forEach(({ input, lista, oculto }) => {
@@ -395,7 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const coincideTexto = textoOpcion.includes(input.value.toLowerCase());
                 const coincideCliente = lista.id !== 'lista_mascotas' ||
                     opcion.dataset.cliente === (idClienteOculto ? idClienteOculto.value : '');
-                const libreEnFechas = lista.id !== 'lista_jaulas' || !jaulaEmpalmada(opcion);
+                const libreEnFechas = lista.id !== 'lista_jaulas' || (!jaulaEmpalmada(opcion) && !jaulaChica(opcion));
 
                 opcion.style.display = coincideTexto && coincideCliente && libreEnFechas ? '' : 'none';
             });
@@ -418,6 +441,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     actualizarMascotasPorCliente();
                 } else if (lista.id === 'lista_mascotas') {
                     validarVacunasSeleccionadas();
+                    filtrarJaulasPorFechas();
                 }
             });
         });

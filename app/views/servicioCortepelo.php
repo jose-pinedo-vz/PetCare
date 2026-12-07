@@ -23,7 +23,7 @@ function old(string $clave): string
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Esta vista se muestra desde /controllers/, asi que las rutas relativas
-       (css, imagenes, links del sidebar) se calculan desde /views/ -->
+       (css, imagenes, links del sidebar) se cal`culan desde /views/ -->
   <base href="../views/">
   <title>Veterinaria PetCare - Corte de pelo</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css">
@@ -82,7 +82,7 @@ function old(string $clave): string
           
           <div>
             <label class="label-campo" for="Longitud">Longitud de corte (cm) *:</label>
-            <input type="number" class="campo" id="Longitud" name="Longitud" step="0.01" min="0" max="15" placeholder="Ej. 5.50" value="<?= old('oldLongitud'); unset($_SESSION['oldLongitud']);?>">
+            <input type="number" class="campo" id="Longitud" name="Longitud" step="0.01" min="0" max="30" placeholder="Ej. 5.50" value="<?= old('oldLongitud'); unset($_SESSION['oldLongitud']);?>">
           </div>
 
           <div>
@@ -160,10 +160,17 @@ function old(string $clave): string
       </fieldset>
 
       <fieldset>
-          <div class="campo-completo">
-            <label class="label-campo" for="accesorios">Accesorios: *</label>
-            <input type="text" class="campo" id="accesorios" name="accesorios" maxlength="100"
-              placeholder="Ej. Moño, pañoleta o ninguno" value="<?= old('oldAccesorios'); unset($_SESSION['oldAccesorios']);?>">
+          <div>
+            <label class="label-campo" for="Accesorios">Accesorios *:</label>
+            <select class="campo" name="Accesorios" id="Accesorios" required>
+
+              <?php if (!empty($_SESSION['oldAccesorios'])) { ?>
+                <option value="<?php echo htmlspecialchars((string)($_SESSION['oldAccesorios'] ?? ''));?>"><?php echo htmlspecialchars((string)($_SESSION['oldAccesorios'] ?? '')); unset($_SESSION['oldAccesorios']); ?></option>
+              <?php } else { ?> <option value="">Selecciona una opción</option> <?php }?>
+
+              <option value="Si">Sí</option>
+              <option value="No">No</option>
+            </select>
           </div>
 
         <div class="campo-completo">
@@ -189,5 +196,5 @@ function old(string $clave): string
   </footer>
 
 </body>
-<script src="js/servicios.js?v=2"></script>
+<script src="js/servicios.js?v=3"></script>
 </html>

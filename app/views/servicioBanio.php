@@ -70,6 +70,7 @@ function old(string $clave): string
 
               <option value="Baño normal">Baño normal</option>
               <option value="Baño antipulga">Baño antipulgas</option>
+              <option value="Baño medicado">Baño medicado</option>
               <option value="Otro">Otro</option>
 
             </select>
@@ -178,5 +179,5 @@ function old(string $clave): string
   </footer>
 
 </body>
-<script src="js/servicios.js?v=2"></script>
+<script src="js/servicios.js?v=3"></script>
 </html>

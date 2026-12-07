@@ -5,7 +5,7 @@ function validarRfc(string $palabra)
     $largo=strlen($palabra);
     if($largo<12||$largo>13)
     {
-        $errores[]="El rfc debe tener entre 12 o 13";
+        $errores[]="El RFC debe tener 12 o 13 caracteres.";
         return $errores;
     }
     
@@ -13,7 +13,7 @@ function validarRfc(string $palabra)
     {
         if(!ctype_alpha($palabra[0])||!ctype_alpha($palabra[1])||!ctype_alpha($palabra[2]))
         {
-            $errores[]="Los 3 primeros caracteres deben ser letras en persona moral";
+            $errores[]="Los 3 primeros caracteres deben ser letras (persona moral).";
         }
         $inicioNum=3;
     }
@@ -21,7 +21,7 @@ function validarRfc(string $palabra)
     {
         if(!ctype_alpha($palabra[0])||!ctype_alpha($palabra[1])||!ctype_alpha($palabra[2])||!ctype_alpha($palabra[3]))
         {
-            $errores[]="Los 4 primeros caracteres deben ser letras en persona fisica";
+            $errores[]="Los 4 primeros caracteres deben ser letras (persona física).";
         }
         $inicioNum=4;
     }
@@ -36,7 +36,7 @@ function validarRfc(string $palabra)
     }
     if(!$numerosValidos)
     {
-        $errores[]="Los caracteres despues de las letras deben ser numeros en formato AAMMDD";
+        $errores[]="Después de las letras deben ir 6 números con la fecha en formato AAMMDD.";
     }
     else
     {
@@ -47,18 +47,18 @@ function validarRfc(string $palabra)
 
         if ($mes>12||$mes<1)
         {
-            $errores[]="Los caracteres de mes del rfc debe ser menor que 13";
+            $errores[]="El mes de la fecha del RFC debe estar entre 01 y 12.";
         }
         if ($dia>31||$dia<1)
         {
-            $errores[]="Los caracteres de dia del rfc debe ser menor que 31";
+            $errores[]="El día de la fecha del RFC debe estar entre 01 y 31.";
         }
     }
 
     $ultimo=substr($palabra,-3);
     if (!ctype_alnum($ultimo)) 
     {
-        $errores[]= "Los ultimos 3 digitos no deben tener caracteres especiales";
+        $errores[]= "Los últimos 3 caracteres (homoclave) solo pueden ser letras o números.";
     }
     return $errores;
 }

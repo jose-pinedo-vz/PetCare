@@ -75,7 +75,11 @@ if ($idCita > 0) {
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $titular = trim((string)($_POST['titular'] ?? ''));
-    $venc = (string)($_POST['vencimiento'] ?? '');
+    $venc = trim((string)($_POST['vencimiento'] ?? ''));
+    // Se escribe como MM/AA; el banco lo recibe como AAAA-MM
+    if (preg_match('#^(0[1-9]|1[0-2])\s*/\s*(\d{2})$#', $venc, $mv)) {
+        $venc = '20' . $mv[2] . '-' . $mv[1];
+    }
     $cvv = (string)($_POST['cvv'] ?? '');
     $num = preg_replace('/\D/', '', (string)($_POST['numero'] ?? ''));
     $tarjeta = ['numero' => $num, 'vencimiento' => $venc, 'cvv' => $cvv];
@@ -84,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (strlen($num) < 13 || strlen($num) > 19) {
         $error = 'El número de tarjeta debe tener entre 13 y 19 dígitos.';
     } elseif (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $venc) || $venc < date('Y-m')) {
-        $error = 'La tarjeta está vencida o la fecha no es válida.';
+        $error = 'La tarjeta está vencida o la fecha no es válida. Escríbela como MM/AA, por ejemplo 08/29.';
     } elseif (!preg_match('/^\d{3,4}$/', $cvv)) {
         $error = 'El CVV debe tener 3 o 4 dígitos.';
     } elseif ($nueva) {
@@ -173,15 +177,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <div class="campo campo--ancho-completo">
                         <label class="campo__etiqueta" for="numero">Número de tarjeta <span class="campo__obligatorio">*</span></label>
-                        <input class="campo__entrada" type="text" id="numero" name="numero" inputmode="numeric" maxlength="23" autocomplete="cc-number" required>
+                        <input class="campo__entrada" type="text" id="numero" name="numero" inputmode="numeric" maxlength="23" autocomplete="cc-number" required value="<?= htmlspecialchars((string)($_POST['numero'] ?? '')) ?>">
                     </div>
                     <div class="campo">
-                        <label class="campo__etiqueta" for="vencimiento">Vencimiento <span class="campo__obligatorio">*</span></label>
-                        <input class="campo__entrada" type="month" id="vencimiento" name="vencimiento" min="<?= date('Y-m') ?>" max="<?= (date('Y') + 15) ?>-12" required>
+                        <label class="campo__etiqueta" for="vencimiento">Vencimiento (MM/AA) <span class="campo__obligatorio">*</span></label>
+                        <input class="campo__entrada" type="text" id="vencimiento" name="vencimiento" data-vencimiento autocomplete="cc-exp" placeholder="MM/AA" required value="<?= htmlspecialchars((string)($_POST['vencimiento'] ?? '')) ?>">
                     </div>
                     <div class="campo">
                         <label class="campo__etiqueta" for="cvv">CVV <span class="campo__obligatorio">*</span></label>
-                        <input class="campo__entrada" type="password" id="cvv" name="cvv" inputmode="numeric" maxlength="4" autocomplete="cc-csc" required>
+                        <input class="campo__entrada" type="password" id="cvv" name="cvv" inputmode="numeric" maxlength="4" autocomplete="cc-csc" required value="<?= htmlspecialchars((string)($_POST['cvv'] ?? '')) ?>">
                     </div>
                 </div>
                 <div class="grupo-botones">
@@ -194,6 +198,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
         </div>
     </main>
+    <script src="../js/vencimiento_tarjeta.js?v=1"></script>
     <script>
     // Solo numeros en tarjeta y CVV; el boton se desactiva para no cobrar dos veces
     ['numero', 'cvv'].forEach(function (id) {

@@ -9,6 +9,11 @@ if (strtolower(trim((string)($_SESSION['rol'] ?? ''))) === 'cajero') {
     header('Location: inicio.php');
     exit();
 }
+// Mismos puestos que Veterinaria en el menu
+if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente', 'veterinario'], true)) {
+    header('Location: inicio.php');
+    exit();
+}
 
 $lista_vacunas=listado_Vacunas()['listaVacunas'];
 $vacunas = listado_HistorialVacunas();
@@ -146,6 +151,10 @@ if ($modalError === 'eliminar') {
 
     <main>
     <div class="migaja"><a href="veterinaria_Inicio.php" class="link-tenue">Veterinaria</a> / Vacunas</div>
+    <?php if (!empty($_SESSION['exito_vacunas'])): ?>
+      <div class="msg-success" role="status"><?= htmlspecialchars((string)$_SESSION['exito_vacunas'], ENT_QUOTES, 'UTF-8') ?></div>
+      <?php unset($_SESSION['exito_vacunas']); ?>
+    <?php endif; ?>
     
     <div class="panel-inicio">
     <!-- Columna Izquierda -->

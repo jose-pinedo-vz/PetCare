@@ -9,6 +9,8 @@ if (!isset($_SESSION['usuario'])) {
     http_response_code(403);
     exit('Inicia sesión para descargar la factura.');
 }
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero']);
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 require_once __DIR__ . '/../models/ventas.php';
