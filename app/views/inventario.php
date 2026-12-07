@@ -38,6 +38,10 @@ $movimientosHoy = Movimientos::movimientosHoy();
 $totalMovimientos = Movimientos::totalMovimientos();
 
 $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
+// Token para sacar productos de uso interno
+if (empty($_SESSION['csrf_inventario'])) {
+  $_SESSION['csrf_inventario'] = bin2hex(random_bytes(32));
+}
 ?>
 
 <!DOCTYPE html>
@@ -172,6 +176,7 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
                             <?php if (!$pedidoBloqueaNuevaOrden): ?>
                               <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= $producto['id_producto'] ?>">Nueva orden de compra</a>
                             <?php endif; ?>
+                            <button class="btn btn-chico btn-secundario" type="button" data-uso-interno data-id="<?= (int) $producto['id_producto'] ?>" data-nombre="<?= $escaparInventario($nombreProducto) ?>" data-existencia="<?= (int) $producto['existencia'] ?>">Usar en veterinaria</button>
                             <a class="btn btn-chico" href="editar_producto.php?id=<?= $producto['id_producto'] ?>">Editar</a>
                             <a class="btn btn-chico btn-peligro" href="eliminar_producto.php?id=<?= (int) $producto['id_producto'] ?>">Eliminar</a>
                           </td>
@@ -206,6 +211,7 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
                             <?php if (!$pedidoBloqueaNuevaOrden): ?>
                               <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= (int)$producto['id_producto'] ?>">Nueva orden de compra</a>
                             <?php endif; ?>
+                            <button class="btn btn-chico btn-secundario" type="button" data-uso-interno data-id="<?= (int) $producto['id_producto'] ?>" data-nombre="<?= $escaparInventario($nombreProducto) ?>" data-existencia="<?= (int) $producto['existencia'] ?>">Usar en veterinaria</button>
                             <a class="btn btn-chico" href="editar_producto.php?id=<?= (int)$producto['id_producto'] ?>">Editar</a>
                             <a class="btn btn-chico btn-peligro" href="eliminar_producto.php?id=<?= (int)$producto['id_producto'] ?>">Eliminar</a>
                           </td>
@@ -270,6 +276,42 @@ $escaparInventario = static fn ($valor): string => htmlspecialchars((string) $va
       <button id="cerrar-agotados" class="btn btn-chico" type="button">Cerrar</button>
     </div>
   </dialog>
+
+  <dialog id="ventana-uso-interno" class="inventario-dialog" aria-labelledby="titulo-uso-interno">
+    <h2 id="titulo-uso-interno">Usar en la veterinaria</h2>
+    <form action="../controllers/extraer_producto.php" method="POST" data-envio-unico>
+      <input type="hidden" name="csrf" value="<?= $escaparInventario($_SESSION['csrf_inventario']) ?>">
+      <input type="hidden" name="id_producto" id="uso-id">
+      <p>Producto: <strong id="uso-nombre"></strong> · Disponibles: <strong id="uso-existencia"></strong></p>
+      <p>Las piezas salen del inventario sin cobro en caja; su costo de compra se carga a la veterinaria.</p>
+      <label class="label-campo" for="uso-cantidad">Cantidad *</label>
+      <input class="campo" type="number" id="uso-cantidad" name="cantidad" min="1" step="1" required>
+      <label class="label-campo" for="uso-motivo">Para qué se usa *</label>
+      <input class="campo" type="text" id="uso-motivo" name="motivo" maxlength="150" required placeholder="Ej. Curación de paciente en consulta">
+      <div class="inventario-dialog-acciones">
+        <button class="btn btn-chico btn-secundario" type="button" id="cerrar-uso-interno">Cancelar</button>
+        <button class="btn btn-chico" type="submit">Sacar del inventario</button>
+      </div>
+    </form>
+  </dialog>
+
+    <script>
+        // Ventana para sacar productos de uso interno
+        const ventanaUso = document.getElementById('ventana-uso-interno');
+        document.querySelectorAll('[data-uso-interno]').forEach((boton) => {
+            boton.addEventListener('click', () => {
+                document.getElementById('uso-id').value = boton.dataset.id;
+                document.getElementById('uso-nombre').textContent = boton.dataset.nombre;
+                document.getElementById('uso-existencia').textContent = boton.dataset.existencia;
+                const cantidad = document.getElementById('uso-cantidad');
+                cantidad.value = '';
+                cantidad.max = boton.dataset.existencia;
+                document.getElementById('uso-motivo').value = '';
+                ventanaUso.showModal();
+            });
+        });
+        document.getElementById('cerrar-uso-interno').addEventListener('click', () => ventanaUso.close());
+    </script>
 
     <script>
         const ventanaAgotados = document.getElementById('ventana-agotados');
