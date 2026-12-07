@@ -80,11 +80,14 @@ class PagosAdmin
         self::preparar($db);
         $filas = [];
 
+        // Desparasitacion: el medicamento va incluido en el precio del servicio (lo pidio el profe).
+        // Para volver a cobrarlo aparte, regresa esta linea al total, despues de la de ficha_medica:
+        // + COALESCE((SELECT SUM(sd.costo_producto) FROM servicio_desparasitacion sd WHERE sd.id_cita = c.id_cita), 0)
         $sql = "SELECT c.id_cita AS id, c.servicio AS id_servicio, " . self::momento($db) . " AS fecha, c.estado_cita,
                        CONCAT(cl.nombre, ' ', cl.apellido) AS cliente, m.nombre AS mascota, m.especie,
                        s.nombre AS servicio, s.categoria,
                        COALESCE((SELECT fm.costo FROM ficha_medica fm WHERE fm.id_consulta = c.id_cita ORDER BY fm.id_ficha DESC LIMIT 1), s.precio, 0)
-                       + COALESCE((SELECT SUM(sd.costo_producto) FROM servicio_desparasitacion sd WHERE sd.id_cita = c.id_cita), 0) AS total,
+                       AS total,
                        COALESCE((SELECT SUM(p.monto) FROM pagos_cita p WHERE p.id_cita = c.id_cita AND p.devuelto = 0), 0) AS abonado
                 FROM citas c
                 LEFT JOIN clientes cl ON cl.id_cliente = c.cliente

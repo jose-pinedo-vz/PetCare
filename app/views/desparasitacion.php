@@ -28,7 +28,7 @@ function old(string $clave): string
   <base href="../views/">
   <title>Veterinaria PetCare - Desparasitación</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
-  <script src="js/desparasitacion.js?v=20261206"></script>
+  <script src="js/desparasitacion.js?v=20261207"></script>
 
 </head>
 <body>
@@ -101,7 +101,7 @@ function old(string $clave): string
             <label class="label-campo" for="Piezas">Piezas usadas *:</label>
             <input type="number" class="campo" id="Piezas" name="Piezas" min="1" max="99" step="1"
               placeholder="Ej. 1" required value="<?php $oldPiezas = old('oldPiezas'); echo $oldPiezas !== '' ? $oldPiezas : '1'; ?>">
-            <small id="costoPiezas">Se suma al total de la cita.</small>
+            <small id="costoPiezas">Incluido en el precio del servicio.</small><!-- Antes: Se suma al total de la cita. -->
           </div>
 
            <div>
