@@ -1,10 +1,13 @@
-<?php  require_once __DIR__ . '/../models/proveedores.php';
+<?php
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor']);
+require_once __DIR__ . '/../models/proveedores.php';
 $proveedor = obtenerProveedoresActivos();
 
 require_once __DIR__ . '/../models/Categoria.php';
 $categorias = Categoria::obtenerCategoriasActivas();
 
-session_start();
+
 
 if (empty($_SESSION['csrf_categoria'])) {
     $_SESSION['csrf_categoria'] = bin2hex(random_bytes(32));
@@ -75,7 +78,7 @@ if (empty($_SESSION['csrf_categoria'])) {
 
         <div class="grid-formulario">
           <div>
-            <label class="label-campo" for="codigo">Código:</label>
+            <label class="label-campo" for="codigo">Código *:</label>
             <input
             type="text"
             class="campo"
@@ -88,7 +91,7 @@ if (empty($_SESSION['csrf_categoria'])) {
 
 
           <div class="campo-completo">
-            <label class="label-campo" for="nombre">Nombre:</label>
+            <label class="label-campo" for="nombre">Nombre *:</label>
             <input
             type="text"
             class="campo"
@@ -100,7 +103,7 @@ if (empty($_SESSION['csrf_categoria'])) {
           </div>
 
           <div class="categoria-campo">
-            <label class="label-campo" for="id_categoria">Categoría (ID):</label>
+            <label class="label-campo" for="id_categoria">Categoría (ID) *:</label>
             <div class="categoria-controles">
               <div class="contenedor-buscador">
                 <input
@@ -127,7 +130,7 @@ if (empty($_SESSION['csrf_categoria'])) {
           <script src="js/busc_cat.js"></script>
 
           <div class="contenedor-buscador">
-            <label class="label-campo" for="id_proveedor">Proveedor (ID):</label>
+            <label class="label-campo" for="id_proveedor">Proveedor (ID) *:</label>
             <input
             type="text"
             class="campo"
@@ -147,7 +150,7 @@ if (empty($_SESSION['csrf_categoria'])) {
           <script src="js/busc_proveed.js"></script>
 
           <div>
-            <label class="label-campo" for="contenido">Contenido:</label>
+            <label class="label-campo" for="contenido">Contenido *:</label>
             <input
             type="number"
             step="0.01"
@@ -159,7 +162,7 @@ if (empty($_SESSION['csrf_categoria'])) {
           </div>
 
           <div>
-            <label class="label-campo" for="unidad_medida">Unidad de medida:</label>
+            <label class="label-campo" for="unidad_medida">Unidad de medida *:</label>
             <select
             class="campo"
             id="unidad_medida"
@@ -176,7 +179,7 @@ if (empty($_SESSION['csrf_categoria'])) {
           </div>
 
           <div class="campo-completo">
-            <label class="label-campo" for="descripcion">Descripción:</label>
+            <label class="label-campo" for="descripcion">Descripción *:</label>
             <textarea
             class="campo"
             id="descripcion"
@@ -187,7 +190,7 @@ if (empty($_SESSION['csrf_categoria'])) {
         </div>
 
         <div class="campo-completo-sep">
-          <label class="label-campo" for="imagen">Imagen del producto:</label>
+          <label class="label-campo" for="imagen">Imagen del producto *:</label>
           <input type="file" class="campo" id="imagen" name="imagen" accept="image/*" <?= $imagenPendiente === '' ? 'required' : '' ?>>
           <img id="preview-crop"
               alt="Vista previa recortada (cuadrado)"
@@ -213,7 +216,7 @@ if (empty($_SESSION['csrf_categoria'])) {
 
         <div class="grid-formulario">
           <div>
-            <label class="label-campo" for="precio_venta">Precio de venta ($):</label>
+            <label class="label-campo" for="precio_venta">Precio de venta ($) *:</label>
             <input
             type="number"
             step="0.01"
@@ -225,7 +228,7 @@ if (empty($_SESSION['csrf_categoria'])) {
           </div>
 
           <div>
-            <label class="label-campo" for="existencia_minima">Existencia mínima:</label>
+            <label class="label-campo" for="existencia_minima">Existencia mínima *:</label>
             <input
             type="number"
             step="0.01"
@@ -237,7 +240,7 @@ if (empty($_SESSION['csrf_categoria'])) {
           </div>
 
           <div>
-            <label class="label-campo" for="existencia_maxima">Existencia máxima:</label>
+            <label class="label-campo" for="existencia_maxima">Existencia máxima *:</label>
             <input
             type="number"
             step="0.01"
@@ -249,7 +252,7 @@ if (empty($_SESSION['csrf_categoria'])) {
           </div>
 
           <div>
-            <label class="label-campo" for="estado">Estado:</label>
+            <label class="label-campo" for="estado">Estado *:</label>
             <select
             class="campo"
             id="estado"

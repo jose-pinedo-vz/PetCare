@@ -10,6 +10,17 @@ elseif (file_exists(__DIR__ . '/../../conexion_db.php'))
 }
 class UsuariosDB
 {
+    // Un empleado solo puede tener un usuario
+    public static function empleadoTieneOtroUsuario(PDO $conexion, ?int $empleado, int $idUsuario = 0): bool
+    {
+        if ($empleado === null) {
+            return false;
+        }
+        $stmt = $conexion->prepare('SELECT COUNT(*) FROM usuarios WHERE empleado_asociado = ? AND id_usuario <> ?');
+        $stmt->execute([$empleado, $idUsuario]);
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
     public static function validarCombinacionRolPuesto(PDO $conexion, ?int $empleado, string $rol): bool
     {
         $rolNormalizado = strtolower(trim($rol));

@@ -75,6 +75,27 @@
     let formaPago = 'efectivo';
     // Ultima venta guardada, para poder facturarla
     let ultimaVentaId = null;
+
+    // Llena los campos vacios de la factura con los datos del cliente
+    async function prellenarFactura(idVenta) {
+        if (!idVenta) return;
+        try {
+            const resp = await fetch(URL_VENTAS + '?accion=datos_factura_cliente&id=' + encodeURIComponent(idVenta));
+            const d = await resp.json();
+            if (!d || !d.ok) return;
+            const campos = { facturaRfc: (d.rfc || '').toUpperCase(), facturaRazonSocial: d.razon_social, facturaCodigoPostal: d.codigo_postal, facturaCorreo: d.correo };
+            Object.keys(campos).forEach(function (id) {
+                const campo = document.getElementById(id);
+                if (campo && campo.value.trim() === '' && campos[id]) campo.value = campos[id];
+            });
+        } catch (e) {
+            // Si falla se llenan a mano
+        }
+    }
+    const botonGenerarFactura = document.getElementById('btnGenerarFactura');
+    if (botonGenerarFactura) {
+        botonGenerarFactura.addEventListener('click', function () { prellenarFactura(ultimaVentaId); });
+    }
     let ultimoFolio = null;
     let enviandoFactura = false;
 
@@ -765,7 +786,7 @@
             datosPago = {
                 numero_tarjeta: campoNumero ? campoNumero.value.replace(/\D/g, '') : '',
                 titular: campoTitular ? campoTitular.value.trim() : '',
-                vencimiento: campoVencimiento ? campoVencimiento.value.trim() : '',
+                vencimiento: campoVencimiento ? vencimientoAAAAMM(campoVencimiento.value) : '',
                 cvv: campoCvv ? campoCvv.value.trim() : ''
             };
         } else if (formaPago === 'transferencia') {

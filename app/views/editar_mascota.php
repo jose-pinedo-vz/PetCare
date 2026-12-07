@@ -29,6 +29,14 @@ $old     = $_SESSION['old'] ?? [];
 unset($_SESSION['errores']);
 unset($_SESSION['old']);
 
+// verificar de donde viene (si es de mascotas = cancelar, si es de veterinaria regresar)
+if (($_GET['origen'] ?? '') === 'veterinaria') {
+    $_SESSION['origen_editar_mascota'] = 'veterinaria';
+} elseif (!$errores && !$old && empty($_GET['error'])) {
+    unset($_SESSION['origen_editar_mascota']);
+}
+$vieneDeVeterinaria = ($_SESSION['origen_editar_mascota'] ?? '') === 'veterinaria';
+
 // Foto nueva ya subida en el intento anterior; si se entra de nuevo al formulario se descarta y se borra
 $contextoFoto = 'editar_' . $idMascota;
 $fotoTemporal = fotoTemporalMascota($contextoFoto) ?? '';
@@ -420,7 +428,11 @@ foreach ($especies as $registroEspecie) {
       </fieldset>
 
       <div class="acciones-formulario">
-        <a class="btn btn-secundario btn-chico" href="mascotas.php">Cancelar</a>
+        <?php if ($vieneDeVeterinaria): ?>
+            <a class="btn btn-secundario btn-chico" href="veterinaria_mascota.php">Regresar</a>
+        <?php else: ?>
+            <a class="btn btn-secundario btn-chico" href="mascotas.php">Cancelar</a>
+        <?php endif; ?>
         <button type="submit" class="btn btn-chico">Guardar cambios</button>
       </div>
     </form>

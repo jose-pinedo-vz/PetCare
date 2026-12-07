@@ -134,8 +134,8 @@ $paginaActiva = 'mascotas';
                         </div>-->
 
                         <div class="campo">
-                            <label class="campo__etiqueta" for="ultima_desparasitacion">Última desparasitación <span class="campo__obligatorio">*</span></label>
-                            <input class="campo__entrada" type="date" id="ultima_desparasitacion" name="ultima_desparasitacion" max="<?= date('Y-m-d') ?>" required value="<?= substr(htmlspecialchars($old['ultima_desparasitacion'] ?? ''), 0, 10) ?>">
+                            <label class="campo__etiqueta" for="ultima_desparasitacion">Última desparasitación</label>
+                            <input class="campo__entrada" type="date" id="ultima_desparasitacion" name="ultima_desparasitacion" max="<?= date('Y-m-d') ?>" value="<?= substr(htmlspecialchars($old['ultima_desparasitacion'] ?? ''), 0, 10) ?>">
                         </div>
 
                         <div class="campo">

@@ -9,6 +9,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const mensajeExtension = document.getElementById('mensaje-modal-extender');
     let idReservacionExtension = 0;
 
+    // Muestra el aviso de la ultima accion
+    const avisoHotel = document.getElementById('avisoHotel');
+    const avisoGuardado = sessionStorage.getItem('avisoHotel');
+    if (avisoHotel && avisoGuardado) {
+        avisoHotel.textContent = avisoGuardado;
+        avisoHotel.hidden = false;
+        sessionStorage.removeItem('avisoHotel');
+    }
+
     const mostrarError = (mensaje) => {
         if (mensajeAcciones) {
             mensajeAcciones.textContent = mensaje;
@@ -31,6 +40,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const resultado = await respuesta.json();
             if (!respuesta.ok || !resultado.exito) {
                 throw new Error(resultado.mensaje || 'No fue posible completar la acción.');
+            }
+            // Aviso que se muestra despues de recargar
+            const avisos = {
+                reservacion_extender: 'Estadía extendida con éxito.',
+                reservacion_cancelar: 'Reservación cancelada.',
+                reservacion_no_asistio: 'Reservación marcada como No asistió.',
+                reservacion_finalizar: 'Reservación finalizada.',
+                reservacion_en_jaula: 'Llegada registrada: la mascota está en su jaula.'
+            };
+            const aviso = resultado.mensaje || avisos[datos.accion];
+            if (aviso) {
+                sessionStorage.setItem('avisoHotel', aviso);
             }
             window.location.reload();
         } catch (error) {

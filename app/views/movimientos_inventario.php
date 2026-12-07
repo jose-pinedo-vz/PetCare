@@ -148,12 +148,15 @@ $escaparMovimiento = static fn ($valor): string => htmlspecialchars((string) $va
     const filtroHasta = document.getElementById('filtro-fecha-hasta');
     const sinMovimientos = document.getElementById('sin-movimientos');
 
+    const normalizarTexto = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
     const filtrarMovimientos = () => {
-      const texto = filtroTexto.value.trim().toLocaleLowerCase('es');
+      const palabras = normalizarTexto(filtroTexto.value).split(/\s+/).filter(Boolean);
       let visibles = 0;
 
       tarjetasMovimiento.forEach((tarjeta) => {
-        const coincideTexto = tarjeta.textContent.toLocaleLowerCase('es').includes(texto);
+        const textoTarjeta = normalizarTexto(tarjeta.textContent);
+        const coincideTexto = palabras.length === 0 || palabras.every((p) => textoTarjeta.includes(p));
         const coincideTipo = !filtroTipo.value || tarjeta.dataset.tipo === filtroTipo.value;
         const fecha = tarjeta.dataset.fecha;
         const coincideDesde = !filtroDesde.value || (fecha && fecha >= filtroDesde.value);

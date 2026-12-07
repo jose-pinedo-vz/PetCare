@@ -167,25 +167,25 @@ try {
 					</select>
 				</div>
 				<div class="lote-campo">
-					<label for="pedido-proveedor">Proveedor *</label>
+					<label for="pedido-proveedor">Proveedor *:</label>
 					<select class="campo" id="pedido-proveedor" name="proveedor" required>
 						<option value="">Selecciona un proveedor</option>
 					</select>
 				</div>
 				<div class="lote-campo">
-					<label for="pedido-caducidad">Fecha de caducidad</label>
-					<input class="campo" id="pedido-caducidad" name="fecha_caducidad" type="date">
+					<label for="pedido-caducidad">Fecha de caducidad:</label>
+					<input class="campo" id="pedido-caducidad" name="fecha_caducidad" type="date" min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+6 years')) ?>">
 				</div>
 				<div class="lote-campo">
-					<label for="pedido-precio">Precio de compra *</label>
+					<label for="pedido-precio">Precio de compra *:</label>
 					<input class="campo" id="pedido-precio" name="precio_compra" type="number" min="0.01" max="99999999.99" step="0.01" readonly required>
 				</div>
 				<div class="lote-campo">
-					<label for="pedido-ubicacion">Ubicación estantería *</label>
-					<input class="campo" id="pedido-ubicacion" name="ubicacion" type="text" maxlength="20" pattern="(?=.*[a-zA-ZñÑ])(?=.*\d)(?=.*[\-_])[a-zA-Z0-9ñÑ_\-]+" required>
+					<label for="pedido-ubicacion">Ubicación estantería *:</label>
+					<input class="campo" id="pedido-ubicacion" name="ubicacion" type="text" maxlength="20" placeholder="Ej. A-01 (letra, guion y número)" pattern="(?=.*[a-zA-ZñÑ])(?=.*\d)(?=.*[\-_])[a-zA-Z0-9ñÑ_\-]+" required>
 				</div>
 				<div class="lote-campo">
-					<label for="pedido-cantidad">Cantidad *</label>
+					<label for="pedido-cantidad">Cantidad *:</label>
 					<input class="campo" id="pedido-cantidad" name="cantidad" type="number" min="1" step="1" required>
 				</div>
 			</div>

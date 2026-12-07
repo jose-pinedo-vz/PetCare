@@ -56,7 +56,7 @@
     <div id="contenedor-modal"></div>
     <div id="mainAOcultar">
 
-        <div class="migaja">Gestión de citas /</div>
+        <div class="migaja"><a href="citas.php" class="link-tenue">Gestión de citas</a> / Reprogramar</div>
         <div class="encabezado-pagina">
           <h1>Citas</h1>
         </div>

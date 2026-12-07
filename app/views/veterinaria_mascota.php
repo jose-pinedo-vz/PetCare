@@ -14,6 +14,11 @@ if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'ger
     header('Location: inicio.php');
     exit();
 }
+
+// puestos aceptados para hacer una cita (agendarCita.php) si no a citas.php
+$pustosNuevaConsulta = ['admin', 'gerente', 'recepcionista'];
+$puedeNuevaConsulta = in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), $pustosNuevaConsulta, true);
+
 $datos = extraerDatosMascota();
 
 $idMascota = $datos['idMascota'];
@@ -34,9 +39,16 @@ if ($idMascota > 0) {
     $txtProxima = $desparasitacion['proxima'] !== '' ? htmlspecialchars(formatearFechaEsp($desparasitacion['proxima'])) : 'No registrada';
 }
 
+
 /* $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'agendarCita.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) : '#'; */
-$urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota : '#';
-$urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) : '#';
+if ($puedeNuevaConsulta) {
+    $urlNuevaConsulta = !empty($detProp['id_cliente']) ? 'nueva_consulta_cliente_mascota.php?claveCliente=' . urlencode((string)$detProp['id_cliente']) . '&idMascota=' . $idMascota . '&origen=veterinaria' : '#';
+} else {
+    $urlNuevaConsulta = 'citas.php';
+}
+
+/* $urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) : '#'; */
+$urlEditarMascota = $idMascota > 0 ? 'editar_mascota.php?id_mascota=' . urlencode((string)$idMascota) . '&origen=veterinaria' : '#';
 
 /* $idConsulta    = 0; */
 /* $idVeterinario = 1; */
@@ -73,6 +85,39 @@ unset($_SESSION['error']);
     .columna-lateral .barra-acciones {
         margin-top: 16px;
         flex-shrink: 0;
+    }
+
+    .aviso-acceso {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px 16px;
+        margin-bottom: 24px;
+        flex: 0 0 auto;
+    }
+
+    .aviso-acceso p {
+        margin: 0;
+    }
+
+    .aviso-acceso .acciones-acceso {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .aviso-acceso .acciones-acceso form {
+        display: inline-block;
+        margin: 0;
+    }
+
+    .aviso-acceso .acciones-acceso .btn {
+        display: inline-block;
+        width: auto;
+        margin: 0;
     }
 
     .columna-principal {
@@ -151,6 +196,20 @@ unset($_SESSION['error']);
       <div class="encabezado-pagina">
         <h1>Datos de la mascota</h1>
       </div>
+
+        <?php if (!empty($_SESSION['acceso_veterinario'])): ?> 
+          <!--<div class="tarjeta"> -->
+          <div class="tarjeta aviso-acceso">
+            <p><strong>Estás consultando los pacientes de otro veterinario.</strong></p>
+            <div class="acciones-acceso">
+                <form method="POST" action="../controllers/veterinaria_acceso.php">
+                  <input type="hidden" name="accion" value="cerrarAcceso">
+                  <!-- <button type="submit" class="btn">Cerrar acceso compartido</button> -->
+                  <button type="submit" class="btn btn-eliminar btn-peligro">Cerrar acceso compartido</button>
+                </form>
+            </div>
+          </div>
+        <?php endif; ?>
 
       <?php if ($mensajeError): ?>
       <div class="msg-error"> <?php echo htmlspecialchars($mensajeError)?> </div>
@@ -289,7 +348,15 @@ unset($_SESSION['error']);
               <div class="msg-error" id="avisoSinMascota" role="alert" hidden>No hay mascota seleccionada.</div>
             <?php endif; ?>
             <div class="lista-accesos">
-                <a href="<?php echo $urlNuevaConsulta ?>" class="btn btn-chico" <?php echo $idMascota <= 0 ? 'data-sin-mascota' : '' ?>>Nueva consulta</a>
+
+                <?php if ($puedeNuevaConsulta): ?>
+                    <a href="<?php echo $urlNuevaConsulta ?>" class="btn btn-chico" <?php echo $idMascota <= 0 ? 'data-sin-mascota' : '' ?>>Nueva consulta</a>
+
+                <?php else: ?>
+                    <a href="<?php echo $urlNuevaConsulta ?>" class="btn btn-chico">Ver citas</a>
+
+                <?php endif; ?>
+
                 <a href="<?php echo $urlEditarMascota ?>" class="btn btn-chico btn-secundario" <?php echo $idMascota <= 0 ? 'data-sin-mascota' : '' ?>>Editar datos</a>
             </div>
             <?php if ($idMascota <= 0): ?>
@@ -310,6 +377,38 @@ unset($_SESSION['error']);
             <p><strong>Fecha: <?php echo htmlspecialchars(formatearFechaEsp((string)($desparasitacion['fecha'] ?? ''))) ?></strong></p>
             <p><strong>Producto: <?php echo $txtProducto ?> </strong></p>
             <p><strong>Próxima: <?php echo $txtProxima ?> </strong></p>
+          </div>
+
+          <div class="tarjeta">
+            <h2>Historial de desparasitación</h2>
+            <div class="tabla-envoltura">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Producto</th>
+                    <th>Dosis</th>
+                    <th>Próxima aplicación</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php $historialDesp = $datos['desparasitaciones'] ?? []; ?>
+                  <?php if (empty($historialDesp)): ?>
+                    <tr><td colspan="5"><?php echo $idMascota > 0 ? 'Esta mascota no tiene desparasitaciones registradas en el sistema' : 'Primero seleccione una mascota' ?></td></tr>
+                  <?php endif; ?>
+                  <?php foreach ($historialDesp as $dsp): ?>
+                    <tr>
+                      <td><?php echo htmlspecialchars(formatearFechaEsp((string)($dsp['fecha'] ?? ''))) ?></td>
+                      <td><?php echo htmlspecialchars((string)($dsp['tipo'] ?? '')) ?></td>
+                      <td><?php echo htmlspecialchars((string)($dsp['producto_utilizado'] ?? '')) ?></td>
+                      <td><?php echo htmlspecialchars((string)($dsp['dosis'] ?? '')) ?></td>
+                      <td><?php echo htmlspecialchars(formatearFechaEsp((string)($dsp['proxima_aplicacion'] ?? ''))) ?></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div class="tarjeta">

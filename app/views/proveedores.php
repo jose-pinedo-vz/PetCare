@@ -15,6 +15,16 @@ if (!in_array($rolSesion, ['admin', 'gerente'], true)) {
 }
 require_once __DIR__ . '/../controllers/proveedor.php';
 $proveedores = listar_proveedores();
+require_once __DIR__ . '/../models/proveedores.php';
+$proveedoresInactivos = obtenerProveedoresInactivos();
+if (empty($_SESSION['csrf_proveedores'])) {
+    $_SESSION['csrf_proveedores'] = bin2hex(random_bytes(32));
+}
+// Aviso de exito al agregar o editar
+$mensajeProveedores = (string)($_SESSION['mensaje_proveedores'] ?? '');
+unset($_SESSION['mensaje_proveedores']);
+$errorProveedores = (string)($_SESSION['error_proveedores'] ?? '');
+unset($_SESSION['error_proveedores']);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -34,6 +44,12 @@ $proveedores = listar_proveedores();
             <div class="encabezado-pagina">
             <h1>Proveedores</h1>
             </div>
+            <?php if ($errorProveedores !== ''): ?>
+                <p class="msg-error" role="alert"><?= htmlspecialchars($errorProveedores, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
+            <?php if ($mensajeProveedores !== ''): ?>
+                <p class="msg-success" role="status"><?= htmlspecialchars($mensajeProveedores, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
             <div class="tarjeta">
             <div class="barra-acciones-busqueda">
                 <div class="busqueda-barra" role="search">
@@ -41,6 +57,7 @@ $proveedores = listar_proveedores();
                     <input class="campo buscador-inteligente" id="buscarProveedor" type="search" placeholder="Buscar por datos del proveedor..." autocomplete="off">
                 </div>
                 <div class="barra-acciones">
+                    <button type="button" class="btn btn-secundario" id="btnEliminados">Proveedores eliminados</button>
                     <a class="btn" href="agregar_proveedor.php">+ Agregar proveedor</a>
                 </div>
             </div>
@@ -88,12 +105,52 @@ $proveedores = listar_proveedores();
         </main>
     </div>
 
+    <dialog class="producto-dialog" id="modalEliminados">
+        <div class="producto-dialog-encabezado">
+            <h1>Proveedores eliminados</h1>
+            <form method="dialog"><button class="producto-dialog-cerrar" aria-label="Cerrar">&times;</button></form>
+        </div>
+        <div class="detalle-cuerpo">
+            <?php if (empty($proveedoresInactivos)): ?>
+                <p>No hay proveedores eliminados.</p>
+            <?php else: ?>
+                <div class="tabla-envoltura">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>Razón social</th><th>Teléfono</th><th>Correo</th><th>Acción</th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($proveedoresInactivos as $inactivo): ?>
+                                <tr>
+                                    <td><strong>#<?= (int)$inactivo['id_proveedor'] ?></strong></td>
+                                    <td><?= htmlspecialchars((string)$inactivo['razon_social']) ?></td>
+                                    <td><?= htmlspecialchars((string)$inactivo['telefono']) ?></td>
+                                    <td><?= htmlspecialchars((string)($inactivo['correo'] ?? '')) ?></td>
+                                    <td>
+                                        <form action="../controllers/reactivar_proveedor.php" method="POST" onsubmit="return confirm('¿Reactivar a este proveedor?');">
+                                            <input type="hidden" name="id_proveedor" value="<?= (int)$inactivo['id_proveedor'] ?>">
+                                            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf_proveedores'], ENT_QUOTES, 'UTF-8') ?>">
+                                            <button type="submit" class="btn btn-chico">Reactivar</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+    </dialog>
+
   <footer>
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
-  <script src="buscador_inteligente.js"></script>
+  <script src="js/buscador_inteligente.js"></script>
   <script>
     const buscarProveedor = document.getElementById('buscarProveedor');
+    document.getElementById('btnEliminados')?.addEventListener('click', () => {
+        document.getElementById('modalEliminados').showModal();
+    });
     const cuerpoTablaProveedores = document.querySelector('.tabla-envoltura tbody');
 
     if (buscarProveedor && cuerpoTablaProveedores) {

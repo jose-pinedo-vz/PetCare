@@ -18,6 +18,51 @@ function errorSessionMascota(string $error) {
     exit();
 }
 
+function veterinarioConsultado(): ?int {
+    $rol = strtolower(trim((string) ($_SESSION['rol'] ?? '')));
+
+    // Administrador y gerente pueden ver todas las mascotas
+    if (in_array($rol, ['admin', 'gerente'], true)) {
+        return null;
+    }
+
+    if ($rol !== 'veterinario') {
+        http_response_code(403);
+        exit('No tienes permisos para consultar mascotas');
+    }
+
+    $idUsuario = (int) ($_SESSION['id_usuario'] ?? 0);
+
+    $idVeterinario = Veterinaria::obtenerIdVeterinario($idUsuario);
+
+    if ($idVeterinario <= 0) {
+        http_response_code(403);
+        exit('No se pudo identificar al veterinario');
+    }
+
+    // Comprobar si existe un acceso compartido
+    $idAcceso = (int) ($_SESSION['acceso_veterinario'] ?? 0);
+
+    if ($idAcceso > 0) {
+
+        $acceso = Veterinaria::obtenerAccesoVeterinario(
+            $idAcceso,
+            $idVeterinario
+        );
+
+        if ($acceso) {
+            return (int) $acceso['veterinario'];
+        }
+
+        unset($_SESSION['acceso_veterinario']);
+
+        $_SESSION['error'] =
+            'El acceso compartido ya no es válido';
+    }
+
+    return $idVeterinario;
+}
+
 function extraerDatosMascota(): array {
     $idMascota = filter_input(INPUT_GET, 'id_mascota', FILTER_VALIDATE_INT);
 
@@ -30,14 +75,22 @@ function extraerDatosMascota(): array {
 
     unset($_SESSION['mascotaSeleccionada'], $_SESSION['oldMascota']);
 
-    $listaMascotas = Veterinaria::listaMascotas();
+    $idVeterinario=veterinarioConsultado();
+    $listaMascotas=Veterinaria::listaMascotas($idVeterinario);
     $detMascotas = [];
     $detProp = [];
     $edad = '';
     $vacunas = [];
     $imagenes = [];
     $fichas = [];
+    $desparasitaciones = [];
     $desparasitacion = ['fecha' => '', 'producto' => '', 'proxima' => ''];
+    $idsPermitidos=array_map('intval',array_column($listaMascotas,'id_mascota'));
+
+    if ($idMascota > 0 && !in_array($idMascota, $idsPermitidos, true)) {
+        $_SESSION['error'] ='No tienes permiso para consultar esta mascota';
+        $idMascota = 0;
+    }
 
     if ($idMascota > 0) {
         $detMascotas = Veterinaria::obtenerNombreMascota($idMascota);
@@ -51,6 +104,7 @@ function extraerDatosMascota(): array {
             $vacunas = Veterinaria::historialVacunasMascota($idMascota);
             $imagenes = Veterinaria::historialImagenesMascota($idMascota);
             $fichas = Veterinaria::historialFichasMascota($idMascota);
+            $desparasitaciones = Veterinaria::historialDesparasitacionesMascota($idMascota);
 
             $desparasitacion['fecha'] = (string) ($detMascotas['ultima_desparasitacion'] ?? '');
 
@@ -75,7 +129,8 @@ function extraerDatosMascota(): array {
         'vacunas' => $vacunas,
         'imagenes' => $imagenes,
         'fichas' => $fichas,
-        'desparasitacion' => $desparasitacion
+        'desparasitacion' => $desparasitacion,
+        'desparasitaciones' => $desparasitaciones
     ];
 }
 
@@ -101,12 +156,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         errorSessionMascota("El id de la mascota debe de ser un numero valido mayor a 0");
     }
 
-    if (!Veterinaria::obtenerNombreMascota((int) $idMascota)) {
-        errorSessionMascota("La mascota con el id #$idMascota, no se encuentra registrada en el sistema");
+    $listaPermitida = Veterinaria::listaMascotas(
+        veterinarioConsultado()
+    );
+
+    $idsPermitidos = array_map('intval',array_column($listaPermitida, 'id_mascota'));
+
+    if (!in_array((int) $idMascota, $idsPermitidos, true)) {
+        errorSessionMascota("No tienes permiso para consultar esta mascota");
     }
 
     $_SESSION['mascotaSeleccionada'] = (int) $idMascota;
     header("Location: ../views/veterinaria_mascota.php");
+
     exit();
 }
 

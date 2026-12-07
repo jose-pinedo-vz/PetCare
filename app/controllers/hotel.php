@@ -109,6 +109,13 @@ function validar_datos_hotel(array $datos) {
         } elseif ($fechaSalida < $ahora) {
             $errores[] = "La fecha y hora de salida no pueden ser anteriores a la fecha y hora actual.";
         }
+        // La salida tambien debe ser en horario del hotel: de 8:00 a.m. a 9:00 p.m.
+        if ($fechaSalida instanceof DateTime) {
+            $horaSalida = (int)$fechaSalida->format('Hi');
+            if ($horaSalida < 800 || $horaSalida > 2100) {
+                $errores[] = "La mascota solo puede salir del hotel de 8:00 a.m. a 9:00 p.m.";
+            }
+        }
     }
     if ($fechaEntrada instanceof DateTime && $fechaSalida instanceof DateTime) {
         if ($fechaSalida->format('Y-m-d') <= $fechaEntrada->format('Y-m-d')) {
@@ -142,6 +149,16 @@ function validar_datos_hotel(array $datos) {
         }
     }
 
+    // Noches y total se calculan aqui; no se toman del navegador
+    if ($fechaEntrada instanceof DateTime && $fechaSalida instanceof DateTime) {
+        $noches = (int) (new DateTime($fechaEntrada->format('Y-m-d')))
+            ->diff(new DateTime($fechaSalida->format('Y-m-d')))->format('%r%a');
+        $datos['num_noches'] = (string) max($noches, 0);
+        if (preg_match('/^\d+(?:\.\d{1,2})?$/D', $datos['precio_noche'])) {
+            $datos['saldo'] = number_format($noches * (float) $datos['precio_noche'], 2, '.', '');
+        }
+    }
+
     //El numero de noches es obligatoria
     if (empty($datos['num_noches'])) {
         $errores[] = "El numero de noches es obligatorio.";
@@ -152,22 +169,25 @@ function validar_datos_hotel(array $datos) {
     }
 
     //El precio por noche es obligatorio
-    if (empty($datos['precio_noche'])) {
+    $erroresAntesPrecio = count($errores);
+    if (trim((string)$datos['precio_noche']) === '') {
         $errores[] = "El precio por noche es obligatorio.";
-    }else if(!(float)$datos['precio_noche']){
+    }else if(!is_numeric($datos['precio_noche'])){
         $errores[] = "El precio por noche debe ser un valor numerico.";
-    }else if ((float)$datos['precio_noche'] < 1) {
-        $errores[] = "El precio por noche debe ser un valor mayor a 0.";
+    }else if ((float)$datos['precio_noche'] < Hotel::PRECIO_NOCHE_MINIMO) {
+        $errores[] = "El precio por noche debe ser mayor a $0.";
     }else if (!preg_match('/^\d+(?:\.\d{1,2})?$/D', $datos['precio_noche'])) {
     $errores[] = 'El precio por noche debe ser numérico y no puede tener más de dos decimales.';
     }
 
-    //El saldo es obligatorio
-    if (empty($datos['saldo'])) {
+    //El saldo es obligatorio (se calcula del precio; si el precio ya tiene error no se repite)
+    if (count($errores) > $erroresAntesPrecio) {
+        // ya se aviso del precio
+    }else if (empty($datos['saldo'])) {
         $errores[] = "El total a pagar es obligatorio.";
     }else if(!(float)$datos['saldo']){
         $errores[] = "El total a pagar debe ser un valor numerico.";
-    }else if ((float)$datos['saldo'] < 1) {
+    }else if ((float)$datos['saldo'] <= 0) {
         $errores[] = "El total a pagar debe ser un valor mayor a 0.";
     }else if (!preg_match('/^\d+(?:\.\d{1,2})?$/D', $datos['saldo'])) {
     $errores[] = 'El total a pagar debe ser numérico y no puede tener más de dos decimales.';
@@ -175,31 +195,31 @@ function validar_datos_hotel(array $datos) {
 
     //Los Servicios adicionales no son obligatorios
     if (!empty($datos['servicios_adicionales'])) {
-        if (strlen($datos['servicios_adicionales']) > 255) {
+        if (mb_strlen($datos['servicios_adicionales']) > 255) {
             $errores[] = "Los servicios adicionales no pueden exceder los 255 caracteres.";
-        }else if (!preg_match('/^[a-zA-Z0-9\s.,;:()\-]*$/', $datos['servicios_adicionales'])) {
+        }else if (!preg_match('/^[\p{L}0-9\s.,;:()\-]*$/u', $datos['servicios_adicionales'])) {
             $errores[] = "Los servicios adicionales contienen caracteres no permitidos.";
-        }else if ((int)$datos['servicios_adicionales']){
+        }else if (preg_match('/^\d+(?:\.\d+)?$/', $datos['servicios_adicionales'])){
             $errores[] = "Los servicios adicionales no pueden ser un valor numérico.";
         }
     }
 
     //La alimentacion habitual no es obligatoria
     if (!empty($datos['alimentacion_habitual'])) {
-        if (strlen($datos['alimentacion_habitual']) > 100) {
+        if (mb_strlen($datos['alimentacion_habitual']) > 100) {
             $errores[] = "La alimentacion habitual no puede exceder los 100 caracteres.";
-        }else if (!preg_match('/^[a-zA-Z0-9\s.,;:()\-]*$/', $datos['alimentacion_habitual'])) {
+        }else if (!preg_match('/^[\p{L}0-9\s.,;:()\-]*$/u', $datos['alimentacion_habitual'])) {
             $errores[] = "La alimentacion habitual contiene caracteres no permitidos.";
-        }else if ((int)$datos['alimentacion_habitual']){
+        }else if (preg_match('/^\d+(?:\.\d+)?$/', $datos['alimentacion_habitual'])){
             $errores[] = "La alimentacion habitual no puede ser un valor numérico.";
         }
     }
 
     //La cantidad de alimento no es obligatoria
     if (!empty($datos['cantidad_alimento'])) {
-        if (strlen($datos['cantidad_alimento']) > 50) {
+        if (mb_strlen($datos['cantidad_alimento']) > 50) {
             $errores[] = "La cantidad de alimento no puede exceder los 50 caracteres.";
-        }else if (!preg_match('/^[a-zA-Z0-9\s.,;:()\-]*$/', $datos['cantidad_alimento'])) {
+        }else if (!preg_match('/^[\p{L}0-9\s.,;:()\-]*$/u', $datos['cantidad_alimento'])) {
             $errores[] = "La cantidad de alimento contiene caracteres no permitidos.";
         }else if ((int)$datos['cantidad_alimento'] < 0){
             $errores[] = "La cantidad de alimento no puede ser un valor negativo.";
@@ -213,7 +233,7 @@ function validar_datos_hotel(array $datos) {
         $errores[] = "Especifica el horario de alimentación si seleccionas 'Otro'.";
     }
     if (!empty($datos['horario_alimentacion'])) {
-        if (strlen($datos['horario_alimentacion']) > 50) {
+        if (mb_strlen($datos['horario_alimentacion']) > 50) {
             $errores[] = "El horario de alimentación no puede exceder los 50 caracteres.";
         }elseif (!esHorarioHotelValido($datos['horario_alimentacion'])) {
             $errores[] = "Ingresa un horario válido, por ejemplo: 8 am, 3 pm y 10 pm.";
@@ -222,11 +242,11 @@ function validar_datos_hotel(array $datos) {
 
     //Los medicamentos no son obligatorios
     if (!empty($datos['medicamentos'])) {
-        if (strlen($datos['medicamentos']) > 255) {
+        if (mb_strlen($datos['medicamentos']) > 255) {
             $errores[] = "Los medicamentos no pueden exceder los 255 caracteres.";
-        }else if (!preg_match('/^[a-zA-Z0-9\s.,;:()\-]*$/', $datos['medicamentos'])) {
+        }else if (!preg_match('/^[\p{L}0-9\s.,;:()\-]*$/u', $datos['medicamentos'])) {
             $errores[] = "Los medicamentos contienen caracteres no permitidos.";
-        }else if ((int)$datos['medicamentos']){
+        }else if (preg_match('/^\d+(?:\.\d+)?$/', $datos['medicamentos'])){
             $errores[] = "Los medicamentos no pueden ser un valor numérico.";
         }
     }
@@ -236,7 +256,7 @@ function validar_datos_hotel(array $datos) {
         $errores[] = "Especifica el horario de medicamentos si seleccionas 'Otro'.";
     }
     if (!empty($datos['horario_medicamentos'])) {
-        if (strlen($datos['horario_medicamentos']) > 100) {
+        if (mb_strlen($datos['horario_medicamentos']) > 100) {
             $errores[] = "El horario de medicamentos no puede exceder los 100 caracteres.";
         }else if (!esHorarioHotelValido($datos['horario_medicamentos'])) {
             $errores[] = "Ingresa un horario válido, por ejemplo: 8 am, 3 pm y 10 pm.";
@@ -245,16 +265,16 @@ function validar_datos_hotel(array $datos) {
 
     //La persona que recoge no es obligatoria
     if (!empty($datos['persona_recoge'])) {
-        if (strlen($datos['persona_recoge']) > 100) {
+        if (mb_strlen($datos['persona_recoge']) > 100) {
             $errores[] = "La persona que recoge no puede exceder los 100 caracteres.";
-        }else if (!preg_match('/^[a-zA-Z\s]+$/', $datos['persona_recoge'])) {
+        }else if (!preg_match('/^[\p{L}\s]+$/u', $datos['persona_recoge'])) {
             $errores[] = "La persona que recoge solo puede contener letras y espacios.";
         }
     }
 
     //El telefono de emergencia no es obligatorio
     if (!empty($datos['telefono_emergencia'])) {
-        if (strlen($datos['telefono_emergencia']) > 15) {
+        if (mb_strlen($datos['telefono_emergencia']) > 15) {
             $errores[] = "El teléfono de emergencia no puede exceder los 15 caracteres.";
         }else if (!preg_match('/^\+?\d{1,3}?[-.\s]?\(?\d{1,4}?\)?[-.\s]?\d{1,4}[-.\s]?\d{1,9}$/', $datos['telefono_emergencia'])) {
             $errores[] = "El teléfono de emergencia no tiene un formato válido.";
@@ -262,7 +282,7 @@ function validar_datos_hotel(array $datos) {
             // Extraer solo los números ignorando guiones, espacios y paréntesis
             $soloNumerosTel = preg_replace('/\D/', '', $datos['telefono_emergencia']);
             $datos['telefono_emergencia'] = $soloNumerosTel;
-            if (strlen($datos['telefono_emergencia']) !== 10) {
+            if (mb_strlen($datos['telefono_emergencia']) !== 10) {
                 $errores[] = "El teléfono de emergencia debe contener exactamente 10 dígitos (ej: 3312345678).";
             }
         }
@@ -270,22 +290,22 @@ function validar_datos_hotel(array $datos) {
 
     //Las necesidades especiales no son obligatorias
     if (!empty($datos['necesidades_especiales'])) {
-        if (strlen($datos['necesidades_especiales']) > 255) {
+        if (mb_strlen($datos['necesidades_especiales']) > 255) {
             $errores[] = "Las necesidades especiales no pueden exceder los 255 caracteres.";
-        }else if (!preg_match('/^[a-zA-Z0-9\s.,;:()\-]*$/', $datos['necesidades_especiales'])) {
+        }else if (!preg_match('/^[\p{L}0-9\s.,;:()\-]*$/u', $datos['necesidades_especiales'])) {
             $errores[] = "Las necesidades especiales contienen caracteres no permitidos.";
-        }else if ((int)$datos['necesidades_especiales']){
+        }else if (preg_match('/^\d+(?:\.\d+)?$/', $datos['necesidades_especiales'])){
             $errores[] = "Las necesidades especiales no pueden ser un valor numérico.";
         }
     }
 
     //Las observaciones no son obligatorias
     if (!empty($datos['observaciones'])) {
-        if (strlen($datos['observaciones']) > 255) {
+        if (mb_strlen($datos['observaciones']) > 255) {
             $errores[] = "Las observaciones no pueden exceder los 255 caracteres.";
-        }else if (!preg_match('/^[a-zA-Z0-9\s.,;:()\-]*$/', $datos['observaciones'])) {
+        }else if (!preg_match('/^[\p{L}0-9\s.,;:()\-]*$/u', $datos['observaciones'])) {
             $errores[] = "Las observaciones contienen caracteres no permitidos.";
-        }else if ((int)$datos['observaciones']){
+        }else if (preg_match('/^\d+(?:\.\d+)?$/', $datos['observaciones'])){
             $errores[] = "Las observaciones no pueden ser un valor numérico.";
         }
     }
@@ -319,6 +339,7 @@ function validar_datos_hotel(array $datos) {
                 exit();
             }
         }else {
+            $_SESSION['exito_hotel'] = 'Reservación registrada con éxito.';
             header("Location: hotel.php");
             exit();
         }

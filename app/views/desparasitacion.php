@@ -97,6 +97,13 @@ function old(string $clave): string
               placeholder="Ej. 10.5" required value="<?= old('oldDicis') ?>">
           </div>
 
+          <div>
+            <label class="label-campo" for="Piezas">Piezas usadas *:</label>
+            <input type="number" class="campo" id="Piezas" name="Piezas" min="1" max="99" step="1"
+              placeholder="Ej. 1" required value="<?php $oldPiezas = old('oldPiezas'); echo $oldPiezas !== '' ? $oldPiezas : '1'; ?>">
+            <small id="costoPiezas">Se suma al total de la cita.</small>
+          </div>
+
            <div>
             <label class="label-campo" for="fecha">Próxima aplicacion *:</label>
             <input type="date" class="campo" id="fecha" name="fecha" 

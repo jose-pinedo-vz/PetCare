@@ -9,6 +9,8 @@
         header("Location: ../views/login.php");
         exit();
     }
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente']);
 
     // Obtener errores y datos enviados previamente (si existen)
     $errores = $_SESSION['errores'] ?? [];
