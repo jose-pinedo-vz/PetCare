@@ -98,6 +98,22 @@ class VentaMascotas
     }
 
     // Cliente registrado por telefono (no cuenta el publico en general)
+    // Clientes activos para el desplegable (sin publico general)
+    public static function clientesActivos(): array
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            return $db->query(
+                "SELECT id_cliente, nombre, apellido, telefono FROM clientes
+                 WHERE esta_activo = 1 AND id_cliente <> 11
+                 ORDER BY nombre, apellido"
+            )->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            error_log('VentaMascotas::clientesActivos ' . $e->getMessage());
+            return [];
+        }
+    }
+
     public static function clientePorTelefono(string $telefono): ?array
     {
         if (!preg_match('/^\d{10}$/', $telefono)) {
