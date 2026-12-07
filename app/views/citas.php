@@ -159,8 +159,8 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Citas</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
-  <script src="js/citas.js?v=5"></script>
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
+  <script src="js/citas.js?v=20261206"></script>
 </head>
 
 <body>

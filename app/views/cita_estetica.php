@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Nueva cita de estética</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
   <style>
     /* Pestañas de servicio (no existen en el CSS base). Si se prefiere, mover a v2/modulos.css */
     .servicio-pestanas { display: flex; gap: 8px; flex-wrap: wrap; }

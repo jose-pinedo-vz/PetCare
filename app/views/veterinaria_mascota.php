@@ -80,7 +80,7 @@ unset($_SESSION['error']);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Datos Mascota</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
   <style> 
     .columna-lateral .barra-acciones {
         margin-top: 16px;
@@ -451,6 +451,6 @@ unset($_SESSION['error']);
       </div>
     </main>
   </div>
-  <script src="js/visor_imagen.js"></script>
+  <script src="js/visor_imagen.js?v=20261206"></script>
 </body>
 </html>

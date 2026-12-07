@@ -12,7 +12,7 @@ $usuario=$_SESSION['usuario'];
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - mascotas</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
 
 </head>
 
@@ -225,8 +225,8 @@ $usuario=$_SESSION['usuario'];
     </div>
   </div>
 
-  <script src="js/buscador_inteligente.js"></script>
-  <script src="js/visor_imagen.js"></script>
+  <script src="js/buscador_inteligente.js?v=20261206"></script>
+  <script src="js/visor_imagen.js?v=20261206"></script>
   <script>
     document.getElementById('btnMascotasDesactivadas')?.addEventListener('click', () => {
       document.getElementById('modalDesactivadas').showModal();

@@ -28,11 +28,11 @@ requiereRol(['admin', 'gerente']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Veterinaria PetCare - Agregar proveedor</title>
-    <script src="js/codigo_Postal.js?v=2"></script>
+    <script src="js/codigo_Postal.js?v=20261206"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
 </head>
 
 <body>

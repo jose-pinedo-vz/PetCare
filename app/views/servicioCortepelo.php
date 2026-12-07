@@ -26,7 +26,7 @@ function old(string $clave): string
        (css, imagenes, links del sidebar) se calculan desde /views/ -->
   <base href="../views/">
   <title>Veterinaria PetCare - Corte de pelo</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
 </head>
 <body>
 
@@ -189,5 +189,5 @@ function old(string $clave): string
   </footer>
 
 </body>
-<script src="js/servicios.js?v=3"></script>
+<script src="js/servicios.js?v=20261206"></script>
 </html>

@@ -99,7 +99,7 @@
                     <div>
                         <label for="vencimientoTarjeta">Vencimiento (MM/AA)</label>
                         <input class="campo" id="vencimientoTarjeta" type="text" data-vencimiento autocomplete="cc-exp" placeholder="MM/AA">
-                        <script src="js/vencimiento_tarjeta.js?v=1"></script>
+                        <script src="js/vencimiento_tarjeta.js?v=20261206"></script>
                     </div>
                     <div>
                         <label for="cvvTarjeta">CVV</label>

@@ -51,7 +51,7 @@ if (empty($_SESSION['csrf_inventario'])) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Inventario</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
 </head>
 
 <body>
@@ -375,7 +375,7 @@ if (empty($_SESSION['csrf_inventario'])) {
         });
     </script>
 
-    <script src="js/buscador_inteligente.js"></script>
+    <script src="js/buscador_inteligente.js?v=20261206"></script>
 </body>
 
 </html>

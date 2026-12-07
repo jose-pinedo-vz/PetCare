@@ -33,7 +33,7 @@ unset($_SESSION['error_proveedores']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Veterinaria PetCare - Proveedores</title>
-    <link rel="stylesheet" href="css/estilos_base_v2.css">
+    <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
 </head>
 
 <body>
@@ -145,7 +145,7 @@ unset($_SESSION['error_proveedores']);
   <footer>
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
-  <script src="js/buscador_inteligente.js"></script>
+  <script src="js/buscador_inteligente.js?v=20261206"></script>
   <script>
     const buscarProveedor = document.getElementById('buscarProveedor');
     document.getElementById('btnEliminados')?.addEventListener('click', () => {

@@ -65,7 +65,7 @@ foreach ($especies as $registroEspecie) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Agregar mascota</title>
-  <link rel="stylesheet" href="css/estilos_base_v2.css">
+  <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
   <link rel="stylesheet" href="js/libs/cropperjs/cropper.min.css">
     <style>
       .rejilla-vacunas {
@@ -407,8 +407,8 @@ foreach ($especies as $registroEspecie) {
   </footer>
 
   <script src="js/libs/cropperjs/cropper.min.js"></script>
-  <script src="js/crop-mascota.js"></script>
-  <script src="js/mascota.js"></script>
+  <script src="js/crop-mascota.js?v=20261206"></script>
+  <script src="js/mascota.js?v=20261206"></script>
 
 </body>
 </html>

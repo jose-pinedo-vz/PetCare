@@ -124,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pagar anticipo</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css?v=6">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=20261206">
 </head>
 <body>
     <?php include __DIR__ . '/../layout/menu_cliente.php'; ?>
@@ -198,7 +198,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
         </div>
     </main>
-    <script src="../js/vencimiento_tarjeta.js?v=1"></script>
+    <script src="../js/vencimiento_tarjeta.js?v=20261206"></script>
     <script>
     // Solo numeros en tarjeta y CVV; el boton se desactiva para no cobrar dos veces
     ['numero', 'cvv'].forEach(function (id) {

@@ -60,8 +60,8 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Veterinaria PetCare - Corte de caja</title>
-    <link rel="stylesheet" href="css/estilos_base_v2.css">
-    <link rel="stylesheet" href="css/corte_caja.css">
+    <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
+    <link rel="stylesheet" href="css/corte_caja.css?v=20261206">
 </head>
 <body class="<?= $detalleCorte ? 'corte-detalle-abierto' : '' ?>">
     <div class="layout">

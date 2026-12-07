@@ -15,7 +15,7 @@ $animales = Publico::mascotasDisponibles();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Adopción y venta</title>
-    <link rel="stylesheet" href="../css/v2/cliente.css?v=5">
+    <link rel="stylesheet" href="../css/v2/cliente.css?v=20261206">
 </head>
 
 <body>

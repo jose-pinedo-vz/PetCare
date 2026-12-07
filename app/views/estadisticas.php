@@ -93,8 +93,8 @@ $datosGraficaClientes = array_map(
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Veterinaria PetCare - Estadísticas</title>
-    <link rel="stylesheet" href="css/estilos_base_v2.css">
-    <link rel="stylesheet" href="css/estadisticas.css">
+    <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
+    <link rel="stylesheet" href="css/estadisticas.css?v=20261206">
 </head>
 <body>
     <div class="layout">
@@ -304,7 +304,7 @@ $datosGraficaClientes = array_map(
         </main>
     </div>
 
-    <script src="js/estadisticas.js"></script>
+    <script src="js/estadisticas.js?v=20261206"></script>
     <footer>
         <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
     </footer>
