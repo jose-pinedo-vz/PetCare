@@ -776,6 +776,7 @@ $rutaFotoAnimal = function (string $foto): string {
         const botonConfirmarPago = document.getElementById('btnConfirmarPago');
         const inputMontoRecibido = document.getElementById('montoRecibido');
         const inputMontoAbono = document.getElementById('montoAbonoServicio');
+        const inputRecibidoServicio = document.getElementById('montoRecibidoServicio');
         const metodosPago = [...document.querySelectorAll('[data-metodo-pago]')];
         const detallesTarjeta = document.getElementById('detallesTarjeta');
         const detallesTransferencia = document.getElementById('detallesTransferencia');
@@ -898,6 +899,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 document.getElementById('saldoServicioPago').innerHTML = `${moneda.format(total)} <small>MXN</small>`;
                 inputMontoAbono.max = total.toFixed(2);
                 inputMontoAbono.value = total.toFixed(2);
+                inputRecibidoServicio.value = total.toFixed(2);
                 inputMontoAbono.required = true;
                 botonConfirmarPago.textContent = 'Registrar abono';
             } else {
@@ -916,12 +918,15 @@ $rutaFotoAnimal = function (string $foto): string {
         }
 
         function actualizarCambio() {
-            if (contextoPago.tipo !== 'venta' || metodoPagoActual !== 'Efectivo') {
+            if (metodoPagoActual !== 'Efectivo') {
                 document.getElementById('cambioPago').innerHTML = '$0.00 <small>MXN</small>';
                 return;
             }
-            const recibido = Number(inputMontoRecibido.value);
-            const cambio = Number.isFinite(recibido) ? Math.max(0, recibido - contextoPago.total) : 0;
+            // En servicios el cambio es contra lo que se abona
+            const esServicio = contextoPago.tipo === 'servicio';
+            const recibido = Number(esServicio ? inputRecibidoServicio.value : inputMontoRecibido.value);
+            const aPagar = esServicio ? Number(inputMontoAbono.value) || 0 : contextoPago.total;
+            const cambio = Number.isFinite(recibido) ? Math.max(0, recibido - aPagar) : 0;
             document.getElementById('cambioPago').innerHTML = `${moneda.format(cambio)} <small>MXN</small>`;
         }
 
@@ -938,8 +943,9 @@ $rutaFotoAnimal = function (string $foto): string {
             const esTransferencia = metodo === 'Transferencia';
             document.getElementById('campoEfectivo').hidden = contextoPago.tipo === 'servicio' || !esEfectivo;
             document.getElementById('campoAbonoServicio').hidden = contextoPago.tipo !== 'servicio';
-            document.getElementById('etiquetaCambio').hidden = contextoPago.tipo === 'servicio' || !esEfectivo;
-            document.getElementById('cambioPago').hidden = contextoPago.tipo === 'servicio' || !esEfectivo;
+            document.getElementById('campoRecibidoServicio').hidden = contextoPago.tipo !== 'servicio' || !esEfectivo;
+            document.getElementById('etiquetaCambio').hidden = !esEfectivo;
+            document.getElementById('cambioPago').hidden = !esEfectivo;
             detallesTarjeta.hidden = !esTarjeta;
             detallesTransferencia.hidden = !esTransferencia;
             document.getElementById('referenciaTransferencia').required = esTransferencia;
@@ -964,6 +970,12 @@ $rutaFotoAnimal = function (string $foto): string {
 
         botonCobrar.addEventListener('click', abrirModalPagoVenta);
         inputMontoRecibido.addEventListener('input', actualizarCambio);
+        inputRecibidoServicio.addEventListener('input', actualizarCambio);
+        inputMontoAbono.addEventListener('input', () => {
+            // El recibido sigue al abono para no tener que escribirlo dos veces
+            inputRecibidoServicio.value = inputMontoAbono.value;
+            actualizarCambio();
+        });
         metodosPago.forEach((boton) => {
             boton.addEventListener('click', () => seleccionarMetodoPago(boton.dataset.metodoPago));
         });
@@ -1027,6 +1039,15 @@ $rutaFotoAnimal = function (string $foto): string {
                 (esServicio ? inputMontoAbono : inputMontoRecibido).setCustomValidity('');
                 return;
             }
+            // Servicio en efectivo: lo recibido debe cubrir el abono
+            const cambioServicio = esServicio && metodoPagoActual === 'Efectivo'
+                ? Number(inputRecibidoServicio.value) - importe : 0;
+            if (cambioServicio < -0.001 || !Number.isFinite(cambioServicio)) {
+                inputRecibidoServicio.setCustomValidity('El dinero recibido debe cubrir el abono.');
+                inputRecibidoServicio.reportValidity();
+                inputRecibidoServicio.setCustomValidity('');
+                return;
+            }
 
             if (metodoPagoActual === 'Tarjeta') {
                 const tarjetaValida = [numeroTarjeta, nombreTarjeta, vencimientoTarjeta, cvvTarjeta]
@@ -1061,7 +1082,8 @@ $rutaFotoAnimal = function (string $foto): string {
                         return;
                     }
                     modalPagarVenta.close();
-                    recargarCon(`Abono de ${moneda.format(importe)} con ${metodoPagoActual} registrado` + (r.autorizacion ? ` (autorización ${r.autorizacion}).` : '.'), esHotel ? '#pagos-hotel' : '#pagos');
+                    recargarCon(`Abono de ${moneda.format(importe)} con ${metodoPagoActual} registrado` + (r.autorizacion ? ` (autorización ${r.autorizacion}).` : '.')
+                        + (cambioServicio > 0 ? ` Cambio: ${moneda.format(cambioServicio)}.` : ''), esHotel ? '#pagos-hotel' : '#pagos');
                 });
                 return;
             }
