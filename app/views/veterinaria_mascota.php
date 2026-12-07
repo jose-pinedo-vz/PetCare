@@ -202,7 +202,6 @@ unset($_SESSION['error']);
           <div class="tarjeta aviso-acceso">
             <p><strong>Estás consultando los pacientes de otro veterinario.</strong></p>
             <div class="acciones-acceso">
-                <a class="btn" href="citas.php">Ver citas del veterinario</a>
                 <form method="POST" action="../controllers/veterinaria_acceso.php">
                   <input type="hidden" name="accion" value="cerrarAcceso">
                   <!-- <button type="submit" class="btn">Cerrar acceso compartido</button> -->
