@@ -70,6 +70,14 @@
                         <input class="campo" id="montoAbonoServicio" type="number" min="0.01" step="0.01" inputmode="decimal">
                         <span>MXN</span>
                     </div>
+                    <!-- Solo en efectivo: para calcular el cambio -->
+                    <div id="campoRecibidoServicio" hidden>
+                        <label for="montoRecibidoServicio">Dinero recibido</label>
+                        <div class="pago-entrada-monto">
+                            <input class="campo" id="montoRecibidoServicio" type="number" min="0" step="0.01" inputmode="decimal">
+                            <span>MXN</span>
+                        </div>
+                    </div>
                 </div>
                 <div class="pago-cambio">
                     <strong id="etiquetaCambio"><span aria-hidden="true"></span> Cambio</strong>
