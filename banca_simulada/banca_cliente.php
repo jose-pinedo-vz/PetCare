@@ -57,11 +57,22 @@
           <br>
         </div>
       </div>
+
+      <!-- Abonar saldo a la tarjeta consultada -->
+      <form id="abono-form" style="margin-top: 20px;">
+        <div class="form-group">
+          <label for="abono_monto">Abonar saldo (MXN)</label>
+          <input type="number" id="abono_monto" name="monto" min="0.01" max="100000" step="0.01" placeholder="Ej. 5000" required>
+        </div>
+        <button type="submit" class="pay-btn">Abonar</button>
+        <p id="abono-mensaje" style="margin-top: 10px; font-size: 0.9rem;" role="status"></p>
+      </form>
     </div>
   </div>
 
   <script>
     let realData = { expiry: '', cvv: '' };
+    let tarjetaConsultada = '';
     let isVisible = { expiry: false, cvv: false };
     
     document.getElementById('search-card-form')
@@ -90,6 +101,8 @@
             document.getElementById('res-numero').textContent = data.numero_tarjeta;
             document.getElementById('res-saldo').textContent = `$${data.saldo} MXN`;
     
+            tarjetaConsultada = data.numero_tarjeta.replace(/\s/g, '');
+            document.getElementById('abono-mensaje').textContent = '';
             realData.expiry = data.expiracion;
             realData.cvv = data.cvv;
     
@@ -110,6 +123,29 @@
         }
     }
     
+    // Abona a la tarjeta que se consulto
+    document.getElementById('abono-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const mensaje = document.getElementById('abono-mensaje');
+        const datos = new FormData(this);
+        datos.append('card_number', tarjetaConsultada);
+        this.querySelector('button').disabled = true;
+        try {
+            const res = await fetch('abonar_saldo.php', { method: 'POST', body: datos });
+            const data = await res.json();
+            mensaje.textContent = data.mensaje;
+            mensaje.style.color = data.status === 'success' ? '#10b981' : '#dc2626';
+            if (data.status === 'success') {
+                document.getElementById('res-saldo').textContent = `$${data.saldo} MXN`;
+                this.reset();
+            }
+        } catch (error) {
+            mensaje.textContent = 'No se pudo abonar el saldo.';
+            mensaje.style.color = '#dc2626';
+        }
+        this.querySelector('button').disabled = false;
+    });
+
     function toggleField(elementId, field, btn) {
         const element = document.getElementById(elementId);
     
