@@ -58,7 +58,7 @@ class HotelCliente
         $salida = DateTime::createFromFormat('!Y-m-d', $datos['fecha_salida'], $zona);
         if (!$entrada || $entrada->format('Y-m-d') !== $datos['fecha_entrada']
             || !$salida || $salida->format('Y-m-d') !== $datos['fecha_salida']) {
-            return ['exito' => false, 'mensaje' => 'Las fechas no son validas.'];
+            return ['exito' => false, 'mensaje' => 'Las fechas no son válidas.'];
         }
         $hoy = new DateTime('today', $zona);
         if ($entrada < $hoy) {
@@ -69,7 +69,7 @@ class HotelCliente
         }
         $noches = (int)$entrada->diff($salida)->days;
         if ($noches > self::MAX_NOCHES) {
-            return ['exito' => false, 'mensaje' => 'La estancia maxima es de ' . self::MAX_NOCHES . ' noches.'];
+            return ['exito' => false, 'mensaje' => 'La estancia máxima es de ' . self::MAX_NOCHES . ' noches.'];
         }
         $fechaEntrada = $entrada->format('Y-m-d') . ' ' . self::HORA_HOTEL;
         $fechaSalida = $salida->format('Y-m-d') . ' ' . self::HORA_HOTEL;

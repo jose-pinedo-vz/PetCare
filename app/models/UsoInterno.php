@@ -20,7 +20,7 @@ class UsoInterno
                  ORDER BY p.nombre"
             )->fetchAll(PDO::FETCH_ASSOC);
         } catch (Throwable $e) {
-            error_log('Cortesias: ' . $e->getMessage());
+            error_log('Cortesías: ' . $e->getMessage());
             return [];
         }
     }

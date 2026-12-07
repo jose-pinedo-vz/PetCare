@@ -114,7 +114,7 @@ class FichaMedica
             }
 
             $db->commit();
-            return ['exito' => true, 'id' => $datos['id_consulta'], 'id_ficha' => $idFicha, 'mensaje' => 'ficha medica registrada con éxito'];
+            return ['exito' => true, 'id' => $datos['id_consulta'], 'id_ficha' => $idFicha, 'mensaje' => 'Ficha médica registrada con éxito.'];
         //Sisi dice que pos si con true y si no da false y el error
         }catch (Exception $e) {
             if (isset($db) && $db->inTransaction()) {

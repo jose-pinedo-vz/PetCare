@@ -271,7 +271,7 @@ function obtenerNombreProveedor(int $id): ?string {
 
         return $nombre !== false ? $nombre : null;
     } catch (Exception $error) {
-        error_log("Error al obterner el nombre del proveedor " . $error -> getMessage());
+        error_log("Error al obtener el nombre del proveedor: " . $error -> getMessage());
         return null;
     }
 }
@@ -395,7 +395,7 @@ function obtenerExistenciaMinima(int $id_proveedor): array {
         }
 
     } catch (Exception $error) {
-        error_log("Error en obtener la existencia minima de un producto " . $error -> getMessage());
+        error_log("Error al obtener la existencia mínima de un producto: " . $error -> getMessage());
         return [];
     }
 }

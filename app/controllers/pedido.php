@@ -171,7 +171,7 @@ try {
             && preg_match('/^\d+(?:\.\d{1,2})?$/D', $datos['precio_compra'])
             && round($cantidad * (float) $datos['precio_compra'], 2) > 99999999.99
         ) {
-            $errores[] = 'El total de la recepcion (cantidad por precio de compra) supera el maximo permitido de $99,999,999.99.';
+            $errores[] = 'El total de la recepción (cantidad por precio de compra) supera el máximo permitido de $99,999,999.99.';
         }
 
         if ($errores !== []) {

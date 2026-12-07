@@ -25,7 +25,7 @@ if ($correo === '') {
 } elseif (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
     $errores[] = 'Formato de correo inválido.';
 } elseif (strlen($correo) > 100) {
-    $errores[] = 'El correo no puede tener más de 100 carácteres.';
+    $errores[] = 'El correo no puede tener más de 100 caracteres.';
 }
 
 if (count($errores) > 0) {
@@ -187,6 +187,6 @@ function enviarCorreoRecuperacion(array $cliente, string $correo, string $token)
         // Sin token ni correo completo en el log
         $error = $mail->ErrorInfo !== '' ? $mail->ErrorInfo : $e->getMessage();
         $error = str_replace([$token, $correo], ['[token]', correoParaLog($correo)], $error);
-        error_log('Error al enviar correo de recuperacion de cliente (' . correoParaLog($correo) . '): ' . $error);
+        error_log('Error al enviar correo de recuperación de cliente (' . correoParaLog($correo) . '): ' . $error);
     }
 }

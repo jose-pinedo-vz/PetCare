@@ -255,7 +255,7 @@ function catalogoVacunasMascota(): array {
         return $resultado -> fetchAll(PDO::FETCH_ASSOC);
 
     } catch (Exception $error) {
-        error_log("Error al obtener el catalogo de vacunas " . $error -> getMessage());
+        error_log("Error al obtener el catálogo de vacunas: " . $error -> getMessage());
         return [];
     }
 }

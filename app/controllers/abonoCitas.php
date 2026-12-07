@@ -41,7 +41,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
     {
         echo json_encode([
             'ok' => false,
-            'mensaje' => "Los mostos y cantidades son incorrectos."
+            'mensaje' => "Los montos y cantidades son incorrectos."
         ]);
         exit();
     }

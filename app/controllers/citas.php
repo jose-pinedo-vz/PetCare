@@ -201,7 +201,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
     }
     catch (Exception $e)
     {
-        errorSession("La fecha intregada se enceunta mal. Revise formato.");
+        errorSession("La fecha ingresada no es válida. Revise el formato.");
     }
     
 

@@ -103,10 +103,10 @@ catch (\Throwable $error) {
     error_log("Error en actualizar_mascota.php: " . $error -> getMessage()); // esto no se muestra al usuario
 
     if (!empty($idMascota)) {
-        $_SESSION['errores'] = ["Ocurrio un error al actualizar los datos. Intente de nuevo mas tarde"];
+        $_SESSION['errores'] = ["Ocurrió un error al actualizar los datos. Intente de nuevo más tarde."];
         header("Location: ../views/editar_mascota.php?id_mascota=" . $idMascota);
         exit();
     }
 
-    /* echo "Ocurrio un error al actualizar los datos. Intente de nuevo mas tarde"; */
+    /* echo "Ocurrió un error al actualizar los datos. Intente de nuevo más tarde."; */
 }

@@ -15,7 +15,7 @@ require_once __DIR__ . '/../controllers/validar_orden_compra.php';
 $configuracion = require __DIR__ . '/../../config_correo.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    exit('Metodo no permitido');
+    exit('Método no permitido');
 }
 
 // datos
@@ -52,7 +52,7 @@ $proveedorNombre = trim(Productos::obtenerNombreProveedor($id_proveedor) ?? '');
 $proveedorEmail = trim(Productos::obtenerCorreoProveedor($id_proveedor) ?? '');
 
 if ($proveedorNombre === '' || $proveedorEmail === '') {
-    exit("El proveedor no tiene nombre o el correo no esta registrado");
+    exit("El proveedor no tiene nombre o el correo no está registrado");
 }
 
 if (!filter_var($proveedorEmail, FILTER_VALIDATE_EMAIL)) {
@@ -78,7 +78,7 @@ foreach ($productosOrden as $id_prod => $p) {
     $listaHTML .= "<li> <strong> {$productoNombreSeguro} </strong> - Cantidad: {$cantidad} </li>"; 
     $listaTexto .= "- {$p['nombre']}: {$cantidad}\n";
 }
-$ubicacion = 'Tlaltenango de Sanchez Roman';
+$ubicacion = 'Tlaltenango de Sánchez Román';
 
 $mail = new PHPMailer(true);
 
@@ -114,15 +114,15 @@ try {
         <ul> 
             {$listaHTML}
         </ul>
-        <p> Agradecemos de antemano si nos pueden compartir su catalogo actualizado, los precios por volumen, las condiciones de pago y los tiempos estimados de envio hacia nuestra ubicacion {$ubicacion}.</p>
-        <p> Quedamos antentos a sus comentarios para poder proceder con el pedido a la brevedad posible.</p>
+        <p> Agradecemos de antemano si nos pueden compartir su catálogo actualizado, los precios por volumen, las condiciones de pago y los tiempos estimados de envío hacia nuestra ubicación {$ubicacion}.</p>
+        <p> Quedamos atentos a sus comentarios para poder proceder con el pedido a la brevedad posible.</p>
         <p> <strong>Atentemente</strong> <br> PetCare </p>
     ";
 
     $mail->AltBody = "Estimado/a {$proveedorNombreSeguro}: \n\n" 
-        . "Desde PetCare solicitamos disponibilidad y cotizacion de: \n\n"
+        . "Desde PetCare solicitamos disponibilidad y cotización de: \n\n"
         . $listaTexto
-        . "\nUbicacion: {$ubicacion}\n\n"
+        . "\nUbicación: {$ubicacion}\n\n"
         . "Atentamente, \nPetCare";
 
     $mail->send();

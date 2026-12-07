@@ -114,6 +114,6 @@ requiereRol(['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero']);
             </dialog>
         </main>
     </div>
-    <script src="js/historial_ventas.js?v=20261207c"></script>
+    <script src="js/historial_ventas.js?v=20261207d"></script>
 </body>
 </html>
