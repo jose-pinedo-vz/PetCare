@@ -380,9 +380,28 @@
 
     // Factura
 
+
+    // Llena los campos vacios de la factura con los datos del cliente
+    async function prellenarFactura(idVenta) {
+        if (!idVenta) return;
+        try {
+            const resp = await fetch(URL_VENTAS + '?accion=datos_factura_cliente&id=' + encodeURIComponent(idVenta));
+            const d = await resp.json();
+            if (!d || !d.ok) return;
+            const campos = { facturaRfc: (d.rfc || '').toUpperCase(), facturaRazonSocial: d.razon_social, facturaCodigoPostal: d.codigo_postal, facturaCorreo: d.correo };
+            Object.keys(campos).forEach(function (id) {
+                const campo = document.getElementById(id);
+                if (campo && campo.value.trim() === '' && campos[id]) campo.value = campos[id];
+            });
+        } catch (e) {
+            // Si falla se llenan a mano
+        }
+    }
+
     function abrirFactura(id) {
         ventaFactura = id;
         formFactura.reset();
+        prellenarFactura(id);
         errorFactura.textContent = '';
         btnGuardarFactura.disabled = false;
         if (!modalFactura.open) modalFactura.showModal();

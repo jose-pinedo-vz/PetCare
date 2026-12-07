@@ -31,6 +31,8 @@ if ($accion === 'buscar_productos') {
     ventaEstadoCaja();
 } elseif ($accion === 'citas_por_cobrar') {
     ventaCitasPorCobrar();
+} elseif ($accion === 'datos_factura_cliente') {
+    ventaDatosFacturaCliente();
 } elseif ($accion === 'cliente_por_telefono') {
     ventaClientePorTelefono();
 }
@@ -86,6 +88,15 @@ function ventaHistorial()
 }
 
 // Detalle de una venta por id
+// Datos del cliente de la venta para llenar la factura
+function ventaDatosFacturaCliente()
+{
+    header('Content-Type: application/json; charset=utf-8');
+    $datos = Ventas::datosFacturaCliente((int)($_GET['id'] ?? 0));
+    echo json_encode($datos ?? ['ok' => false]);
+    exit;
+}
+
 function ventaDetalle()
 {
     header('Content-Type: application/json; charset=utf-8');

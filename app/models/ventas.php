@@ -591,6 +591,25 @@ class Ventas
     }
 
     // Detalle completo de una venta (null si no existe)
+    // RFC, nombre, CP y correo del cliente de la venta (no publico en general)
+    public static function datosFacturaCliente(int $idVenta): ?array
+    {
+        $db = ConexionDB::obtenerConexion();
+        $stmt = $db->prepare(
+            "SELECT c.rfc, TRIM(CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''))) AS razon_social,
+                    c.codigo_postal, c.correo
+             FROM ventas v
+             INNER JOIN clientes c ON c.id_cliente = v.cliente
+             WHERE v.id_venta = ? AND c.id_cliente <> 11"
+        );
+        $stmt->execute([$idVenta]);
+        $fila = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$fila) {
+            return null;
+        }
+        return ['ok' => true] + array_map(static fn($v) => trim((string)$v), $fila);
+    }
+
     public static function detalleVenta(int $idVenta): ?array
     {
         try {
