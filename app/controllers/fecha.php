@@ -24,9 +24,9 @@ function calcularEdad(string $fechaNacimiento, bool $ponerFecha = true): string 
         } else if ($difMes >= 1) {
             return $difMes . ' mes(es)' . $edad_fecha;
         } else if ($difDia >= 1) {
-            return $difDia . ' dia(s)' . $edad_fecha;
+            return $difDia . ' día(s)' . $edad_fecha;
         } else {
-            return 'Recien nacido' . $edad_fecha;
+            return 'Recién nacido' . $edad_fecha;
         }
 
     } catch (Exception $error) {

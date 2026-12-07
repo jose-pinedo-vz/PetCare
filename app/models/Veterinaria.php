@@ -227,7 +227,7 @@ function historialImagenesMascota(int $id_mascota): array {
         $consulta->execute([$id_mascota, $id_mascota]);
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
     } catch (Exception $error) {
-        error_log("Error al obtener el historial de imagenes " . $error->getMessage());
+        error_log("Error al obtener el historial de imágenes: " . $error->getMessage());
         return [];
     }
 }
@@ -360,7 +360,7 @@ function estaRepetida(string $nombre, int $especie, ?int $id = null): bool {
         return $resultado;
 
     } catch (Exception $error) {
-        error_log("Error en obtener si esta repedida la vacuna " . $error -> getMessage());
+        error_log("Error al revisar si la vacuna está repetida: " . $error -> getMessage());
         return false;
     }
 }

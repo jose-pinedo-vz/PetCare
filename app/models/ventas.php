@@ -429,7 +429,7 @@ class Ventas
                 "INSERT INTO clientes
                  (id_cliente, nombre, apellido, telefono, correo, calle, numero_exterior, colonia, ciudad, estado,
                   codigo_postal, contacto_emergencia, telefono_emergencia, esta_activo)
-                 VALUES (11, 'Publico', 'en general', '0000000000', 'publico@petcare.local', 'N/A', 'S/N', 'N/A', 'N/A', 'N/A',
+                 VALUES (11, 'Público', 'en general', '0000000000', 'publico@petcare.local', 'N/A', 'S/N', 'N/A', 'N/A', 'N/A',
                          '00000', 'N/A', '0000000000', 1)"
             );
             $stmt->execute();
@@ -552,7 +552,7 @@ class Ventas
             // Ventas de la pagina pedida
             $stmt = $db->prepare(
                 "SELECT v.id_venta, v.folio, v.fecha,
-                        CASE WHEN c.id_cliente IS NULL THEN 'Publico en general'
+                        CASE WHEN c.id_cliente IS NULL OR c.id_cliente = 11 THEN 'Público en general'
                              ELSE TRIM(CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''))) END AS cliente_nombre,
                         c.telefono AS cliente_telefono,
                         TRIM(CONCAT(COALESCE(e.nombre, ''), ' ', COALESCE(e.apellido, ''))) AS empleado_nombre,
@@ -618,7 +618,7 @@ class Ventas
             // Encabezado con el primer pago de la venta
             $stmt = $db->prepare(
                 "SELECT v.id_venta, v.folio, v.fecha,
-                        CASE WHEN c.id_cliente IS NULL THEN 'Publico en general'
+                        CASE WHEN c.id_cliente IS NULL OR c.id_cliente = 11 THEN 'Público en general'
                              ELSE TRIM(CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''))) END AS cliente_nombre,
                         c.telefono AS cliente_telefono,
                         TRIM(CONCAT(COALESCE(e.nombre, ''), ' ', COALESCE(e.apellido, ''))) AS empleado_nombre,

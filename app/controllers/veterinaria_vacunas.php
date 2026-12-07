@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (!preg_match('/\p{L}/u', $nombre)) {
             $_SESSION['error'] = 'El nombre debe contener al menos una letra.';
         } else if (!preg_match('/^[\p{L}\p{N}\s\-\.\/\(\)\+,]+$/u', $nombre)) {
-            $_SESSION['error'] = 'El nombre solo puede contener letras, numeros, espacios y algunos signos como - . / () + , ';
+            $_SESSION['error'] = 'El nombre solo puede contener letras, números, espacios y algunos signos como - . / () + , ';
         } else if (Veterinaria::estaRepetida($nombre, $especie)) {
             $_SESSION['error'] = "Ya existe una vacuna con ese nombre para la especie";
         } else {
@@ -80,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (!preg_match('/\p{L}/u', $nombre)) {
             $_SESSION['error'] = 'El nombre debe contener al menos una letra.';
         } else if (!preg_match('/^[\p{L}\p{N}\s\-\.\/\(\)\+,]+$/u', $nombre)) {
-            $_SESSION['error'] = 'El nombre solo puede contener letras, numeros, espacios y algunos signos como - . / () + , ';
+            $_SESSION['error'] = 'El nombre solo puede contener letras, números, espacios y algunos signos como - . / () + , ';
         } else if (Veterinaria::estaRepetida($nombre, $especie, $id)) {
             $_SESSION['error'] = "Ya existe una vacuna con ese nombre para la especie";
         } else {

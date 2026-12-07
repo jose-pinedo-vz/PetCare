@@ -119,7 +119,7 @@ if (session_status() === PHP_SESSION_NONE) {
     if (empty($datos['nombre'])) {
         $errores[] = "El nombre es obligatorio.";
     }else if (strlen($datos['nombre']) > 50) {
-        $errores[] = "El nombre no puede tener mas de 50 letras";
+        $errores[] = "El nombre no puede tener más de 50 letras.";
     }else if (is_numeric($datos['nombre'])) {
         $errores[] = "El nombre no puede ser solo números.";
     }
@@ -172,7 +172,7 @@ if (session_status() === PHP_SESSION_NONE) {
     if (empty($datos['unidad_medida'])) {
         $errores[] = "La unidad de medida es obligatoria.";
     }else if (strlen($datos['unidad_medida']) > 5) {
-        $errores[] = "La unidad de medida no puede tener mas de 5 caracteres";
+        $errores[] = "La unidad de medida no puede tener más de 5 caracteres.";
     }
 
     if (isset($datos['contenido']) && isset($datos['unidad_medida'])) {

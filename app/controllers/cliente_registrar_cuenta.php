@@ -35,7 +35,7 @@ if ($usuario === '') {
 if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) { 
     $errores[] = 'Formato de correo inválido.';
 } elseif (strlen($correo) > 100) {
-    $errores[] = 'El correo no puede tener más de 100 carácteres.';
+    $errores[] = 'El correo no puede tener más de 100 caracteres.';
 }
 
 if (mb_strlen($contrasena, 'UTF-8') < 6) {

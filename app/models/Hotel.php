@@ -1012,7 +1012,7 @@ class Hotel
                 if ($conexion->inTransaction()) {
                     $conexion->rollBack();
                 }
-                error_log('Error al pasar una mascota abandonada a adopcion: ' . $e->getMessage());
+                error_log('Error al pasar una mascota abandonada a adopción: ' . $e->getMessage());
             }
         }
 
@@ -1280,7 +1280,7 @@ class Hotel
             if ($conexion->inTransaction()) {
                 $conexion->rollBack();
             }
-            error_log('Error al pasar la mascota a adopcion: ' . $e->getMessage());
+            error_log('Error al pasar la mascota a adopción: ' . $e->getMessage());
             return ['error' => 'No fue posible pasar la mascota a adopción y venta.'];
         }
         self::liberarJaulasSinReservacion($conexion);

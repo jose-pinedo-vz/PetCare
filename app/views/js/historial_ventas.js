@@ -91,7 +91,7 @@
     // Telefono a mostrar, o raya si no aplica
     function telefonoCliente(v) {
         const tel = String(v.cliente_telefono || '').trim();
-        if (v.cliente_nombre === 'Publico en general' || tel === '' || tel === '0000000000') return '—';
+        if (v.cliente_nombre === 'Público en general' || v.cliente_nombre === 'Publico en general' || tel === '' || tel === '0000000000') return '—';
         return 'Tel. ' + tel;
     }
 

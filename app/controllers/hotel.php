@@ -207,11 +207,11 @@ function validar_datos_hotel(array $datos) {
     //La alimentacion habitual no es obligatoria
     if (!empty($datos['alimentacion_habitual'])) {
         if (mb_strlen($datos['alimentacion_habitual']) > 100) {
-            $errores[] = "La alimentacion habitual no puede exceder los 100 caracteres.";
+            $errores[] = "La alimentación habitual no puede exceder los 100 caracteres.";
         }else if (!preg_match('/^[\p{L}0-9\s.,;:()\-]*$/u', $datos['alimentacion_habitual'])) {
-            $errores[] = "La alimentacion habitual contiene caracteres no permitidos.";
+            $errores[] = "La alimentación habitual contiene caracteres no permitidos.";
         }else if (preg_match('/^\d+(?:\.\d+)?$/', $datos['alimentacion_habitual'])){
-            $errores[] = "La alimentacion habitual no puede ser un valor numérico.";
+            $errores[] = "La alimentación habitual no puede ser un valor numérico.";
         }
     }
 
