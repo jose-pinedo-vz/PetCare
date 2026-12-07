@@ -749,7 +749,7 @@
         {
             try
             {
-                $query = "SELECT id_cliente, nombre, apellido FROM clientes WHERE esta_activo = 1";
+                $query = "SELECT id_cliente, nombre, apellido FROM clientes WHERE esta_activo = 1 AND id_cliente <> 11"; // 11 = Publico en general
                 $db = ConexionDB::obtenerConexion();
                 $stml = $db->prepare($query);
                 $stml->execute([]);

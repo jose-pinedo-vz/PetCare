@@ -101,6 +101,8 @@ $maxFecha = CitasCliente::fechaMaxima();
                     <p class="selector-horario__titulo">Hora <span class="campo__obligatorio">*</span></p>
                     <?php if (!$srv || !$idEmpleado || $fecha === ''): ?>
                         <p class="aviso">Elige servicio, empleado y fecha para ver los horarios.</p>
+                    <?php elseif ($fecha < $minFecha || $fecha > $maxFecha): ?>
+                        <p class="aviso">Elige una fecha a partir de mañana y hasta un año después.</p>
                     <?php else: ?>
                     <div class="selector-horario">
                         <?php foreach (CitasCliente::horasDelDia($fecha) as $h):

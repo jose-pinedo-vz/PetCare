@@ -20,6 +20,35 @@ $vacunas = listado_HistorialVacunas();
 $especies = listado_Especies();
 $desparasitaciones = listado_HistorialDesparasitaciones();
 
+// Con una mascota elegida solo se ven las vacunas de su especie y su propio historial
+// (de todos los veterinarios); sin mascota se ve el catalogo completo como antes.
+$idMascotaVac = (int)($_GET['id_mascota'] ?? 0);
+$mascotaVac = null;
+$conexionVac = ConexionDB::obtenerConexion();
+$mascotasVac = $conexionVac->query("SELECT id_mascota, nombre, especie FROM mascotas WHERE esta_activo + 0 = 1 ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC) ?: [];
+if ($idMascotaVac > 0) {
+    $consultaVac = $conexionVac->prepare("
+        SELECT m.id_mascota, m.nombre, m.especie, e.id AS id_especie
+        FROM mascotas m
+        LEFT JOIN especies e
+            ON LOWER(TRIM(e.especie)) COLLATE utf8mb4_general_ci = LOWER(TRIM(m.especie)) COLLATE utf8mb4_general_ci
+        WHERE m.id_mascota = ?
+    ");
+    $consultaVac->execute([$idMascotaVac]);
+    $mascotaVac = $consultaVac->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+if ($mascotaVac) {
+    $lista_vacunas = array_values(array_filter($lista_vacunas, function ($v) use ($mascotaVac) {
+        return (int)$v['especie'] === (int)$mascotaVac['id_especie'];
+    }));
+    $vacunas = array_values(array_filter(Veterinaria::historialVacunas(0), function ($v) use ($idMascotaVac) {
+        return (int)$v['id_mascota'] === $idMascotaVac;
+    }));
+    $desparasitaciones = array_values(array_filter(Veterinaria::historialDesparasitaciones(0), function ($d) use ($idMascotaVac) {
+        return (int)$d['id_mascota'] === $idMascotaVac;
+    }));
+}
+
 /* $desparasitaciones = historialDesparasitaciones(); */
 $catalogoVacunas = $catalogoVacunas ?? [];
 
@@ -155,7 +184,22 @@ if ($modalError === 'eliminar') {
       <div class="msg-success" role="status"><?= htmlspecialchars((string)$_SESSION['exito_vacunas'], ENT_QUOTES, 'UTF-8') ?></div>
       <?php unset($_SESSION['exito_vacunas']); ?>
     <?php endif; ?>
-    
+
+    <form class="barra-acciones" method="get" action="veterinaria_vacunas.php" style="margin-bottom: 12px; align-items: flex-end;">
+      <div>
+        <label class="label-campo" for="filtroMascotaVacunas">Mascota</label>
+        <select class="campo" id="filtroMascotaVacunas" name="id_mascota" onchange="this.form.submit()">
+          <option value="">Todas las mascotas</option>
+          <?php foreach ($mascotasVac as $mv): ?>
+            <option value="<?= (int)$mv['id_mascota'] ?>" <?= (int)$mv['id_mascota'] === $idMascotaVac ? 'selected' : '' ?>><?= htmlspecialchars($mv['nombre'] . ' (' . $mv['especie'] . ')') ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <?php if ($mascotaVac): ?>
+        <p class="nota-campo" style="margin: 0;">Se muestran solo las vacunas de <?= htmlspecialchars((string)$mascotaVac['especie']) ?> y el historial de <?= htmlspecialchars((string)$mascotaVac['nombre']) ?>.</p>
+      <?php endif; ?>
+    </form>
+
     <div class="panel-inicio">
     <!-- Columna Izquierda -->
         <div class="columna-lateral">

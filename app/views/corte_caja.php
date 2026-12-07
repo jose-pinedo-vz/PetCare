@@ -61,7 +61,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Veterinaria PetCare - Corte de caja</title>
     <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
-    <link rel="stylesheet" href="css/corte_caja.css?v=20261206">
+    <link rel="stylesheet" href="css/corte_caja.css?v=20261207">
 </head>
 <body class="<?= $detalleCorte ? 'corte-detalle-abierto' : '' ?>">
     <div class="layout">
@@ -85,7 +85,8 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
             </header>
 
             <?php if ($avisoFlash): ?>
-                <p class="corte-aviso" role="status"><?= htmlspecialchars($avisoFlash['mensaje']) ?></p>
+                <?php $tipoAviso = in_array($avisoFlash['tipo'] ?? '', ['exito', 'error'], true) ? $avisoFlash['tipo'] : 'info'; ?>
+                <p class="corte-aviso corte-aviso--<?= $tipoAviso ?>" role="<?= $tipoAviso === 'error' ? 'alert' : 'status' ?>"><?= htmlspecialchars($avisoFlash['mensaje']) ?></p>
             <?php endif; ?>
 
             <?php if (!$puedeOperarCaja): ?>
@@ -178,7 +179,6 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                     <section class="corte-kpis corte-kpis--periodo" aria-label="Pagos asociados a este corte">
                         <article class="corte-kpi"><span class="corte-kpi-label">Efectivo cobrado</span><strong><?= $moneda($resumenPagosCorte['efectivo']) ?></strong></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Tarjeta</span><strong><?= $moneda($resumenPagosCorte['tarjeta']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Transferencia</span><strong><?= $moneda($resumenPagosCorte['transferencia']) ?></strong></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Ventas relacionadas</span><strong><?= (int)$resumenPagosCorte['ventas'] ?></strong></article>
                         <article class="corte-kpi corte-kpi--total"><span class="corte-kpi-label">Total cobrado</span><strong><?= $moneda($resumenPagosCorte['general']) ?></strong><small><?= (int)$resumenPagosCorte['pagos'] ?> pago(s) registrado(s) en este corte</small></article>
                     </section>
@@ -268,10 +268,9 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         </div>
                     </section>
                 <?php else: ?>
-                    <p class="corte-dialog-nota" role="note">Arqueo ciego activo: antes de declarar, solo se muestran los pagos con tarjeta y transferencia. El efectivo, el total cobrado y los movimientos se revelarán después de enviar la declaración.</p>
+                    <p class="corte-dialog-nota" role="note">Arqueo ciego activo: antes de declarar, solo se muestran los pagos con tarjeta. El efectivo, el total cobrado y los movimientos se revelarán después de enviar la declaración.</p>
                     <section class="corte-kpis corte-kpis--periodo" aria-label="Pagos no en efectivo asociados a este corte">
                         <article class="corte-kpi"><span class="corte-kpi-label">Tarjeta</span><strong><?= $moneda($resumenPagosCorte['tarjeta']) ?></strong></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Transferencia</span><strong><?= $moneda($resumenPagosCorte['transferencia']) ?></strong></article>
                     </section>
                 <?php endif; ?>
                 <?php endif; ?>
@@ -369,13 +368,11 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                     $maxPagoMensual = max(
                         1,
                         $resumenMensualPeriodo['efectivo'],
-                        $resumenMensualPeriodo['tarjeta'],
-                        $resumenMensualPeriodo['transferencia']
+                        $resumenMensualPeriodo['tarjeta']
                     );
                     $pagosMensualesGrafica = [
                         ['Efectivo', (float)$resumenMensualPeriodo['efectivo'], '#493117'],
                         ['Tarjeta', (float)$resumenMensualPeriodo['tarjeta'], '#a9875b'],
-                        ['Transferencia', (float)$resumenMensualPeriodo['transferencia'], '#829b94'],
                     ];
                     $escalaPagoMensual = $escalaGrafica($maxPagoMensual);
                     $totalPagosMensuales = array_sum(array_column($pagosMensualesGrafica, 1));
@@ -396,7 +393,6 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         <article class="corte-kpi"><span class="corte-kpi-label">Cobros aplicados</span><strong><?= $moneda($resumenMensualPeriodo['comercial']) ?></strong><small>En cortes cerrados (ventas, citas, etc.)</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Cobros en efectivo</span><strong><?= $moneda($resumenMensualPeriodo['efectivo']) ?></strong><small>Parte de los cobros aplicados</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Cobros con tarjeta</span><strong><?= $moneda($resumenMensualPeriodo['tarjeta']) ?></strong><small>Parte de los cobros aplicados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros por transferencia</span><strong><?= $moneda($resumenMensualPeriodo['transferencia']) ?></strong><small>Parte de los cobros aplicados</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['faltantes_acumulados']) ?></strong><small>Suma de diferencias negativas</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensualPeriodo['sobrantes_acumulados']) ?></strong><small>Suma de diferencias positivas</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Ingresos manuales de caja</span><strong><?= $moneda($resumenMensualPeriodo['movimientos']['ingreso manual']) ?></strong><small>Entradas extra (no ventas)</small></article>
@@ -415,7 +411,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                     <button type="button" data-grafica-vista="pastel" aria-pressed="false">Pastel</button>
                                 </div>
                             </div>
-                            <div class="corte-grafica-barras corte-grafica-barras--vertical" data-grafica-panel="barras" role="img" aria-label="Pagos por efectivo, tarjeta y transferencia">
+                            <div class="corte-grafica-barras corte-grafica-barras--vertical" data-grafica-panel="barras" role="img" aria-label="Pagos por efectivo y tarjeta">
                                 <div class="corte-barras-eje-y" style="margin-top: 22px; height: 180px;">
                                     <?php foreach ($escalaPagoMensual['pasos'] as $valorEje): ?>
                                         <span><?= '$' . number_format($valorEje, 0) ?></span>
@@ -505,13 +501,11 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                     $maxPagoEstadisticas = max(
                         1,
                         $resumenMensual['efectivo'],
-                        $resumenMensual['tarjeta'],
-                        $resumenMensual['transferencia']
+                        $resumenMensual['tarjeta']
                     );
                     $pagosEstadisticasGrafica = [
                         ['Efectivo', (float)$resumenMensual['efectivo'], '#493117'],
                         ['Tarjeta', (float)$resumenMensual['tarjeta'], '#a9875b'],
-                        ['Transferencia', (float)$resumenMensual['transferencia'], '#829b94'],
                     ];
                     $escalaPagoEstadisticas = $escalaGrafica($maxPagoEstadisticas);
                     $totalPagosEstadisticas = array_sum(array_column($pagosEstadisticasGrafica, 1));
@@ -531,7 +525,6 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                         <article class="corte-kpi"><span class="corte-kpi-label">Cobros aplicados</span><strong><?= $moneda($resumenMensual['comercial']) ?></strong><small>En cortes cerrados (ventas, citas, etc.)</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Cobros en efectivo</span><strong><?= $moneda($resumenMensual['efectivo']) ?></strong><small>Parte de los cobros aplicados</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Cobros con tarjeta</span><strong><?= $moneda($resumenMensual['tarjeta']) ?></strong><small>Parte de los cobros aplicados</small></article>
-                        <article class="corte-kpi"><span class="corte-kpi-label">Cobros por transferencia</span><strong><?= $moneda($resumenMensual['transferencia']) ?></strong><small>Parte de los cobros aplicados</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Faltantes en arqueo</span><strong><?= $moneda($resumenMensual['faltantes_acumulados']) ?></strong><small>Suma de diferencias negativas</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Sobrantes en arqueo</span><strong><?= $moneda($resumenMensual['sobrantes_acumulados']) ?></strong><small>Suma de diferencias positivas</small></article>
                         <article class="corte-kpi"><span class="corte-kpi-label">Egresos operativos</span><strong><?= $moneda($resumenMensual['gastos_operativos']) ?></strong><small>Gastos y nómina en cortes</small></article>
@@ -548,7 +541,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
                                     <button type="button" data-grafica-vista="pastel" aria-pressed="false">Pastel</button>
                                 </div>
                             </div>
-                            <div class="corte-grafica-barras corte-grafica-barras--vertical" data-grafica-panel="barras" role="img" aria-label="Pagos por efectivo, tarjeta y transferencia">
+                            <div class="corte-grafica-barras corte-grafica-barras--vertical" data-grafica-panel="barras" role="img" aria-label="Pagos por efectivo y tarjeta">
                                 <div class="corte-barras-eje-y" style="margin-top: 22px; height: 180px;">
                                     <?php foreach ($escalaPagoEstadisticas['pasos'] as $valorEje): ?>
                                         <span><?= '$' . number_format($valorEje, 0) ?></span>

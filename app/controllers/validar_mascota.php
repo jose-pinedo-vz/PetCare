@@ -185,6 +185,9 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
 
         if ($datos['id_cliente'] <= 0) {
             $errores[] = "El cliente seleccionado no es válido.";
+        } elseif ((int)$datos['id_cliente'] === 11) {
+            // 11 = Publico en general, solo para el punto de venta
+            $errores[] = "Elige un cliente registrado; Público en general no puede tener mascotas.";
         } elseif (!$mismoCliente && !Mascota::clienteActivo($datos['id_cliente'])) {
             $errores[] = "El cliente seleccionado no existe o está dado de baja.";
         }

@@ -18,7 +18,7 @@ try {
         $idMascota = filter_input(INPUT_POST, 'id_mascota', FILTER_VALIDATE_INT);
 
         if ($idMascota === false || $idMascota === null) {
-            echo "Error: no se recibio un ID de mascota valido";
+            echo "Error: no se recibió un ID de mascota válido";
             exit();
         }
 

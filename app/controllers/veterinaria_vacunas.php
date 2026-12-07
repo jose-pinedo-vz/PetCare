@@ -48,13 +48,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($accion === 'agregarVacuna') {
 
         if ($nombre === '') {
-            $_SESSION['error'] = 'El nombre de la vacuna no puede estar vacio';
+            $_SESSION['error'] = 'El nombre de la vacuna no puede estar vacío';
         } elseif(mb_strlen($nombre)<3){
             $_SESSION['error'] = 'El nombre debe tener al menos 3 caracteres';
         } elseif(mb_strlen($nombre)>50){
             $_SESSION['error'] = 'El nombre no debe ser mayor a 50 caracteres';
         } elseif(!$especie || $especie<=0){
-            $_SESSION['error'] = 'El formato de la especie no es valido';
+            $_SESSION['error'] = 'El formato de la especie no es válido';
         } elseif (!preg_match('/\p{L}/u', $nombre)) {
             $_SESSION['error'] = 'El nombre debe contener al menos una letra.';
         } else if (!preg_match('/^[\p{L}\p{N}\s\-\.\/\(\)\+,]+$/u', $nombre)) {
@@ -68,15 +68,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($accion === 'editarVacuna') {
 
         if (!$id || $id <= 0) {
-            $_SESSION['error'] = 'La vacuna seleccionada no es valida';
+            $_SESSION['error'] = 'La vacuna seleccionada no es válida';
         } else if ($nombre === '') {
-            $_SESSION['error'] = 'El nombre de la vacuna no puede estar vacio';
+            $_SESSION['error'] = 'El nombre de la vacuna no puede estar vacío';
         } elseif(mb_strlen($nombre)<3){
             $_SESSION['error'] = 'El nombre debe tener al menos 3 caracteres';
         } elseif(mb_strlen($nombre)>50){
             $_SESSION['error'] = 'El nombre no debe ser mayor a 50 caracteres';
         } elseif(!$especie || $especie<=0){
-            $_SESSION['error'] = 'El formato de la especie no es valido';
+            $_SESSION['error'] = 'El formato de la especie no es válido';
         } elseif (!preg_match('/\p{L}/u', $nombre)) {
             $_SESSION['error'] = 'El nombre debe contener al menos una letra.';
         } else if (!preg_match('/^[\p{L}\p{N}\s\-\.\/\(\)\+,]+$/u', $nombre)) {

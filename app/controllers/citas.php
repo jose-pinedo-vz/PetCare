@@ -17,6 +17,9 @@ if (!isset($_SESSION['usuario'])) {
     http_response_code(401);
     exit();
 }
+// Solo los puestos que tienen el modulo Citas en el menu (vendedor y cajero no)
+require_once __DIR__ . '/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'veterinario', 'estilista', 'recepcionista', 'hotelero']);
 
 
 // intermediario entre front y base de datos
@@ -236,6 +239,31 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
     }
 
 
+
+    // Publico en general (cliente 11) solo es para el punto de venta
+    if ((int)$claveCliente === 11)
+    {
+        errorSession("Elige un cliente registrado; Público en general no puede tener citas.");
+    }
+
+    // La mascota tiene que ser del cliente elegido y estar activa
+    $duenoMascota = ConexionDB::obtenerConexion()->prepare("SELECT id_cliente FROM mascotas WHERE id_mascota = ? AND esta_activo + 0 = 1");
+    $duenoMascota->execute([(int)$mascota]);
+    if ((int)$duenoMascota->fetchColumn() !== (int)$claveCliente)
+    {
+        errorSession("La mascota no pertenece al cliente seleccionado.");
+    }
+
+    // En efectivo, lo recibido tiene que cubrir el anticipo (10 % del servicio)
+    if (strtolower($metodoPago) === 'efectivo')
+    {
+        $anticipoMinimo = round((float)ConexionesClientes::datosServicio((int)$servicio) * 0.10, 2);
+        $efectivoRecibido = (float)str_replace(',', '', (string)($_POST['monto_recibido'] ?? '0'));
+        if ($efectivoRecibido + 0.001 < $anticipoMinimo)
+        {
+            errorSession("El efectivo recibido no cubre el anticipo de $" . number_format($anticipoMinimo, 2) . ".");
+        }
+    }
 
     // transaccino completa
     try

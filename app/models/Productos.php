@@ -340,7 +340,7 @@ function obtenerTiempoEntregaProveedor(int $id): int {
 
         return $dias !== false ? (int) $dias : 0;
     } catch (Exception $error) {
-        error_log("Error al obtener los dias de entrega " . $error -> getMessage());
+        error_log("Error al obtener los días de entrega " . $error -> getMessage());
         return 0;
     }
 }

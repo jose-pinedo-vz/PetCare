@@ -363,6 +363,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     if ($res['exito']) {
+        $_SESSION['mensaje'] = $id_empleado ? 'Empleado actualizado con éxito.' : 'Empleado registrado con éxito.';
         header("Location: ../views/empleados.php");
         exit();
     } else {

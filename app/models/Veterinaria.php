@@ -133,7 +133,7 @@ function citasHoyVeterinaria(string $fecha): array {
         return $resultado;
 
     } catch (Exception $error) {
-        error_log("Error en obtener las citas de hoy en veterinaria " . $error -> getMessage());
+        error_log("Error al obtener las citas de hoy en veterinaria " . $error -> getMessage());
         return [];
     }
 }
@@ -184,7 +184,7 @@ function ultimaDesparasitacionMascota(int $id_mascota): array {
         return $resultado;
 
     } catch (Exception $error) {
-        error_log("Error al obtener la desparasitacion de la mascota " . $error -> getMessage());
+        error_log("Error al obtener la desparasitación de la mascota " . $error -> getMessage());
         return [];
     }
 }

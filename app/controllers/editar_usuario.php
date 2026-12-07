@@ -21,6 +21,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $error = '';
 
+    // Al reactivar el usuario tambien se reactiva su empleado (al desactivarlo se dan de baja los dos)
+    if ($estado === 'activo' && $empleado_asociado !== null && $id > 0) {
+        $usuarioActual = UsuariosDB::usuario_ID($id);
+        if ((int)($usuarioActual['empleado_asociado'] ?? 0) === $empleado_asociado) {
+            $conexion->prepare("UPDATE empleados SET esta_activo = 1 WHERE id_empleado = ?")->execute([$empleado_asociado]);
+        }
+    }
+
     if ($id < 1) {
         $error = "ID de usuario no válido.";
     } elseif (empty($nuevo_usuario) || empty($rol) || empty($estado)) {

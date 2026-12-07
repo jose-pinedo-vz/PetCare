@@ -1,3 +1,8 @@
+<?php
+// Solo los puestos que entran a Ventas
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero']);
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>

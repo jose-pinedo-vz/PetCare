@@ -5,6 +5,7 @@ declare(strict_types=1);
 date_default_timezone_set('America/Mexico_City');
 require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 require_once __DIR__ . '/../models/citas.php';
+require_once __DIR__ . '/cita_pendiente.php';
 // session_start();
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -32,6 +33,8 @@ function errorSession($mensaje)
 
 if ($_SERVER["REQUEST_METHOD"] === "POST")
 {
+    exigirCitaPendiente((int)($_POST['id_cita'] ?? 0));
+    revisarCamposServicio(function ($mensaje) { errorSession($mensaje, (int)($_POST['id_cita'] ?? 0)); });
 
     $id_cita = $_POST['id_cita'] ?? '';
 

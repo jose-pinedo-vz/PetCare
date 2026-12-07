@@ -121,7 +121,7 @@ if (empty($_SESSION['csrf_inventario'])) {
 
         <div class="inventario-toolbar agregar-buscar">
           <label class="visualmente-oculto" for="buscar-producto">Buscar producto</label>
-          <input id="buscar-producto" type="search" class="campo inventario-buscador buscador-inteligente" placeholder="Buscar por nombre o código de barras...">
+          <input id="buscar-producto" type="search" class="campo inventario-buscador buscador-inteligente" data-filas="#tablaInventario > tr:not(#sinResultadosInventario)" data-sin-resultados="sinResultadosInventario" placeholder="Buscar por nombre o código de barras...">
           <a class="btn" href="agregar_producto.php">+ Agregar producto</a>
         </div>
 
@@ -137,7 +137,7 @@ if (empty($_SESSION['csrf_inventario'])) {
                 <th>Acciones</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody id="tablaInventario">
               <?php if (!empty($productos)): ?>
                   <?php foreach ($productos as $producto): ?>
                       <?php
@@ -176,7 +176,7 @@ if (empty($_SESSION['csrf_inventario'])) {
                             <?php if (!$pedidoBloqueaNuevaOrden): ?>
                               <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= $producto['id_producto'] ?>">Nueva orden de compra</a>
                             <?php endif; ?>
-                            <button class="btn btn-chico btn-secundario" type="button" data-uso-interno data-id="<?= (int) $producto['id_producto'] ?>" data-nombre="<?= $escaparInventario($nombreProducto) ?>" data-existencia="<?= (int) $producto['existencia'] ?>">Usar en veterinaria</button>
+                            <button class="btn btn-chico btn-secundario" type="button" data-uso-interno data-id="<?= (int) $producto['id_producto'] ?>" data-nombre="<?= $escaparInventario($nombreProducto) ?>" data-existencia="<?= (int) $producto['existencia'] ?>">Extraer</button>
                             <a class="btn btn-chico" href="editar_producto.php?id=<?= $producto['id_producto'] ?>">Editar</a>
                             <a class="btn btn-chico btn-peligro" href="eliminar_producto.php?id=<?= (int) $producto['id_producto'] ?>">Eliminar</a>
                           </td>
@@ -211,13 +211,14 @@ if (empty($_SESSION['csrf_inventario'])) {
                             <?php if (!$pedidoBloqueaNuevaOrden): ?>
                               <a class="btn btn-chico btn-info" href="orden_compra.php?id=<?= (int)$producto['id_producto'] ?>">Nueva orden de compra</a>
                             <?php endif; ?>
-                            <button class="btn btn-chico btn-secundario" type="button" data-uso-interno data-id="<?= (int) $producto['id_producto'] ?>" data-nombre="<?= $escaparInventario($nombreProducto) ?>" data-existencia="<?= (int) $producto['existencia'] ?>">Usar en veterinaria</button>
+                            <button class="btn btn-chico btn-secundario" type="button" data-uso-interno data-id="<?= (int) $producto['id_producto'] ?>" data-nombre="<?= $escaparInventario($nombreProducto) ?>" data-existencia="<?= (int) $producto['existencia'] ?>">Extraer</button>
                             <a class="btn btn-chico" href="editar_producto.php?id=<?= (int)$producto['id_producto'] ?>">Editar</a>
                             <a class="btn btn-chico btn-peligro" href="eliminar_producto.php?id=<?= (int)$producto['id_producto'] ?>">Eliminar</a>
                           </td>
                         </tr>
                       <?php endif; ?>
                   <?php endforeach; ?>
+                  <tr id="sinResultadosInventario" hidden><td colspan="6">No se encontraron productos con esa búsqueda.</td></tr>
               <?php else: ?>
                   <tr><td colspan="6">No hay productos registrados.</td></tr>
               <?php endif; ?>
@@ -278,7 +279,7 @@ if (empty($_SESSION['csrf_inventario'])) {
   </dialog>
 
   <dialog id="ventana-uso-interno" class="inventario-dialog" aria-labelledby="titulo-uso-interno">
-    <h2 id="titulo-uso-interno">Usar en la veterinaria</h2>
+    <h2 id="titulo-uso-interno">Extraer producto</h2>
     <form action="../controllers/extraer_producto.php" method="POST" data-envio-unico>
       <input type="hidden" name="csrf" value="<?= $escaparInventario($_SESSION['csrf_inventario']) ?>">
       <input type="hidden" name="id_producto" id="uso-id">
@@ -290,7 +291,7 @@ if (empty($_SESSION['csrf_inventario'])) {
       <input class="campo" type="text" id="uso-motivo" name="motivo" maxlength="150" required placeholder="Ej. Curación de paciente en consulta">
       <div class="inventario-dialog-acciones">
         <button class="btn btn-chico btn-secundario" type="button" id="cerrar-uso-interno">Cancelar</button>
-        <button class="btn btn-chico" type="submit">Sacar del inventario</button>
+        <button class="btn btn-chico" type="submit">Extraer</button>
       </div>
     </form>
   </dialog>

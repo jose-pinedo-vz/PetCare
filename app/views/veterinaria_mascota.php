@@ -442,7 +442,7 @@ unset($_SESSION['error']);
             </div>
 
             <div class="barra-acciones">
-              <a href="veterinaria_vacunas.php" class="btn">
+              <a href="veterinaria_vacunas.php<?= $idMascota > 0 ? '?id_mascota=' . (int)$idMascota : '' ?>" class="btn">
                 Gestionar vacunas
               </a>
             </div>

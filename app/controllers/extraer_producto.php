@@ -32,7 +32,7 @@ if ($cantidad === false || $cantidad < 1) {
 } else {
     $r = UsoInterno::extraer($idProducto, (int)$cantidad, $motivo, $empleado);
     if ($r['ok']) {
-        $_SESSION['exito_producto'] = 'Se sacaron ' . $cantidad . ' pieza(s) de ' . $r['nombre']
+        $_SESSION['exito_producto'] = 'Se extrajeron ' . $cantidad . ' pieza(s) de ' . $r['nombre']
             . ' para uso de la veterinaria. Costo cargado a la veterinaria: $' . number_format($r['costo'], 2) . '.';
     } else {
         $_SESSION['error_eliminar_producto'] = $r['error'];

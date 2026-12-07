@@ -110,7 +110,7 @@ if (session_status() === PHP_SESSION_NONE) {
     if (empty($datos['codigo'])) {
         $errores[] = "El código es obligatorio.";
     } else if (!preg_match('/^(\d+|(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-ZñÑ0-9\-_]+)$/', $datos['codigo'])) {
-        $errores[] = "El código debe contener solo números ejemplo: 123, o combinar letras con al menos un número ejemplo: PRD-01 (sin caracteres especiales).";
+        $errores[] = "El código debe tener solo números (ej. 123) o letras con al menos un número (ej. PRD-01); los únicos símbolos permitidos son el guion (-) y el guion bajo (_).";
     }else if (Productos::existeCodigoProductoActualizar($datos['codigo'], $id)) {
         $errores[] = "El código del producto ya está registrado.";
     }
@@ -126,11 +126,11 @@ if (session_status() === PHP_SESSION_NONE) {
 
     //El id_categoria es obligatorio
     if ($datos['id_categoria'] === '') {
-        $errores[] = "La categoria no existe.";
+        $errores[] = "La categoría no existe.";
     }else if(!(int)$datos['id_categoria']){
-        $errores[] = "El id de la categoria debe ser un valor numerico.";
+        $errores[] = "El id de la categoría debe ser un valor numérico.";
     }else if ((int)$datos['id_categoria'] < 1) {
-        $errores[] = "El id de la categoria debe ser un valor mayor a 0.";
+        $errores[] = "El id de la categoría debe ser un valor mayor a 0.";
     }else{
         $datos['id_categoria']=(int)$datos['id_categoria'];
     }
@@ -139,7 +139,7 @@ if (session_status() === PHP_SESSION_NONE) {
     if ($datos['id_proveedor'] === '') {
         $errores[] = "El proveedor no existe.";
     }else if(!(int)$datos['id_proveedor']){
-        $errores[] = "El id del proveedor debe ser un valor numerico."; 
+        $errores[] = "El id del proveedor debe ser un valor numérico."; 
     }else if ((int)$datos['id_proveedor'] < 1) {
         $errores[] = "El id del proveedor debe ser un valor mayor a 0.";
     }else{
@@ -148,7 +148,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
     //La descripcion es obligatorio
     if (empty($datos['descripcion'])) {
-        $errores[] = "La descripcion es obligatoria.";
+        $errores[] = "La descripción es obligatoria.";
     }else if(is_numeric($datos['descripcion'])){
         $errores[] = "La descripción no puede ser solo números.";
     }
@@ -157,7 +157,7 @@ if (session_status() === PHP_SESSION_NONE) {
     if (empty($datos['contenido'])) {
         $errores[] = "El contenido es obligatorio.";
     }else if(!(float)$datos['contenido']){
-        $errores[] = "El contenido debe ser un valor numerico.";
+        $errores[] = "El contenido debe ser un valor numérico.";
     }else {
         $contenidoLimpio = str_replace(',', '.', $datos['contenido'] ?? '');
         $datos['contenido'] = (float)$contenidoLimpio;
@@ -189,7 +189,7 @@ if (session_status() === PHP_SESSION_NONE) {
     if ($datos['precio_venta'] === '') {
         $errores[] = "El precio de venta es obligatorio.";
     }else if(!(float)$datos['precio_venta']){
-        $errores[] = "El precio de venta debe ser un valor numerico.";
+        $errores[] = "El precio de venta debe ser un valor numérico.";
     }else {
         $precioVentaLimpio = str_replace(',', '.', $datos['precio_venta'] ?? '');
         $datos['precio_venta'] = (float)$precioVentaLimpio;
@@ -287,7 +287,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
             if (is_array($advert) && count($advert) > 0) {
                 if ($advert[0] === "Error ID") {
-                    $_SESSION['errores'] = ["El Id categoria (ID: " . htmlspecialchars((string)$datos['id_categoria']) . ") o el Id proveedor (ID: " . htmlspecialchars((string)$datos['id_proveedor']) . ")no se encontraron."];
+                    $_SESSION['errores'] = ["El id de categoría (ID: " . htmlspecialchars((string)$datos['id_categoria']) . ") o el id de proveedor (ID: " . htmlspecialchars((string)$datos['id_proveedor']) . ") no se encontraron."];
                 } else if($advert[0] === "Error al aguardar") {
                     $_SESSION['errores'] = ["Error al guardar en la base de datos: " . $advert[1]];
                 }

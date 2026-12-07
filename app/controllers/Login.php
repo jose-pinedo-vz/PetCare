@@ -82,7 +82,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST')
             }
             else
             {
-                $error="contraseña incorrecta.";
+                // Mismo mensaje que cuando el usuario no existe: no se revela que usuarios hay
+                $error="usuario o contraseña incorrectos.";
             }
         }
         else

@@ -17,7 +17,7 @@ $usuario=$_SESSION['usuario'];
 require_once __DIR__ . '/../models/Cliente.php';
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-$cliente = $id > 0 ? Cliente::obtenerPorId($id) : null;
+$cliente = ($id > 0 && $id !== Cliente::ID_PUBLICO) ? Cliente::obtenerPorId($id) : null;
 
 if (!$cliente) {
     header("Location: clientes.php");

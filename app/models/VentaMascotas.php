@@ -98,6 +98,22 @@ class VentaMascotas
     }
 
     // Cliente registrado por telefono (no cuenta el publico en general)
+    // Clientes activos para el desplegable (sin publico general)
+    public static function clientesActivos(): array
+    {
+        try {
+            $db = ConexionDB::obtenerConexion();
+            return $db->query(
+                "SELECT id_cliente, nombre, apellido, telefono FROM clientes
+                 WHERE esta_activo = 1 AND id_cliente <> 11
+                 ORDER BY nombre, apellido"
+            )->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            error_log('VentaMascotas::clientesActivos ' . $e->getMessage());
+            return [];
+        }
+    }
+
     public static function clientePorTelefono(string $telefono): ?array
     {
         if (!preg_match('/^\d{10}$/', $telefono)) {
@@ -274,7 +290,10 @@ class VentaMascotas
 
             require_once __DIR__ . '/Mascota.php';
             require_once __DIR__ . '/adopcion_venta.php';
-            $vacunasSync = parsearVacunasAdopcion((string)($a['vacunas'] ?? ''), Mascota::catalogoVacunasMascota());
+            $stEsp = $db->prepare("SELECT id FROM especies WHERE especie = ? LIMIT 1");
+            $stEsp->execute([$especieCat]);
+            $idEspecie = $stEsp->fetchColumn();
+            $vacunasSync = parsearVacunasAdopcion((string)($a['vacunas'] ?? ''), Mascota::catalogoVacunasMascota(), $idEspecie !== false ? (int)$idEspecie : null);
             if (!empty($vacunasSync['ids'])) {
                 $stmtVac = $db->prepare("INSERT INTO vacunas (id_mascota, vacuna_puesta, fecha_aplicacion, veterinario) VALUES (?, ?, ?, NULL)");
                 foreach ($vacunasSync['ids'] as $idVacuna) {

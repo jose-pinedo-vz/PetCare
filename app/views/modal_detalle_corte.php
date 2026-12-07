@@ -57,7 +57,6 @@
             <div class="corte-detalle-seccion">Cobros del corte</div>
             <div><span>Pagos en efectivo</span><strong><?= $moneda($detalleCorte['total_efectivo']) ?></strong></div>
             <div><span>Pagos con tarjeta</span><strong><?= $moneda($detalleCorte['total_tarjeta']) ?></strong></div>
-            <div><span>Pagos por transferencia</span><strong><?= $moneda($detalleCorte['total_transferencia']) ?></strong></div>
             <div><span>Total cobrado</span><strong><?= $moneda($detalleCorte['total_general']) ?></strong></div>
 
             <div class="corte-detalle-seccion">Resumen de movimientos manuales</div>

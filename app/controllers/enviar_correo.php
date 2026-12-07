@@ -56,7 +56,7 @@ if ($proveedorNombre === '' || $proveedorEmail === '') {
 }
 
 if (!filter_var($proveedorEmail, FILTER_VALIDATE_EMAIL)) {
-    exit("El correo del proveedor no es valido");
+    exit("El correo del proveedor no es válido");
 }
 
 try {
@@ -110,7 +110,7 @@ try {
     $mail->Body = "
         <h3> Estimado/a {$proveedorNombreSeguro}: </h3>
         <p> Nos ponemos en contacto con ustedes desde PetCare, ya que estamos interesados en ampliar nuestro stock debido a la alta demanda que hemos tenido.</p>
-        <p> Actualmente requerimos solicitar informacion sobre la disponibilidad y cotizacion para el reabastecimiento de los siguientes productos: </p>
+        <p> Actualmente requerimos solicitar información sobre la disponibilidad y cotización para el reabastecimiento de los siguientes productos: </p>
         <ul> 
             {$listaHTML}
         </ul>
@@ -130,7 +130,7 @@ try {
     $enviado = true;
 
 } catch (Exception $error) {
-    error_log("Error al mandar el correo electronico " . $mail -> ErrorInfo);
+    error_log("Error al mandar el correo electrónico " . $mail -> ErrorInfo);
     Pedidos::cancelarPedido($id_pedido);
 } 
 

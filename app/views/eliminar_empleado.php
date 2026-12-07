@@ -60,7 +60,7 @@ $usuariosVinculados = Empleados::Usuarios_de_empleado((int)$id_empleado_eliminar
         <p>
           ¿Está seguro de que desea eliminar al empleado
           <strong><?= htmlspecialchars((string)$nombre_empleado) .' ' . htmlspecialchars((string)$apellido_empleado) . ' (ID: ' . htmlspecialchars((string)$id_empleado_eliminar) . ')' ?></strong>?
-          Esta acción no se puede deshacer.
+          Podrás reactivarlo desde «Empleados eliminados».
         </p>
         <?php if ($usuariosVinculados): ?>
           <p>

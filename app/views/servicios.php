@@ -8,6 +8,9 @@ if (!isset($_SESSION['usuario'])) {
     exit();
 }
 
+// Solo los puestos que tienen Servicios en el menu (hotelero y cajero no)
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'veterinario', 'estilista', 'vendedor', 'recepcionista']);
 // El rol Cajero solo entra a Clientes, Corte de caja, Ventas y Adopcion y venta
 if (strtolower(trim((string)($_SESSION['rol'] ?? ''))) === 'cajero') {
     header('Location: inicio.php');

@@ -203,8 +203,8 @@ class UsuariosDB
             // OR (o bien) el empleado que ya tiene asignado este usuario en específic.
             $query =   "SELECT id_empleado, nombre, puesto FROM empleados 
                         WHERE (id_empleado NOT IN (SELECT empleado_asociado FROM usuarios WHERE empleado_asociado IS NOT NULL)
-                        OR id_empleado = (SELECT empleado_asociado FROM usuarios WHERE id_usuario = :id_usuario))
-                        AND esta_activo = 1";
+                        AND esta_activo = 1)
+                        OR id_empleado = (SELECT empleado_asociado FROM usuarios WHERE id_usuario = :id_usuario)";
             
             $stmt = $conexion->prepare($query);
             $stmt->bindParam(':id_usuario', $id_usuario, PDO::PARAM_INT);
@@ -238,10 +238,8 @@ class UsuariosDB
     public static function buscarCorreo(string $correo)
     {
         $conexion=ConexionDB::obtenerConexion();
-        $stmt = $conexion->prepare("SELECT id_cliente AS id, nombre, 'cliente' AS tipo FROM clientes WHERE correo = ?
-                                UNION
-                                SELECT id_empleado AS id, nombre, 'empleado' AS tipo FROM empleados WHERE correo = ?");
-        $stmt->execute([$correo,$correo]);
+        $stmt = $conexion->prepare("SELECT id_empleado AS id, nombre, 'empleado' AS tipo FROM empleados WHERE correo = ?");
+        $stmt->execute([$correo]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
@@ -275,7 +273,8 @@ class UsuariosDB
                 // Solo cambia la contrasena del cliente dueno del enlace (cifrada), y solo si el usuario es el suyo
                 $update = $conexion->prepare("UPDATE clientes SET contrasena = ?, token_recuperacion = NULL, token_expiracion = NULL WHERE id_cliente = ? AND usuario = ?");
                 $update->execute([password_hash($nuevoPassword, PASSWORD_DEFAULT), $usuario['id_cliente'], $nombre_usuario]);
-                if ($update->rowCount() === 0) {
+                if ($update->rowCount() === 0)
+                {
                     return false;
                 }
             }

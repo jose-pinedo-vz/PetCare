@@ -1,6 +1,6 @@
 <div class="corte-tabla-envoltura">
     <table class="corte-tabla corte-tabla-historial">
-        <thead><tr><th>Folio</th><th>Fecha</th><th>Turno</th><th>Cajero apertura</th><th>Empleado cierre</th><th>Pagos efectivo</th><th>Tarjeta</th><th>Transferencia</th><th>Total cobrado</th><th>Esperado en caja</th><th>Contado</th><th>Diferencia</th><th>Estado</th><th>Detalle</th></tr></thead>
+        <thead><tr><th>Folio</th><th>Fecha</th><th>Turno</th><th>Cajero apertura</th><th>Empleado cierre</th><th>Pagos efectivo</th><th>Tarjeta</th><th>Total cobrado</th><th>Esperado en caja</th><th>Contado</th><th>Diferencia</th><th>Estado</th><th>Detalle</th></tr></thead>
         <tbody id="<?= htmlspecialchars($tablaHistorialId) ?>">
             <?php foreach ($historialCortes as $corte): ?>
                 <?php $cerrado = $corte['estado'] === 'cerrado'; ?>
@@ -12,7 +12,6 @@
                     <td><?= htmlspecialchars($corte['cajero_cierre'] ?? '—') ?></td>
                     <td><?= $cerrado ? $moneda($corte['total_efectivo']) : '—' ?></td>
                     <td><?= $cerrado ? $moneda($corte['total_tarjeta']) : '—' ?></td>
-                    <td><?= $cerrado ? $moneda($corte['total_transferencia']) : '—' ?></td>
                     <td><?= $cerrado ? $moneda($corte['total_general']) : '—' ?></td>
                     <td><?= $cerrado ? $moneda($corte['efectivo_esperado']) : '—' ?></td>
                     <td><?= $cerrado ? $moneda($corte['efectivo_contado']) : '—' ?></td>
@@ -23,7 +22,7 @@
                 </tr>
             <?php endforeach; ?>
             <?php if (!$historialCortes): ?>
-                <tr><td colspan="14">No hay cortes diarios en este periodo.</td></tr>
+                <tr><td colspan="13">No hay cortes diarios en este periodo.</td></tr>
             <?php endif; ?>
         </tbody>
     </table>

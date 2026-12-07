@@ -1189,6 +1189,15 @@
   font-size: 12px;
 }
 
+/* Exito en verde y error en rojo */
+.corte-aviso--exito {
+  background: #2e7d32;
+}
+
+.corte-aviso--error {
+  background: #d32f2f;
+}
+
 .visualmente-oculto {
   position: absolute;
   width: 1px;

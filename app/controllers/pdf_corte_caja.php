@@ -147,7 +147,6 @@ $renderFilasCortes = static function (array $cortes) use ($escapar, $moneda, $mo
             . '<td>' . $escapar($corte['cajero_apertura']) . '</td>'
             . '<td class="numero">' . $escapar($moneda($corte['total_efectivo'])) . '</td>'
             . '<td class="numero">' . $escapar($moneda($corte['total_tarjeta'])) . '</td>'
-            . '<td class="numero">' . $escapar($moneda($corte['total_transferencia'])) . '</td>'
             . '<td class="numero">' . $escapar($moneda($corte['total_general'])) . '</td>'
             . '<td class="numero">' . $escapar($moneda($corte['efectivo_esperado'])) . '</td>'
             . '<td class="numero">' . $escapar($moneda($corte['efectivo_contado'])) . '</td>'
@@ -157,7 +156,7 @@ $renderFilasCortes = static function (array $cortes) use ($escapar, $moneda, $mo
 
     return $html !== ''
         ? $html
-        : '<tr><td colspan="11" class="vacio">No hay cortes diarios cerrados para este periodo.</td></tr>';
+        : '<tr><td colspan="10" class="vacio">No hay cortes diarios cerrados para este periodo.</td></tr>';
 };
 $filasHtml = '';
 $tituloPdf = '';
@@ -230,7 +229,6 @@ try {
             ['Pagos cobrados', $moneda($resumen['comercial'])],
             ['Efectivo', $moneda($resumen['efectivo'])],
             ['Tarjeta', $moneda($resumen['tarjeta'])],
-            ['Transferencias', $moneda($resumen['transferencia'])],
             ['Faltantes en arqueo', $moneda($resumen['faltantes_acumulados'])],
             ['Sobrantes en arqueo', $moneda($resumen['sobrantes_acumulados'])],
             ['Otros ingresos de caja', $moneda($resumen['movimientos']['ingreso manual'])],
@@ -242,7 +240,6 @@ try {
         $datosPagoGrafica = [
             ['Efectivo', (float) $resumen['efectivo'], '#493117'],
             ['Tarjeta', (float) $resumen['tarjeta'], '#a9875b'],
-            ['Transferencia', (float) $resumen['transferencia'], '#829b94'],
         ];
         $datosProductosGrafica = [];
         $filasProductos = '';
@@ -264,7 +261,7 @@ try {
             . '<table class="datos"><thead><tr>'
             . '<th>Folio</th><th>Fecha</th><th>Turno</th><th>Cajero</th>'
             . '<th class="numero">Efectivo</th><th class="numero">Tarjeta</th>'
-            . '<th class="numero">Transferencia</th><th class="numero">Total cobrado</th>'
+            . '<th class="numero">Total cobrado</th>'
             . '<th class="numero">Esperado</th><th class="numero">Contado</th><th class="numero">Diferencia</th>'
             . '</tr></thead><tbody>' . $filasHtml . '</tbody></table>'
             . '<h2>Productos que más ingresos generan</h2>'
@@ -325,7 +322,6 @@ try {
             ['Pagos cobrados', $moneda($resumen['comercial'])],
             ['Ingresos en efectivo', $moneda($resumen['efectivo'])],
             ['Ingresos con tarjeta', $moneda($resumen['tarjeta'])],
-            ['Ingresos por transferencia', $moneda($resumen['transferencia'])],
             ['Faltantes en arqueo', $moneda($resumen['faltantes_acumulados'])],
             ['Sobrantes en arqueo', $moneda($resumen['sobrantes_acumulados'])],
             ['Gastos operativos', $moneda($resumen['gastos_operativos'])],
@@ -335,7 +331,6 @@ try {
         $datosPagoGrafica = [
             ['Efectivo', (float) $resumen['efectivo'], '#493117'],
             ['Tarjeta', (float) $resumen['tarjeta'], '#a9875b'],
-            ['Transferencia', (float) $resumen['transferencia'], '#829b94'],
         ];
 
         $filasProductos = '';
@@ -358,7 +353,7 @@ try {
             . '<table class="datos"><thead><tr>'
             . '<th>Folio</th><th>Fecha</th><th>Turno</th><th>Cajero</th>'
             . '<th class="numero">Efectivo</th><th class="numero">Tarjeta</th>'
-            . '<th class="numero">Transferencia</th><th class="numero">Total cobrado</th>'
+            . '<th class="numero">Total cobrado</th>'
             . '<th class="numero">Esperado</th><th class="numero">Contado</th><th class="numero">Diferencia</th>'
             . '</tr></thead><tbody>' . $filasHtml . '</tbody></table>'
             . '<h2>Productos que más ingresos generan</h2>'
@@ -459,7 +454,6 @@ try {
             . '<table class="metricas"><tr>'
             . '<td class="metrica"><span>Efectivo</span><strong>' . $escapar($moneda($corte['total_efectivo'])) . '</strong></td>'
             . '<td class="metrica"><span>Tarjeta</span><strong>' . $escapar($moneda($corte['total_tarjeta'])) . '</strong></td>'
-            . '<td class="metrica"><span>Transferencia</span><strong>' . $escapar($moneda($corte['total_transferencia'])) . '</strong></td>'
             . '<td class="metrica"><span>Total cobrado</span><strong>' . $escapar($moneda($corte['total_general'])) . '</strong></td>'
             . '</tr></table>'
             . '<h2>Movimientos registrados</h2>'
