@@ -196,6 +196,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
     try
     {
         $objetoHora = DateTime::createFromFormat('g:i A', $horarioConsulta);
+        if (!$objetoHora || $objetoHora->format('g:i A') !== $horarioConsulta)
+        {
+            errorSession("El horario elegido no es válido. Elige uno de la lista.");
+        }
         $horaLimpia = $objetoHora->format('H:i:s');
         $fechaHoraFinal = $fecha . ' ' . $horaLimpia;
     }
@@ -204,6 +208,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && (($_GET['accion'] ?? '') === 'agend
         errorSession("La fecha ingresada no es válida. Revise el formato.");
     }
     
+
+    $servicioActivo = ConexionDB::obtenerConexion()->prepare("SELECT categoria FROM servicios WHERE id_servicio = ? AND estado = 1");
+    $servicioActivo->execute([(int)$servicio]);
+    $categoriaServicio = $servicioActivo->fetchColumn();
+    if ($categoriaServicio === false)
+    {
+        errorSession("El servicio elegido no existe o ya no está disponible.");
+    }
+    $puestoResponsable = $categoriaServicio === 'Estética' ? 'Estilista' : ($categoriaServicio === 'Salud' ? 'Veterinario' : '');
+    $idsResponsables = array_map('intval', array_column(ConexionesClientes::consultarEmpleadoPorPuesto($puestoResponsable), 'id_empleado'));
+    if (!in_array((int)$responsable, $idsResponsables, true))
+    {
+        errorSession("El responsable elegido no puede atender este servicio.");
+    }
 
     // La duracion es la del catalogo de servicios (igual que en el portal), no la que llega del formulario
     $duracionCatalogo = (int)ConexionesClientes::consutltarDuracinoServicio((int)$servicio);

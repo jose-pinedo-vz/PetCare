@@ -42,7 +42,7 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
         $esFutura = !empty($d['fecha']) && (strtotime((string)$d['fecha']) > time());
         $onclickConsulta = $esFutura ? 'onclick="return confirm(\'Esta cita está programada para una fecha futura (' . htmlspecialchars($d['fecha']) . '). ¿Desea iniciar la atención ahora?\');"' : '';
       ?>
-        <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
+        <tr data-nombre="<?php echo htmlspecialchars(mb_strtolower((string)$d['nombre'])); ?>" data-fecha="<?php echo htmlspecialchars(strtolower((string)$d['fecha'])); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
           <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td>
@@ -90,7 +90,7 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
       $estadocita = trim($d['estado_cita'] ?? '');
       if ($estadocita == "atendida" && in_array((int)$d['id_consulta'], $porCobrar))
       {?>
-        <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
+        <tr data-nombre="<?php echo htmlspecialchars(mb_strtolower((string)$d['nombre'])); ?>" data-fecha="<?php echo htmlspecialchars(strtolower((string)$d['fecha'])); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
           <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td><?php echo htmlspecialchars($d['fecha']); ?> </td>
@@ -114,7 +114,7 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
       $estadocita = trim($d['estado_cita'] ?? '');
       if ($estadocita == "cancelada" && $d['estado'] !== 'No asistio' && $d['estado'] !== 'No asistió')
       {?>
-        <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
+        <tr data-nombre="<?php echo htmlspecialchars(mb_strtolower((string)$d['nombre'])); ?>" data-fecha="<?php echo htmlspecialchars(strtolower((string)$d['fecha'])); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
           <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td><?php echo htmlspecialchars($d['fecha']); ?> </td>
@@ -134,7 +134,7 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
       {
         if ($d['estado'] === 'No asistio' || $d['estado'] === 'No asistió')
         {?>
-          <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
+          <tr data-nombre="<?php echo htmlspecialchars(mb_strtolower((string)$d['nombre'])); ?>" data-fecha="<?php echo htmlspecialchars(strtolower((string)$d['fecha'])); ?>">
             <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
             <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
             <td><?php echo htmlspecialchars($d['fecha']); ?> </td>

@@ -3,16 +3,23 @@
 // (ya se atendio o se cancelo) se regresa a Citas con el aviso.
 require_once __DIR__ . '/../models/conexion_db.php';
 
-function exigirCitaPendiente(int $idCita): void
+function exigirCitaPendiente(int $idCita, ?callable $servicioValido = null): void
 {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
     $estado = false;
+    $cita = false;
     if ($idCita > 0) {
-        $consulta = ConexionDB::obtenerConexion()->prepare("SELECT LOWER(TRIM(estado_cita)) FROM citas WHERE id_cita = ?");
+        $consulta = ConexionDB::obtenerConexion()->prepare("SELECT LOWER(TRIM(c.estado_cita)) AS estado, s.nombre, s.categoria FROM citas c LEFT JOIN servicios s ON s.id_servicio = c.servicio WHERE c.id_cita = ?");
         $consulta->execute([$idCita]);
-        $estado = $consulta->fetchColumn();
+        $cita = $consulta->fetch(PDO::FETCH_ASSOC);
+        $estado = $cita ? $cita['estado'] : false;
+    }
+    if ($estado === 'pendiente' && $servicioValido !== null && !$servicioValido((string)($cita['nombre'] ?? ''), (string)($cita['categoria'] ?? ''))) {
+        $_SESSION['error'] = 'Este formulario no corresponde al servicio de la cita.';
+        header('Location: ../views/citas.php');
+        exit();
     }
     if ($estado === 'pendiente') {
         return;

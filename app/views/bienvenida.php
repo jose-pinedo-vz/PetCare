@@ -1,3 +1,4 @@
+<?php if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'] ?? '')) { header('Location: login.php'); exit(); } ?>
 <?php
 function mostrarEncabezado( string $titulo)
 {

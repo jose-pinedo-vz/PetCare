@@ -42,6 +42,14 @@ function validar_datos_hotel(array $datos) {
         $errores[] = "El id de la mascota debe ser un valor mayor a 0.";
     }else if (!Hotel::existeMascota((int)$datos['id_mascota'])) {
         $errores[] = "El id de la mascota no existe en la base de datos.";
+    }else if ((int)($datos['id_cliente'] ?? 0) === 11) {
+        $errores[] = "Elige un cliente registrado; Público en general no puede reservar en el hotel.";
+    }else {
+        $duenoMascota = ConexionDB::obtenerConexion()->prepare("SELECT id_cliente FROM mascotas WHERE id_mascota = ? AND esta_activo + 0 = 1");
+        $duenoMascota->execute([(int)$datos['id_mascota']]);
+        if ((int)$duenoMascota->fetchColumn() !== (int)($datos['id_cliente'] ?? 0)) {
+            $errores[] = "La mascota no pertenece al cliente seleccionado o ya no está activa.";
+        }
     }
 
     // La mascota puede tener varias reservaciones si las fechas no se empalman

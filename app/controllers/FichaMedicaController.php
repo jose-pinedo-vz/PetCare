@@ -15,6 +15,9 @@ require_once __DIR__ . '/../models/fichaMedicaModelo.php';
 require_once __DIR__ . '/../models/citas.php';
 require_once __DIR__ . '/../controllers/ImagenController.php';
 
+require_once __DIR__ . '/cita_pendiente.php';
+exigirCitaPendiente($idConsultaFicha = (int)($_GET['id_consulta'] ?? $_POST['id_consulta'] ?? $_SESSION['id_consulta'] ?? 0), fn($n, $c) => $c === 'Salud' && $n !== 'Desparasitación');
+
 $ficha = new FichaMedica();
 $idUsuario = (int)($_SESSION['id_usuario'] ?? 0);
 $idVeterinario = $ficha->obtenerEmpleadoDeUsuario($idUsuario);

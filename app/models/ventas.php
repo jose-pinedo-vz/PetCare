@@ -148,7 +148,12 @@ class Ventas
             $subtotalVenta = 0;
             $ivaVenta = 0;
 
+            $esEntero = static fn($v): bool => is_int($v) || (is_string($v) && ctype_digit($v)) || (is_float($v) && floor($v) === $v);
+            $esNumero = static fn($v): bool => $v === null || $v === '' || (is_numeric($v) && is_finite((float)$v));
             foreach ($items as $item) {
+                if (!is_array($item) || !$esEntero($item['id_producto'] ?? null) || !$esEntero($item['cantidad'] ?? null) || !$esNumero($item['descuento'] ?? null)) {
+                    throw new Exception('Producto, cantidad o descuento no válidos.');
+                }
                 $idProducto = (int)($item['id_producto'] ?? 0);
                 $cantidad = (int)($item['cantidad'] ?? 0);
                 $descuento = (float)($item['descuento'] ?? 0);
@@ -229,6 +234,9 @@ class Ventas
             $vistosServ = [];
             foreach ($servicios as $serv) {
                 if (!is_array($serv)) {
+                    throw new Exception('Servicio o descuento no válidos.');
+                }
+                if (!$esEntero($serv['id_servicio'] ?? null) || !$esEntero($serv['id_cita'] ?? 0) || !$esNumero($serv['descuento'] ?? null)) {
                     throw new Exception('Servicio o descuento no válidos.');
                 }
                 $idServicio = (int)($serv['id_servicio'] ?? 0);

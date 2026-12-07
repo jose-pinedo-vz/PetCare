@@ -33,7 +33,7 @@ function errorSession($mensaje)
 
 if ($_SERVER["REQUEST_METHOD"] === "POST")
 {
-    exigirCitaPendiente((int)($_POST['id_cita'] ?? 0));
+    exigirCitaPendiente((int)($_POST['id_cita'] ?? 0), fn($n, $c) => $n === 'Desparasitación');
     revisarCamposServicio(function ($mensaje) { errorSession($mensaje, (int)($_POST['id_cita'] ?? 0)); });
 
     $id_cita = $_POST['id_cita'] ?? '';

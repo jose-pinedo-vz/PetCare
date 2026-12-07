@@ -31,7 +31,7 @@ function errorSession($mensaje, $id_cita)
 
 if ($_SERVER["REQUEST_METHOD"] === "POST")
 {
-    exigirCitaPendiente((int)($_POST['id_cita'] ?? 0));
+    exigirCitaPendiente((int)($_POST['id_cita'] ?? 0), fn($n, $c) => $n === 'Corte de pelo' && $c !== 'Salud');
     revisarCamposServicio(function ($mensaje) { errorSession($mensaje, (int)($_POST['id_cita'] ?? 0)); });
     $id_cita = trim($_POST['id_cita'] ?? '');
     $tipoCorte = trim($_POST['Tipo'] ?? '');

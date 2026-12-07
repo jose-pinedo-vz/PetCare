@@ -45,8 +45,7 @@ class Hotel
         $stmt = $conexion->prepare(
             "SELECT 1
              FROM hotel
-             WHERE cliente = ?
-               AND mascota = ?
+             WHERE mascota = ?
                AND LOWER(TRIM(estado)) IN (
                    'por pagar',
                    'pagado',
@@ -60,7 +59,7 @@ class Hotel
                AND ? > fecha_entrada
              LIMIT 1"
         );
-        $stmt->execute([$idCliente, $idMascota, $entrada, $salida]);
+        $stmt->execute([$idMascota, $entrada, $salida]);
         return (bool) $stmt->fetchColumn();
     }
 
