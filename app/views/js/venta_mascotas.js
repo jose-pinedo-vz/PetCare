@@ -5,8 +5,7 @@
 
     const form = document.getElementById('formEntregarMascota');
     const resumen = document.getElementById('resumenEntregaMascota');
-    const inputTel = document.getElementById('telefonoClienteMascota');
-    const textoCliente = document.getElementById('clienteMascotaEncontrado');
+    const selCliente = document.getElementById('clienteMascota');
     const inputNombre = document.getElementById('nombreMascotaNueva');
     const selTamanio = document.getElementById('tamanioMascotaNueva');
     const bloqueCobro = document.getElementById('cobroMascota');
@@ -18,13 +17,13 @@
     const dinero = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 
     let fila = null;
-    let idCliente = 0;
 
     // Mensaje que quedo de la operacion anterior
     try {
         const guardado = sessionStorage.getItem('mensajeMascotas');
         if (guardado && mensaje) {
             mensaje.textContent = guardado;
+            mensaje.classList.add('msg-success');
             sessionStorage.removeItem('mensajeMascotas');
         }
     } catch (e) {}
@@ -57,8 +56,6 @@
 
     function limpiar() {
         form.reset();
-        idCliente = 0;
-        textoCliente.textContent = '';
         mostrarError('');
         btnConfirmar.disabled = false;
         verMetodo();
@@ -78,12 +75,12 @@
             selTamanio.value = fila.dataset.tamanio || '';
             selTamanio.disabled = true;
             modal.showModal();
-            inputTel.focus();
+            selCliente.focus();
         });
     });
 
     // Solo numeros en telefono, tarjeta y CVV
-    ['telefonoClienteMascota', 'numeroTarjetaMascota', 'cvvTarjetaMascota'].forEach(function (id) {
+    ['numeroTarjetaMascota', 'cvvTarjetaMascota'].forEach(function (id) {
         document.getElementById(id).addEventListener('input', function (e) {
             e.target.value = e.target.value.replace(/\D/g, '');
         });
@@ -91,29 +88,6 @@
     // El aviso se quita en cuanto se corrige algun dato
     form.addEventListener('input', function () {
         mostrarError('');
-    });
-
-    // Si cambia el telefono hay que volver a buscar
-    inputTel.addEventListener('input', function () {
-        idCliente = 0;
-        textoCliente.textContent = '';
-    });
-
-    document.getElementById('buscarClienteMascota').addEventListener('click', async function () {
-        mostrarError('');
-        if (!/^\d{10}$/.test(inputTel.value)) {
-            mostrarError('Escribe el teléfono de 10 dígitos del cliente.');
-            return;
-        }
-        const r = await llamar({ accion: 'buscar_cliente', telefono: inputTel.value });
-        if (!r.ok) {
-            idCliente = 0;
-            textoCliente.textContent = '';
-            mostrarError(r.error + ' Regístralo primero en Clientes.');
-            return;
-        }
-        idCliente = r.cliente.id_cliente;
-        textoCliente.textContent = 'Cliente: ' + r.cliente.nombre + ' ' + r.cliente.apellido;
     });
 
     selMetodo.addEventListener('change', verMetodo);
@@ -124,8 +98,9 @@
         e.preventDefault();
         mostrarError('');
         if (!fila) return;
+        const idCliente = Number(selCliente.value) || 0;
         if (!idCliente) {
-            mostrarError('Busca y selecciona un cliente registrado.');
+            mostrarError('Selecciona un cliente registrado.');
             return;
         }
         const nombre = inputNombre.value.trim();

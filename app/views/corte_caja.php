@@ -61,7 +61,7 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Veterinaria PetCare - Corte de caja</title>
     <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
-    <link rel="stylesheet" href="css/corte_caja.css?v=20261206">
+    <link rel="stylesheet" href="css/corte_caja.css?v=20261207">
 </head>
 <body class="<?= $detalleCorte ? 'corte-detalle-abierto' : '' ?>">
     <div class="layout">
@@ -85,7 +85,8 @@ $mensajeMotivoCaja = $motivosAccesoCaja[$motivoAccesoCaja] ?? 'Tu cuenta no tien
             </header>
 
             <?php if ($avisoFlash): ?>
-                <p class="corte-aviso" role="status"><?= htmlspecialchars($avisoFlash['mensaje']) ?></p>
+                <?php $tipoAviso = in_array($avisoFlash['tipo'] ?? '', ['exito', 'error'], true) ? $avisoFlash['tipo'] : 'info'; ?>
+                <p class="corte-aviso corte-aviso--<?= $tipoAviso ?>" role="<?= $tipoAviso === 'error' ? 'alert' : 'status' ?>"><?= htmlspecialchars($avisoFlash['mensaje']) ?></p>
             <?php endif; ?>
 
             <?php if (!$puedeOperarCaja): ?>

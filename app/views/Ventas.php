@@ -78,6 +78,7 @@ $totalPedidosPorPagar = array_sum(array_column($pedidosEntregados, 'total'));
 require_once __DIR__ . '/../models/VentaMascotas.php';
 $mascotasVenta = VentaMascotas::disponibles();
 $puedeVenderMascotas = in_array($rolSesion, VentaMascotas::ROLES, true);
+$clientesMascota = $puedeVenderMascotas ? VentaMascotas::clientesActivos() : [];
 $rutaFotoAnimal = function (string $foto): string {
     $foto = trim($foto);
     if ($foto === '' || $foto === 'Sin foto') return '';
@@ -266,6 +267,7 @@ $rutaFotoAnimal = function (string $foto): string {
                                 <?php if (empty($serviciosCitas)): ?>
                                     <tr><td colspan="8">No hay citas por cobrar.</td></tr>
                                 <?php endif; ?>
+                                <tr id="sinResultadosPagoServicio" hidden><td colspan="8">No se encontró ningún pago con eso.</td></tr>
                                 <?php foreach ($serviciosCitas as $ps):
                                     $clsEstado = $ps['estado'] === 'pagado' ? 'pagada' : ($ps['estado'] === 'parcial' ? 'parcial' : ($ps['estado'] === 'devolver' ? 'cancelada' : 'pendiente'));
                                     $txtEstado = ['pagado' => 'Pagado', 'parcial' => 'Abono parcial', 'devolver' => 'Por devolver', 'pendiente' => 'Por pagar'][$ps['estado']];
@@ -358,6 +360,7 @@ $rutaFotoAnimal = function (string $foto): string {
                                 <?php if (empty($serviciosHotel)): ?>
                                     <tr><td colspan="8">No hay reservaciones de hotel.</td></tr>
                                 <?php endif; ?>
+                                <tr id="sinResultadosPagoHotel" hidden><td colspan="8">No se encontró ninguna reservación con eso.</td></tr>
                                 <?php foreach ($serviciosHotel as $ph):
                                     $clsEstadoH = $ph['estado'] === 'pagado' ? 'pagada' : ($ph['estado'] === 'parcial' ? 'parcial' : ($ph['estado'] === 'devolver' ? 'cancelada' : 'pendiente'));
                                     $txtEstadoH = ['pagado' => 'Pagado', 'parcial' => 'Abono parcial', 'devolver' => 'Por devolver', 'pendiente' => 'Por pagar'][$ph['estado']];
@@ -435,6 +438,7 @@ $rutaFotoAnimal = function (string $foto): string {
                                 <?php if (empty($pedidosPorPagar)): ?>
                                     <tr id="sinPedidosPorPagar"><td colspan="7">No hay pedidos por pagar.</td></tr>
                                 <?php endif; ?>
+                                <tr id="sinResultadosPagoPedido" hidden><td colspan="7">No se encontró ningún pedido con eso.</td></tr>
                                 <?php foreach ($pedidosPorPagar as $pp): $porRecibir = $pp['estado'] !== 'entregado'; ?>
                                 <tr data-id="<?= (int)$pp['id'] ?>" data-total="<?= $pp['total'] ?>" data-proveedor="<?= htmlspecialchars((string)$pp['proveedor']) ?>" data-ya-cobrado="<?= !empty($pp['ya_cobrado']) ? '1' : '0' ?>">
                                     <td><?= $pp['fecha'] ? date('d/m/Y', strtotime($pp['fecha'])) : '' ?></td>
@@ -698,12 +702,16 @@ $rutaFotoAnimal = function (string $foto): string {
         </div>
         <form class="pago-servicio-formulario" id="formEntregarMascota" novalidate>
             <p id="resumenEntregaMascota" style="font-weight:600"></p>
-            <label class="label-campo" for="telefonoClienteMascota">Teléfono del cliente registrado *</label>
-            <div style="display:flex;gap:8px">
-                <input class="campo" id="telefonoClienteMascota" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10 dígitos" required>
-                <button class="btn btn-info btn-chico" id="buscarClienteMascota" type="button">Buscar</button>
-            </div>
-            <p id="clienteMascotaEncontrado" class="pago-nota"></p>
+            <label class="label-campo" for="clienteMascota">Cliente *</label>
+            <select class="campo" id="clienteMascota" required>
+                <option value="">Selecciona un cliente...</option>
+                <?php foreach ($clientesMascota as $cli): ?>
+                    <option value="<?= (int)$cli['id_cliente'] ?>"><?= htmlspecialchars(trim($cli['nombre'] . ' ' . $cli['apellido']) . ' · ' . $cli['telefono'], ENT_QUOTES, 'UTF-8') ?></option>
+                <?php endforeach; ?>
+            </select>
+            <?php if (empty($clientesMascota)): ?>
+                <p class="pago-nota">No hay clientes registrados. Regístralo primero en Clientes.</p>
+            <?php endif; ?>
             <label class="label-campo" for="nombreMascotaNueva">Nombre de la mascota *</label>
             <input class="campo" id="nombreMascotaNueva" type="text" maxlength="20" placeholder="Nombre que le pone el cliente" required>
             <label class="label-campo" for="tamanioMascotaNueva">Tamaño *</label>
@@ -800,6 +808,14 @@ $rutaFotoAnimal = function (string $foto): string {
             } catch (e) {
                 return { ok: false, error: 'No se pudo conectar con el servidor.' };
             }
+        }
+
+        // Aviso en verde si salio bien y en rojo si es error
+        function pintarAviso(el, texto, esError) {
+            if (!el) return;
+            el.textContent = texto;
+            el.classList.remove('msg-success', 'msg-error');
+            if (texto) el.classList.add(esError ? 'msg-error' : 'msg-success');
         }
 
         function recargarCon(mensaje, hash) {
@@ -1179,6 +1195,8 @@ $rutaFotoAnimal = function (string $foto): string {
                     (!tipo || fila.dataset.tipo === tipo) && (!estado || fila.dataset.estado === estado);
                 fila.hidden = !coincide;
             });
+            // Aviso si nada coincide
+            document.getElementById('sinResultadosPagoServicio').hidden = filasSoloServicios.length === 0 || filasSoloServicios.some(f => !f.hidden);
         }
         ['buscarPagoServicio', 'filtroTipoServicio', 'filtroEstadoPago'].forEach((id) => {
             document.getElementById(id).addEventListener('input', filtrarPagosServicio);
@@ -1191,6 +1209,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 const texto = normalizarTextoBusqueda(fila.textContent);
                 fila.hidden = !((palabras.length === 0 || palabras.every(p => texto.includes(p))) && (!estado || fila.dataset.estado === estado));
             });
+            document.getElementById('sinResultadosPagoHotel').hidden = filasSoloHotel.length === 0 || filasSoloHotel.some(f => !f.hidden);
         }
         ['buscarPagoHotel', 'filtroEstadoHotel'].forEach((id) => {
             document.getElementById(id).addEventListener('input', filtrarPagosHotel);
@@ -1204,7 +1223,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 const destino = document.getElementById(hash === '#pagos-externos' ? 'mensajePagoExterno' : hash === '#pagos-pedidos' ? 'mensajePagoPedido' : (hash === '#pagos-empleados' ? 'mensajePagoEmpleado' : (hash === '#pagos-hotel' ? 'mensajePagoHotel' : 'mensajePagoServicio')));
                 if (destino) {
                     // El aviso se pone arriba de la tabla para verlo sin bajar
-                    destino.textContent = mensaje;
+                    pintarAviso(destino, mensaje, false);
                     const tabla = destino.parentElement ? destino.parentElement.querySelector('table') : null;
                     const bloque = tabla ? (tabla.closest('.tabla-contenedor, .tabla-scroll, div') || tabla) : null;
                     if (bloque && bloque.parentElement === destino.parentElement) bloque.before(destino);
@@ -1222,7 +1241,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 boton.disabled = true;
                 const r = await llamarPagos({ accion: 'meter_pago_externo', tipo: fila.dataset.tipo, id: Number(fila.dataset.id) });
                 if (!r.ok) {
-                    document.getElementById('mensajePagoExterno').textContent = r.error || 'No se pudo meter el pago a caja.';
+                    pintarAviso(document.getElementById('mensajePagoExterno'), r.error || 'No se pudo meter el pago a caja.', true);
                     boton.disabled = false;
                     return;
                 }
@@ -1257,7 +1276,7 @@ $rutaFotoAnimal = function (string $foto): string {
             empleadoPagoSeleccionado = fila;
             const monto = Number(fila.dataset.pago);
             if (!(monto > 0)) {
-                document.getElementById('mensajePagoEmpleado').textContent = 'Captura primero el sueldo del empleado.';
+                pintarAviso(document.getElementById('mensajePagoEmpleado'), 'Captura primero el sueldo del empleado.', true);
                 return;
             }
             if (false) {
@@ -1270,7 +1289,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 return;
             }
 
-            document.getElementById('mensajePagoEmpleado').textContent = '';
+            pintarAviso(document.getElementById('mensajePagoEmpleado'), '', false);
             document.getElementById('resumenPagoEmpleado').textContent =
                 `¿Confirmas el pago en efectivo de ${monedaCaja.format(monto)} a ${fila.dataset.empleado}?`;
             modalConfirmarPagoEmpleado.showModal();
@@ -1311,7 +1330,7 @@ $rutaFotoAnimal = function (string $foto): string {
             llamarPagos({ accion: 'abonar_caja', monto: importe, concepto }).then((r) => {
                 modalAbonoCaja.close();
                 if (!r.ok) {
-                    document.getElementById('mensajePagoEmpleado').textContent = r.error || 'No se pudo registrar el abono.';
+                    pintarAviso(document.getElementById('mensajePagoEmpleado'), r.error || 'No se pudo registrar el abono.', true);
                     return;
                 }
                 recargarCon(`Abono de ${monedaCaja.format(importe)} registrado en caja.`, '#pagos-empleados');
@@ -1326,7 +1345,7 @@ $rutaFotoAnimal = function (string $foto): string {
             llamarPagos({ accion: 'pagar_empleado', id_empleado: Number(fila.dataset.id), periodo: periodoNomina }).then((r) => {
                 modalConfirmarPagoEmpleado.close();
                 if (!r.ok) {
-                    document.getElementById('mensajePagoEmpleado').textContent = r.error || 'No se pudo registrar el pago.';
+                    pintarAviso(document.getElementById('mensajePagoEmpleado'), r.error || 'No se pudo registrar el pago.', true);
                     // Sin efectivo suficiente: se ofrece el abono a caja
                     if (/efectivo suficiente/i.test(r.error || '')) {
                         inputAbonoCaja.value = '';
@@ -1352,12 +1371,12 @@ $rutaFotoAnimal = function (string $foto): string {
                 }
                 llamarPagos({ accion: 'guardar_sueldo', id_empleado: Number(fila.dataset.id), sueldo: valor }).then((r) => {
                     if (!r.ok) {
-                        document.getElementById('mensajePagoEmpleado').textContent = r.error || 'No se pudo guardar el sueldo.';
+                        pintarAviso(document.getElementById('mensajePagoEmpleado'), r.error || 'No se pudo guardar el sueldo.', true);
                         return;
                     }
                     fila.dataset.pago = valor.toFixed(2);
                     actualizarResumenEmpleados();
-                    document.getElementById('mensajePagoEmpleado').textContent = 'Sueldo guardado.';
+                    pintarAviso(document.getElementById('mensajePagoEmpleado'), 'Sueldo guardado.', false);
                 });
             });
         });
@@ -1375,6 +1394,7 @@ $rutaFotoAnimal = function (string $foto): string {
             filasPagoPedido.forEach((fila) => {
                 fila.hidden = !fila.textContent.toLocaleLowerCase('es').includes(texto);
             });
+            document.getElementById('sinResultadosPagoPedido').hidden = filasPagoPedido.length === 0 || filasPagoPedido.some(f => !f.hidden);
         });
 
         filasPagoPedido.forEach((fila) => {
@@ -1385,7 +1405,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 const codigo = fila.cells[1].textContent.trim();
                 const yaCobrado = fila.dataset.yaCobrado === '1';
                 if (!(total > 0) && !yaCobrado) {
-                    mensajePagoPedido.textContent = 'El pedido no tiene un total válido.';
+                    pintarAviso(mensajePagoPedido, 'El pedido no tiene un total válido.', true);
                     return;
                 }
                 if (false) {
@@ -1393,7 +1413,7 @@ $rutaFotoAnimal = function (string $foto): string {
                         `No hay efectivo suficiente en caja para pagar el pedido ${codigo} (${monedaCaja.format(total)}).`;
                     return;
                 }
-                mensajePagoPedido.textContent = '';
+                pintarAviso(mensajePagoPedido, '', false);
                 pedidoPagoSeleccionado = fila;
                 document.getElementById('resumenPagoPedido').textContent = yaCobrado
                     ? `El pedido ${codigo} ya se cobró de la caja al recibirlo. ¿Lo marcas como pagado sin volver a cobrar?`
@@ -1413,7 +1433,7 @@ $rutaFotoAnimal = function (string $foto): string {
                 boton.disabled = false;
                 modalConfirmarPagoPedido.close();
                 if (!r.ok) {
-                    mensajePagoPedido.textContent = r.error || 'No se pudo registrar el pago del pedido.';
+                    pintarAviso(mensajePagoPedido, r.error || 'No se pudo registrar el pago del pedido.', true);
                     return;
                 }
                 recargarCon(r.ya_cobrado

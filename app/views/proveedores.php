@@ -54,7 +54,7 @@ unset($_SESSION['error_proveedores']);
             <div class="barra-acciones-busqueda">
                 <div class="busqueda-barra" role="search">
                     <label class="visualmente-oculto" for="buscarProveedor">Buscar proveedor</label>
-                    <input class="campo buscador-inteligente" id="buscarProveedor" data-sin-resultados="sinResultadosProveedor" type="search" placeholder="Buscar por datos del proveedor..." autocomplete="off">
+                    <input class="campo buscador-inteligente" id="buscarProveedor" data-filas="tbody tr[data-proveedor]" type="search" placeholder="Buscar por datos del proveedor..." autocomplete="off">
                 </div>
                 <div class="barra-acciones">
                     <button type="button" class="btn btn-secundario" id="btnEliminados">Proveedores eliminados</button>
