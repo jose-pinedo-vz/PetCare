@@ -22,8 +22,10 @@
     $motivo = Cliente::motivoNoEliminable($id);
     if ($motivo !== null) {
         $_SESSION['error'] = $motivo;
+    } elseif (Cliente::eliminar($id)) {
+        $_SESSION['exito_cliente'] = 'Cliente eliminado. Sus mascotas también se dieron de baja.';
     } else {
-        Cliente::eliminar($id);
+        $_SESSION['error'] = 'No se pudo eliminar el cliente. Intenta de nuevo.';
     }
 
     header('Location: ../views/clientes.php');
