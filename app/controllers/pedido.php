@@ -240,11 +240,62 @@ try {
         if (!Pedidos::cancelarPedido($idPedido)) {
             $responder(409, ['ok' => false, 'mensaje' => 'Solo se pueden cancelar pedidos pendientes.']);
         }
-        $responder(200, ['ok' => true, 'mensaje' => 'El pedido se canceló correctamente.']);
+        $avisoProveedor = avisarCancelacionProveedor($idPedido)
+            ? ' Se avisó al proveedor por correo.'
+            : ' No se pudo avisar al proveedor por correo; avísale por teléfono.';
+        $responder(200, ['ok' => true, 'mensaje' => 'El pedido se canceló correctamente.' . $avisoProveedor]);
     }
 
     $responder(400, ['ok' => false, 'mensaje' => 'La acción solicitada no es válida.']);
 } catch (Throwable $e) {
     error_log('Error en el controlador de pedidos: ' . $e->getMessage());
     $responder(500, ['ok' => false, 'mensaje' => 'No se pudo completar la operación. Verifica la conexión y la estructura de la base de datos.']);
+}
+
+// Avisa por correo al proveedor que su orden de compra se cancelo
+function avisarCancelacionProveedor(int $idPedido): bool
+{
+    try {
+        $db = ConexionDB::obtenerConexion();
+        $stmt = $db->prepare(
+            "SELECT p.nombre_comercial, p.razon_social, p.correo
+             FROM orden_compra o INNER JOIN proveedores p ON p.id_proveedor = o.id_proveedor
+             WHERE o.clave_compra = ?"
+        );
+        $stmt->execute([$idPedido]);
+        $prov = $stmt->fetch(PDO::FETCH_ASSOC);
+        $correo = trim((string)($prov['correo'] ?? ''));
+        if (!$prov || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+        $nombre = trim((string)($prov['nombre_comercial'] ?: $prov['razon_social']));
+
+        require_once __DIR__ . '/../../vendor/autoload.php';
+        $configuracion = require __DIR__ . '/../../config_correo.php';
+        $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+        $mail->isSMTP();
+        $mail->CharSet = 'UTF-8';
+        $mail->Host = (string)$configuracion['host'];
+        $mail->SMTPAuth = true;
+        $mail->Username = (string)$configuracion['username'];
+        $mail->Password = (string)$configuracion['password'];
+        $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port = (int)$configuracion['port'];
+        $mail->setFrom($mail->Username, (string)($configuracion['from_name'] ?? 'PetCare'));
+        $mail->addAddress($correo, $nombre);
+        $mail->addReplyTo($mail->Username, (string)($configuracion['from_name'] ?? 'PetCare'));
+        $mail->Subject = 'Cancelación de la orden de compra ORD-' . $idPedido . ' - PetCare';
+        $mail->isHTML(true);
+        $nombreSeguro = htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8');
+        $mail->Body = '<p>Estimado/a ' . $nombreSeguro . ':</p>'
+            . '<p>Le informamos que la orden de compra <strong>ORD-' . $idPedido . '</strong> fue <strong>cancelada</strong>. '
+            . 'Por favor no la surta. Si ya la envió, comuníquese con nosotros.</p><p>Atentamente,<br>Veterinaria PetCare</p>';
+        $mail->AltBody = 'Estimado/a ' . $nombre . ': la orden de compra ORD-' . $idPedido
+            . ' fue cancelada. Por favor no la surta. Si ya la envió, comuníquese con nosotros. Veterinaria PetCare';
+        $mail->send();
+        return true;
+    } catch (Throwable $e) {
+        error_log('No se pudo avisar la cancelacion al proveedor: ' . $e->getMessage());
+        return false;
+    }
 }
