@@ -58,7 +58,7 @@ $animales = Publico::mascotasDisponibles();
             <?php endforeach; ?>
         </div>
         <!-- Lo muestra buscador_inteligente.js cuando lo escrito no coincide con ninguna tarjeta -->
-        <p class="aviso" id="sin-resultados" hidden>No encontramos mascotas con esa búsqueda.</p>
+        <p class="aviso" id="sin-resultados" hidden>No se encontró ninguna mascota con eso.</p>
         <?php if (empty($animales)): ?>
             <p class="aviso">Por ahora no hay mascotas en adopción o venta.</p>
         <?php endif; ?>

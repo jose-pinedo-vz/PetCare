@@ -53,7 +53,7 @@ $productos = Publico::productos();
             <?php endforeach; ?>
         </div>
         <!-- Lo muestra buscador_inteligente.js cuando lo escrito no coincide con ninguna tarjeta -->
-        <p class="aviso" id="sin-resultados" hidden>No encontramos productos con esa búsqueda.</p>
+        <p class="aviso" id="sin-resultados" hidden>No se encontró ningún producto con eso.</p>
         <?php if (empty($productos)): ?>
             <p class="aviso">Por ahora no hay productos para mostrar.</p>
         <?php endif; ?>

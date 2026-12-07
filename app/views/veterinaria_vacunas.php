@@ -449,7 +449,7 @@ if (cuerpoTablaVacunas && buscarVacuna) {
 
     filaSinResultados.innerHTML = `
         <td colspan="3" style="text-align: center;">
-            No se encontraron vacunas con esa búsqueda.
+            No se encontró ninguna vacuna con eso.
         </td>
     `;
 

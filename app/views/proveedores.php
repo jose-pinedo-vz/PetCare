@@ -96,7 +96,7 @@ unset($_SESSION['error_proveedores']);
                                 <tr><td colspan="8">No hay proveedores registrados.</td></tr>
                             <?php endif; ?>
                             <tr id="sinResultadosProveedor" hidden>
-                                <td colspan="8">No hay coincidencias para la búsqueda.</td>
+                                <td colspan="8">No se encontró ningún proveedor con eso.</td>
                             </tr>
                     </tbody>
                 </table>
@@ -145,7 +145,7 @@ unset($_SESSION['error_proveedores']);
   <footer>
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
-  <script src="js/buscador_inteligente.js?v=20261206"></script>
+  <script src="js/buscador_inteligente.js?v=20261207"></script>
   <script>
     const buscarProveedor = document.getElementById('buscarProveedor');
     document.getElementById('btnEliminados')?.addEventListener('click', () => {

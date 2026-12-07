@@ -225,7 +225,7 @@ $usuario=$_SESSION['usuario'];
     </div>
   </div>
 
-  <script src="js/buscador_inteligente.js?v=20261206"></script>
+  <script src="js/buscador_inteligente.js?v=20261207"></script>
   <script src="js/visor_imagen.js?v=20261206"></script>
   <script>
     document.getElementById('btnMascotasDesactivadas')?.addEventListener('click', () => {
@@ -250,7 +250,7 @@ $usuario=$_SESSION['usuario'];
       const cuerpo = document.querySelector('.tabla-envoltura tbody');
       if (!buscador || !cuerpo) return;
       const sinResultados = document.createElement('tr');
-      sinResultados.innerHTML = '<td colspan="7">No se encontraron mascotas con esa búsqueda.</td>';
+      sinResultados.innerHTML = '<td colspan="7">No se encontró ninguna mascota con eso.</td>';
       sinResultados.style.display = 'none';
       cuerpo.appendChild(sinResultados);
       const revisar = () => {

@@ -218,7 +218,7 @@ if (empty($_SESSION['csrf_inventario'])) {
                         </tr>
                       <?php endif; ?>
                   <?php endforeach; ?>
-                  <tr id="sinResultadosInventario" hidden><td colspan="6">No se encontraron productos con esa búsqueda.</td></tr>
+                  <tr id="sinResultadosInventario" hidden><td colspan="6">No se encontró ningún producto con eso.</td></tr>
               <?php else: ?>
                   <tr><td colspan="6">No hay productos registrados.</td></tr>
               <?php endif; ?>
@@ -376,7 +376,7 @@ if (empty($_SESSION['csrf_inventario'])) {
         });
     </script>
 
-    <script src="js/buscador_inteligente.js?v=20261206"></script>
+    <script src="js/buscador_inteligente.js?v=20261207"></script>
 </body>
 
 </html>

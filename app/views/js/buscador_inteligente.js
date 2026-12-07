@@ -2,9 +2,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const normalizar = (texto) => (texto || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     const buscador = document.querySelector(".buscador-inteligente");
     // Por defecto filtra filas de tabla; otra página puede indicar qué filtrar con data-filas (ej. tarjetas)
-    const filas = document.querySelectorAll(buscador?.dataset.filas || ".tabla-envoltura tbody tr");
     // Opcional: data-sin-resultados con el id de un mensaje que se muestra si nada coincide
     const sinResultados = document.getElementById(buscador?.dataset.sinResultados || "");
+    // El mensaje de "no se encontró" no se filtra como si fuera una fila más
+    const filas = [...document.querySelectorAll(buscador?.dataset.filas || ".tabla-envoltura tbody tr")].filter(f => f !== sinResultados);
 
     if (buscador && filas.length > 0) {
         buscador.addEventListener("input", (e) => {

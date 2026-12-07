@@ -202,7 +202,7 @@ $listaUsuarios = UsuariosDB::obtenerTodosUsuarios(ConexionDB::obtenerConexion())
               </tbody>
             </table>
             <p id="sin-coincidencias" style="display: none; padding: 14px; text-align: center; color: #666;">
-              No hay registros que coincidan con los filtros seleccionados.
+              No se encontró ningún usuario con eso.
             </p>
           </div> 
         </div>  

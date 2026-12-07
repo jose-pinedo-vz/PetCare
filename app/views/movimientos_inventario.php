@@ -127,7 +127,7 @@ $escaparMovimiento = static fn ($valor): string => htmlspecialchars((string) $va
         </div>
 
         <p class="movimientos-sin-resultados" id="sin-movimientos" <?= $totalMovimientos === 0 ? '' : 'hidden' ?>>
-          <?= $errorMovimientos ? 'No hay movimientos disponibles.' : 'No hay movimientos que coincidan con los filtros.' ?>
+          <?= $errorMovimientos ? 'No hay movimientos disponibles.' : 'No se encontró ningún movimiento con eso.' ?>
         </p>
         <div class="movimiento-paginacion" aria-live="polite">
           <span id="resumen-movimientos">Mostrando <?= $totalMovimientos ?> de <?= $totalMovimientos ?> movimientos</span>

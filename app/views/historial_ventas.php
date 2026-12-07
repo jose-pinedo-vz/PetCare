@@ -9,7 +9,7 @@ requiereRol(['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Historial de ventas - PetCare</title>
-    <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
+    <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261207">
 </head>
 <body>
     <div class="layout">
@@ -113,6 +113,6 @@ requiereRol(['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero']);
             </dialog>
         </main>
     </div>
-    <script src="js/historial_ventas.js?v=20261206"></script>
+    <script src="js/historial_ventas.js?v=20261207b"></script>
 </body>
 </html>

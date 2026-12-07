@@ -267,7 +267,7 @@ $rutaFotoAnimal = function (string $foto): string {
                                 <?php if (empty($serviciosCitas)): ?>
                                     <tr><td colspan="8">No hay citas por cobrar.</td></tr>
                                 <?php endif; ?>
-                                <tr id="sinResultadosPagoServicio" hidden><td colspan="8">No se encontraron pagos con esa búsqueda.</td></tr>
+                                <tr id="sinResultadosPagoServicio" hidden><td colspan="8">No se encontró ningún pago con eso.</td></tr>
                                 <?php foreach ($serviciosCitas as $ps):
                                     $clsEstado = $ps['estado'] === 'pagado' ? 'pagada' : ($ps['estado'] === 'parcial' ? 'parcial' : ($ps['estado'] === 'devolver' ? 'cancelada' : 'pendiente'));
                                     $txtEstado = ['pagado' => 'Pagado', 'parcial' => 'Abono parcial', 'devolver' => 'Por devolver', 'pendiente' => 'Por pagar'][$ps['estado']];
@@ -360,7 +360,7 @@ $rutaFotoAnimal = function (string $foto): string {
                                 <?php if (empty($serviciosHotel)): ?>
                                     <tr><td colspan="8">No hay reservaciones de hotel.</td></tr>
                                 <?php endif; ?>
-                                <tr id="sinResultadosPagoHotel" hidden><td colspan="8">No se encontraron reservaciones con esa búsqueda.</td></tr>
+                                <tr id="sinResultadosPagoHotel" hidden><td colspan="8">No se encontró ninguna reservación con eso.</td></tr>
                                 <?php foreach ($serviciosHotel as $ph):
                                     $clsEstadoH = $ph['estado'] === 'pagado' ? 'pagada' : ($ph['estado'] === 'parcial' ? 'parcial' : ($ph['estado'] === 'devolver' ? 'cancelada' : 'pendiente'));
                                     $txtEstadoH = ['pagado' => 'Pagado', 'parcial' => 'Abono parcial', 'devolver' => 'Por devolver', 'pendiente' => 'Por pagar'][$ph['estado']];
@@ -438,7 +438,7 @@ $rutaFotoAnimal = function (string $foto): string {
                                 <?php if (empty($pedidosPorPagar)): ?>
                                     <tr id="sinPedidosPorPagar"><td colspan="7">No hay pedidos por pagar.</td></tr>
                                 <?php endif; ?>
-                                <tr id="sinResultadosPagoPedido" hidden><td colspan="7">No se encontraron pedidos con esa búsqueda.</td></tr>
+                                <tr id="sinResultadosPagoPedido" hidden><td colspan="7">No se encontró ningún pedido con eso.</td></tr>
                                 <?php foreach ($pedidosPorPagar as $pp): $porRecibir = $pp['estado'] !== 'entregado'; ?>
                                 <tr data-id="<?= (int)$pp['id'] ?>" data-total="<?= $pp['total'] ?>" data-proveedor="<?= htmlspecialchars((string)$pp['proveedor']) ?>" data-ya-cobrado="<?= !empty($pp['ya_cobrado']) ? '1' : '0' ?>">
                                     <td><?= $pp['fecha'] ? date('d/m/Y', strtotime($pp['fecha'])) : '' ?></td>
