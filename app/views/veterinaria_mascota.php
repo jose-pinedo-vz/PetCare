@@ -85,6 +85,39 @@ unset($_SESSION['error']);
         flex-shrink: 0;
     }
 
+    .aviso-acceso {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px 16px;
+        margin-bottom: 24px;
+        flex: 0 0 auto;
+    }
+
+    .aviso-acceso p {
+        margin: 0;
+    }
+
+    .aviso-acceso .acciones-acceso {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .aviso-acceso .acciones-acceso form {
+        display: inline-block;
+        margin: 0;
+    }
+
+    .aviso-acceso .acciones-acceso .btn {
+        display: inline-block;
+        width: auto;
+        margin: 0;
+    }
+
     .columna-principal {
         display: flex;
         flex-direction: column;
@@ -160,17 +193,22 @@ unset($_SESSION['error']);
 
       <div class="encabezado-pagina">
         <h1>Datos de la mascota</h1>
+      </div>
+
         <?php if (!empty($_SESSION['acceso_veterinario'])): ?> 
-          <div class="tarjeta">
-            <p>Estás consultando los pacientes de otro veterinario.</p>
-            <a class="btn" href="citas.php">Ver citas del veterinario</a>
-            <form method="POST" action="../controllers/veterinaria_acceso.php">
-              <input type="hidden"name="accion"value="cerrarAcceso">
-              <button type="submit" class="btn">Cerrar acceso compartido</button>
-            </form>
+          <!--<div class="tarjeta"> -->
+          <div class="tarjeta aviso-acceso">
+            <p><strong>Estás consultando los pacientes de otro veterinario.</strong></p>
+            <div class="acciones-acceso">
+                <a class="btn" href="citas.php">Ver citas del veterinario</a>
+                <form method="POST" action="../controllers/veterinaria_acceso.php">
+                  <input type="hidden" name="accion" value="cerrarAcceso">
+                  <!-- <button type="submit" class="btn">Cerrar acceso compartido</button> -->
+                  <button type="submit" class="btn btn-eliminar btn-peligro">Cerrar acceso compartido</button>
+                </form>
+            </div>
           </div>
         <?php endif; ?>
-      </div>
 
       <?php if ($mensajeError): ?>
       <div class="msg-error"> <?php echo htmlspecialchars($mensajeError)?> </div>
