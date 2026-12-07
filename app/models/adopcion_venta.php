@@ -256,10 +256,14 @@ function formatearVacunasAdopcion($vacunasRaw, $fechasRaw, array &$errores, stri
     return empty($partes) ? 'Ninguna' : implode(', ', $partes);
 }
 
-function parsearVacunasAdopcion(string $texto, array $catalogoVacunas): array {
+function parsearVacunasAdopcion(string $texto, array $catalogoVacunas, ?int $especieId = null): array {
     $mapa = [];
     foreach ($catalogoVacunas as $v) {
-        $mapa[mb_strtolower(trim($v['nombre']))] = (int)$v['id'];
+        $clave = mb_strtolower(trim($v['nombre']));
+        // Si dos vacunas se llaman igual, gana la de la especie del animal
+        if (!isset($mapa[$clave]) || ($especieId !== null && (int)$v['especie'] === $especieId)) {
+            $mapa[$clave] = (int)$v['id'];
+        }
     }
     $ids = [];
     $fechas = [];

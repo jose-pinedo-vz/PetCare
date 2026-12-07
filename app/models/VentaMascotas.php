@@ -274,7 +274,10 @@ class VentaMascotas
 
             require_once __DIR__ . '/Mascota.php';
             require_once __DIR__ . '/adopcion_venta.php';
-            $vacunasSync = parsearVacunasAdopcion((string)($a['vacunas'] ?? ''), Mascota::catalogoVacunasMascota());
+            $stEsp = $db->prepare("SELECT id FROM especies WHERE especie = ? LIMIT 1");
+            $stEsp->execute([$especieCat]);
+            $idEspecie = $stEsp->fetchColumn();
+            $vacunasSync = parsearVacunasAdopcion((string)($a['vacunas'] ?? ''), Mascota::catalogoVacunasMascota(), $idEspecie !== false ? (int)$idEspecie : null);
             if (!empty($vacunasSync['ids'])) {
                 $stmtVac = $db->prepare("INSERT INTO vacunas (id_mascota, vacuna_puesta, fecha_aplicacion, veterinario) VALUES (?, ?, ?, NULL)");
                 foreach ($vacunasSync['ids'] as $idVacuna) {

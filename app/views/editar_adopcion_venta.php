@@ -57,7 +57,7 @@ $mapaEspecieId = [
 $especieIdActual = $mapaEspecieId[$especieActual] ?? '';
 $vacunasGuardadas = isset($old['vacunas'])
     ? ['ids' => array_map('strval', (array)$old['vacunas']), 'fechas' => (array)($old['fechas_vacunas'] ?? [])]
-    : parsearVacunasAdopcion((string)($registro['vacunas'] ?? ''), $catalogoVacunas);
+    : parsearVacunasAdopcion((string)($registro['vacunas'] ?? ''), $catalogoVacunas, $especieIdActual !== '' ? (int)$especieIdActual : null);
 ?>
 <!DOCTYPE html>
 <html lang="es">
