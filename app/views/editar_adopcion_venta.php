@@ -284,10 +284,10 @@ $vacunasGuardadas = isset($old['vacunas'])
     </div>
 
     <div>
-        <label class="label-campo" for="desparasitacion">Desparasitación *:</label>
+        <label class="label-campo" for="desparasitacion">Desparasitación:</label>
         <input type="date" class="campo" id="desparasitacion" name="desparasitacion"
           min="<?= date('Y-m-d', strtotime('-35 years')) ?>" max="<?= date('Y-m-d') ?>"
-          value="<?= htmlspecialchars(!empty($old['desparasitacion']) ? $old['desparasitacion'] : substr((string)($registro['desparasitacion'] ?? ''), 0, 10)) ?>" required>
+          value="<?= htmlspecialchars(!empty($old['desparasitacion']) ? $old['desparasitacion'] : substr((string)($registro['desparasitacion'] ?? ''), 0, 10)) ?>">
     </div>
 
     <div class="campo-completo">

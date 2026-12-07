@@ -5,6 +5,19 @@ if (file_exists(__DIR__ . '/conexion_db.php')) {
     require_once __DIR__ . '/../../conexion_db.php';
 }
 
+// La desparasitacion es opcional: la columna debe aceptar vacio
+function permitirDesparasitacionVacia(PDO $conexion): void {
+    static $revisado = false;
+    if ($revisado) {
+        return;
+    }
+    $revisado = true;
+    $col = $conexion->query("SHOW COLUMNS FROM animal_venta LIKE 'desparasitacion'")->fetch(PDO::FETCH_ASSOC);
+    if ($col && strtoupper((string)$col['Null']) === 'NO') {
+        $conexion->exec("ALTER TABLE animal_venta MODIFY desparasitacion DATETIME NULL");
+    }
+}
+
 function IDanimal(PDO $conexion): int {
     try {
         $stmt = $conexion->query("SELECT COALESCE(MAX(id_animal), 0) + 1 FROM animal_venta");
@@ -21,6 +34,7 @@ function insertar_adopcion(array $datos) {
         return ["Error BD", htmlspecialchars($e->getMessage())];
     }
 
+    permitirDesparasitacionVacia($conexion);
     $id = IDanimal($conexion);
 
     $insert = "INSERT INTO animal_venta (
@@ -88,6 +102,7 @@ function editar(array $datos)
         }
     }
 
+    permitirDesparasitacionVacia($conexion);
     $update="UPDATE animal_venta SET
         especie=:especie,
         raza=:raza,

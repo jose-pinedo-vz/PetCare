@@ -261,10 +261,10 @@ $especieIdAnterior = $mapaEspecieId[$especieAnterior] ?? '';
     </div>
 
     <div>
-      <label class="label-campo" for="desparasitacion">Desparasitación *:</label>
+      <label class="label-campo" for="desparasitacion">Desparasitación:</label>
       <input type="date" class="campo" id="desparasitacion" name="desparasitacion"
         min="<?= date('Y-m-d', strtotime('-35 years')) ?>" max="<?= date('Y-m-d') ?>"
-        value="<?= htmlspecialchars($old['desparasitacion'] ?? '') ?>" required>
+        value="<?= htmlspecialchars($old['desparasitacion'] ?? '') ?>">
     </div>
 
     <div class="campo-completo">
