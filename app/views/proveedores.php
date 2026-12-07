@@ -57,6 +57,7 @@ unset($_SESSION['error_proveedores']);
                     <input class="campo buscador-inteligente" id="buscarProveedor" type="search" placeholder="Buscar por datos del proveedor..." autocomplete="off">
                 </div>
                 <div class="barra-acciones">
+                    <button type="button" class="btn btn-secundario" id="btnEliminados">Proveedores eliminados</button>
                     <a class="btn" href="agregar_proveedor.php">+ Agregar proveedor</a>
                 </div>
             </div>
@@ -100,23 +101,33 @@ unset($_SESSION['error_proveedores']);
                     </tbody>
                 </table>
             </div>
-            <?php if (!empty($proveedoresInactivos)): ?>
-                <details style="margin-top: 16px;">
-                    <summary>Proveedores eliminados (<?= count($proveedoresInactivos) ?>)</summary>
-                    <div class="tabla-envoltura">
-                    <table class="tabla-ancha">
+            </div>
+        </main>
+    </div>
+
+    <dialog class="producto-dialog" id="modalEliminados">
+        <div class="producto-dialog-encabezado">
+            <h1>Proveedores eliminados</h1>
+            <form method="dialog"><button class="producto-dialog-cerrar" aria-label="Cerrar">&times;</button></form>
+        </div>
+        <div class="detalle-cuerpo">
+            <?php if (empty($proveedoresInactivos)): ?>
+                <p>No hay proveedores eliminados.</p>
+            <?php else: ?>
+                <div class="tabla-envoltura">
+                    <table>
                         <thead>
-                            <tr><th>ID</th><th>Razón social</th><th>Teléfono</th><th>Correo</th><th>Acciones</th></tr>
+                            <tr><th>ID</th><th>Razón social</th><th>Teléfono</th><th>Correo</th><th>Acción</th></tr>
                         </thead>
                         <tbody>
                             <?php foreach ($proveedoresInactivos as $inactivo): ?>
                                 <tr>
-                                    <td><?= (int)$inactivo['id_proveedor'] ?></td>
+                                    <td><strong>#<?= (int)$inactivo['id_proveedor'] ?></strong></td>
                                     <td><?= htmlspecialchars((string)$inactivo['razon_social']) ?></td>
                                     <td><?= htmlspecialchars((string)$inactivo['telefono']) ?></td>
                                     <td><?= htmlspecialchars((string)($inactivo['correo'] ?? '')) ?></td>
-                                    <td class="acciones">
-                                        <form action="../controllers/reactivar_proveedor.php" method="POST" onsubmit="return confirm('¿Reactivar este proveedor?');">
+                                    <td>
+                                        <form action="../controllers/reactivar_proveedor.php" method="POST" onsubmit="return confirm('¿Reactivar a este proveedor?');">
                                             <input type="hidden" name="id_proveedor" value="<?= (int)$inactivo['id_proveedor'] ?>">
                                             <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf_proveedores'], ENT_QUOTES, 'UTF-8') ?>">
                                             <button type="submit" class="btn btn-chico">Reactivar</button>
@@ -126,12 +137,10 @@ unset($_SESSION['error_proveedores']);
                             <?php endforeach; ?>
                         </tbody>
                     </table>
-                    </div>
-                </details>
+                </div>
             <?php endif; ?>
-            </div>
-        </main>
-    </div>
+        </div>
+    </dialog>
 
   <footer>
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
@@ -139,6 +148,9 @@ unset($_SESSION['error_proveedores']);
   <script src="js/buscador_inteligente.js"></script>
   <script>
     const buscarProveedor = document.getElementById('buscarProveedor');
+    document.getElementById('btnEliminados')?.addEventListener('click', () => {
+        document.getElementById('modalEliminados').showModal();
+    });
     const cuerpoTablaProveedores = document.querySelector('.tabla-envoltura tbody');
 
     if (buscarProveedor && cuerpoTablaProveedores) {
