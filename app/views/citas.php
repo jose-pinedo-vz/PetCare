@@ -211,6 +211,22 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
           unset($_SESSION['error']);
           ?> <div class="msg-success" role="status">La consulta se guardó correctamente.</div> <?php
         }
+        elseif ($exito === '3')
+        {
+          ?> <div class="msg-success" role="status">La cita se canceló. El anticipo pagado no se devuelve.</div> <?php
+        }
+        elseif ($exito === '4')
+        {
+          ?> <div class="msg-success" role="status">La cita se marcó como No asistió.</div> <?php
+        }
+        elseif ($exito === '5')
+        {
+          ?> <div class="msg-success" role="status">La cita se reprogramó correctamente.</div> <?php
+        }
+        elseif ($exito === '0')
+        {
+          ?> <div class="msg-error" role="alert">No se pudo completar la acción. Recarga la página e inténtalo de nuevo.</div> <?php
+        }
       ?>
 
       

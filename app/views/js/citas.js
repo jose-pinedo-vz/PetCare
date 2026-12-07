@@ -194,11 +194,11 @@ function mostrarModalCancelarCita(idCita)
             <fieldset>
                 <p>
                     ¿Está seguro de que desea cancelar esta cita? 
-                    Esta acción no se puede deshacer.
+                    Esta acción no se puede deshacer y el anticipo pagado no se devuelve.
                 </p>
             </fieldset>
             <div class="acciones-formulario">
-                <button type="button" class="btn-secundario" onclick="window.location.reload()">Regresar</button>
+                <button type="button" class="btn-secundario" onclick="window.location.href='citas.php'">Regresar</button>
                 <button type="button" class="btn" onclick="ejecutarFetchCancelacion(${idCita})">Continuar</button>
             </div>
         </div>
@@ -209,10 +209,8 @@ async function ejecutarFetchCancelacion(idCita) {
     const respuesta = await fetch(`../controllers/citas.php?accion=cancelarCita&id_cita=${encodeURIComponent(idCita)}`, {
         method: "GET"
     });
-    
-    if (respuesta.ok) {
-        window.location.reload();
-    }
+    // Se recarga sin el aviso de "agendada" y con el resultado
+    window.location.href = respuesta.ok ? 'citas.php?exito=3' : 'citas.php?exito=0';
 }
 
 
@@ -240,7 +238,7 @@ function mostrarModalNoAsistio(idCita)
                 </p>
             </fieldset>
             <div class="acciones-formulario">
-                <button type="button" class="btn-secundario" onclick="window.location.reload()">Regresar</button>
+                <button type="button" class="btn-secundario" onclick="window.location.href='citas.php'">Regresar</button>
                 <button type="button" class="btn" onclick="ejecutarFetchNoAsistio(${idCita})">Continuar</button>
             </div>
         </div>
@@ -251,9 +249,7 @@ async function ejecutarFetchNoAsistio(idCita) {
     const respuesta = await fetch(`../controllers/citas.php?accion=noAsistio&id_cita=${encodeURIComponent(idCita)}`, {
         method: "GET"
     });
-    if (respuesta.ok) {
-        window.location.reload();
-    }
+    window.location.href = respuesta.ok ? 'citas.php?exito=4' : 'citas.php?exito=0';
 }
 
 // Muestra "No hay coincidencias" en cada tabla cuando la busqueda oculta todas sus citas

@@ -559,7 +559,7 @@ function actualizarConsulta($idConsulta, $nuevaFecha, $responsable, $nuevoHorari
     {
         erroresDeReprogramarCitas("Error al actualizar la cita en la base de datos.", $nuevaFecha, $responsable, $nuevoHorario, $idConsulta);
     }
-    header("Location: ../views/citas.php");
+    header("Location: ../views/citas.php?exito=5");
     exit();
 }
 
