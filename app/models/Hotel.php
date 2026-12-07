@@ -541,6 +541,7 @@ class Hotel
             $columnaJaula = $tieneIdJaula ? 'h.id_jaula' : 'NULL';
             $stmt = $conexion->prepare("
                 SELECT h.estado, h.fecha_entrada, h.fecha_salida, h.num_noches, h.mensaje,
+                    h.precio_noche, h.anticipo,
                     {$columnaJaula} AS id_jaula
                 FROM hotel h
                 WHERE h.id_reservacion = ?
@@ -559,6 +560,20 @@ class Hotel
                 return ['error' => 'Solo se pueden extender reservaciones activas.'];
             }
             // Ya no hace falta el aviso de salida: cualquier estadia abierta se puede extender
+
+            $pagadoActual = 0.0;
+            if ((bool) $conexion->query("SHOW TABLES LIKE 'pagos_hotel'")->fetchColumn()) {
+                $consultaPagado = $conexion->prepare('SELECT COALESCE(SUM(monto), 0) FROM pagos_hotel WHERE id_reservacion = ? AND devuelto = 0');
+                $consultaPagado->execute([$id]);
+                $pagadoActual = (float) $consultaPagado->fetchColumn();
+            }
+            $pendienteActual = round((int) $reservacion['num_noches'] * (float) $reservacion['precio_noche']
+                - (float) ($reservacion['anticipo'] ?? 0) - $pagadoActual, 2);
+            if ($pendienteActual > 0) {
+                $conexion->rollBack();
+                return ['error' => 'Primero se deben pagar los días que ya tiene la reservación (falta $'
+                    . number_format($pendienteActual, 2) . ') para poder extenderla.'];
+            }
 
             $salidaActual = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', (string) $reservacion['fecha_salida'])
                 ?: DateTimeImmutable::createFromFormat('Y-m-d', substr((string) $reservacion['fecha_salida'], 0, 10));
