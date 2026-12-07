@@ -156,7 +156,7 @@ class Empleados {
                 $datos['horario'],
             ]);
 
-            return ['exito' => true, 'mensaje' => 'Empleado guardado con exito'];
+            return ['exito' => true, 'mensaje' => 'Empleado guardado con éxito'];
         }
         catch (Exception $error) {
             return ['exito' => false, 'mensaje' => $error -> getMessage()];
@@ -197,7 +197,7 @@ class Empleados {
                 $id
             ]);
 
-            return ['exito' => true, 'mensaje' => 'Empleado actualizado con exito'];
+            return ['exito' => true, 'mensaje' => 'Empleado actualizado con éxito'];
         } catch (Exception $error) {
             return ['exito' => false, 'mensaje' => $error -> getMessage()];
         }

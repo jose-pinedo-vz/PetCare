@@ -2,6 +2,9 @@
 if (session_status() === PHP_SESSION_NONE) {
   session_start();
 }
+// Mismos puestos que pueden guardar la reservacion
+require_once __DIR__ . '/../controllers/requiere_rol.php';
+requiereRol(['admin', 'gerente', 'hotelero', 'recepcionista']);
 
 require_once __DIR__ . '/../models/Cliente.php';
 $cliente = Cliente::obtenerTodos();

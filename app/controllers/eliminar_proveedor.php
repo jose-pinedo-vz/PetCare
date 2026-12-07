@@ -32,6 +32,7 @@ if ($productosActivos > 0) {
         . ($productosActivos === 1 ? ' producto activo' : ' productos activos') . '. Cambia su proveedor o elimínalos primero.';
 } else {
     eliminar($id);
+    $_SESSION['mensaje_proveedores'] = 'Proveedor eliminado. Puedes reactivarlo desde "Proveedores eliminados".';
 }
 
 header('Location: ../views/proveedores.php');

@@ -49,7 +49,7 @@ if ($mascota === null || (int)($mascota['esta_activo'] ?? 1) !== 1) {
           <p>
             ¿Está seguro de que desea eliminar a la mascota
             <strong><?= htmlspecialchars((string)$mascota['nombre']) . ' (ID: ' . $id_mascota . ')' ?></strong>?
-            Esta acción no se puede deshacer.
+            Podrás reactivarla desde «Mascotas eliminadas».
           </p>
         </fieldset>
 

@@ -44,9 +44,14 @@ try {
             break;
         case 'pagar_empleado':
             // Nomina por quincena: AAAA-MM-Q1 o AAAA-MM-Q2
+            // Solo se paga la quincena en curso (ni futuras ni pasadas)
             $periodo = (string)($d['periodo'] ?? '');
-            if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])-Q[12]$/', $periodo)) {
+            if ($periodo === '') {
                 $periodo = PagosAdmin::periodoQuincena();
+            }
+            if ($periodo !== PagosAdmin::periodoQuincena()) {
+                $r = ['ok' => false, 'error' => 'Solo se puede pagar la quincena en curso.'];
+                break;
             }
             $r = PagosAdmin::pagarEmpleado($db, $idEmpleado, (int)($d['id_empleado'] ?? 0), $periodo);
             break;

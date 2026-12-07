@@ -52,7 +52,7 @@ function validar_datos(array $datos) {
     if (empty($datos['codigo'])) {
         $errores[] = "El código es obligatorio.";
     } else if (!preg_match('/^(\d+|(?=.*[a-zA-ZñÑ])(?=.*\d)[a-zA-ZñÑ0-9\-_]+)$/', $datos['codigo'])) {
-        $errores[] = "El código debe contener solo números ejemplo: 123, o combinar letras con al menos un número ejemplo: PRD-01 (sin caracteres especiales).";
+        $errores[] = "El código debe tener solo números (ej. 123) o letras con al menos un número (ej. PRD-01); los únicos símbolos permitidos son el guion (-) y el guion bajo (_).";
     }else if (Productos::existeCodigo($datos['codigo'])) {
         $errores[] = "El código del producto ya está registrado.";
     }
@@ -70,11 +70,11 @@ function validar_datos(array $datos) {
 
     //El id_categoria es obligatorio
     if (empty($datos['id_categoria'])) {
-        $errores[] = "El id de la categoria es obligatorio.";
+        $errores[] = "El id de la categoría es obligatorio.";
     }else if(!(int)$datos['id_categoria']){
-        $errores[] = "El id de la categoria debe ser un valor numerico.";
+        $errores[] = "El id de la categoría debe ser un valor numérico.";
     }else if ((int)$datos['id_categoria'] < 1) {
-        $errores[] = "El id de la categoria debe ser un valor mayor a 0.";
+        $errores[] = "El id de la categoría debe ser un valor mayor a 0.";
     }else{
         $datos['id_categoria']=(int)$datos['id_categoria'];
     }
@@ -83,7 +83,7 @@ function validar_datos(array $datos) {
     if (empty($datos['id_proveedor'])) {
         $errores[] = "El id del proveedor es obligatorio.";
     }else if(!(int)$datos['id_proveedor']){
-        $errores[] = "El id del proveedor debe ser un valor numerico."; 
+        $errores[] = "El id del proveedor debe ser un valor numérico."; 
     }else if ((int)$datos['id_proveedor'] < 1) {
         $errores[] = "El id del proveedor debe ser un valor mayor a 0.";
     }else{
@@ -101,7 +101,7 @@ function validar_datos(array $datos) {
     if (empty($datos['contenido'])) {
         $errores[] = "El contenido es obligatorio.";
     }else if(!(float)$datos['contenido']){
-        $errores[] = "El contenido debe ser un valor numerico.";
+        $errores[] = "El contenido debe ser un valor numérico.";
     }else {
         $contenidoLimpio = str_replace(',', '.', $datos['contenido'] ?? '');
         $datos['contenido'] = (float)$contenidoLimpio;
@@ -134,7 +134,7 @@ function validar_datos(array $datos) {
     if ($datos['precio_venta'] === '') {
         $errores[] = "El precio de venta es obligatorio.";
     }  else if (!is_numeric($datos['precio_venta'])) {
-        $errores[] = "El precio de venta debe ser un valor numerico.";
+        $errores[] = "El precio de venta debe ser un valor numérico.";
     } else if ((float)$datos['precio_venta'] <= 0 || (float)$datos['precio_venta'] >= 10000.00) {
         $errores[] = "El precio de venta debe ser un valor mayor a 0 y menor a 10,000.";
     } else if (!preg_match('/^\d+(\.\d{1,2})?$/', (string)$datos['precio_venta'])) {
@@ -220,7 +220,7 @@ function validar_datos(array $datos) {
 
             if (is_array($advert) && count($advert) > 0) {
                 if ($advert[0] === "Error ID") {
-                    $_SESSION['errores'] = ["El Id categoria (ID: " . htmlspecialchars((string)$datos['id_categoria']) . ") o el Id proveedor (ID: " . htmlspecialchars((string)$datos['id_proveedor']) . ")no se encontraron."];
+                    $_SESSION['errores'] = ["El id de categoría (ID: " . htmlspecialchars((string)$datos['id_categoria']) . ") o el id de proveedor (ID: " . htmlspecialchars((string)$datos['id_proveedor']) . ") no se encontraron."];
                 } else {
                     $_SESSION['errores'] = ["Error al guardar en la base de datos: " . $advert[1]];
                 }

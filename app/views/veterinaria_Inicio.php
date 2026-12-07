@@ -91,7 +91,13 @@ $citas = extraerCitasHoy();
             <?php endif; ?>
 
             <div class="lista-accesos">
+              <?php
+                // "Nueva consulta" agenda con anticipo: solo para quien puede operar caja
+                require_once __DIR__ . '/../models/CorteCaja.php';
+                if (CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(), (int)($_SESSION['id_empleado'] ?? 0), (string)($_SESSION['rol'] ?? ''))):
+              ?>
               <a class="btn" href="agendarCita.php">Nueva consulta</a>
+              <?php endif; ?>
               <a class="btn" href="citas.php">Ver citas</a>
               <a class="btn" href="veterinaria_mascota.php">Ver mis pacientes</a>
               <a class="btn" href="veterinaria_vacunas.php">Agregar vacuna</a>

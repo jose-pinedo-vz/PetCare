@@ -14,7 +14,7 @@
 
     $id = filter_input(INPUT_POST, 'id_cliente', FILTER_VALIDATE_INT);
 
-    if ($id === false || $id === null || $id <= 0) {
+    if ($id === false || $id === null || $id <= 0 || $id === Cliente::ID_PUBLICO) {
         header('Location: ../views/clientes.php');
         exit;
     }

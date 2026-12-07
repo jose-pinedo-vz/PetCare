@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
 require_once __DIR__ . '/../models/citas.php';
+require_once __DIR__ . '/cita_pendiente.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -29,6 +30,8 @@ function errorSession($mensaje, $id_cita)
 
 if ($_SERVER["REQUEST_METHOD"] === "POST")
 {
+    exigirCitaPendiente((int)($_POST['id_cita'] ?? 0));
+    revisarCamposServicio(function ($mensaje) { errorSession($mensaje, (int)($_POST['id_cita'] ?? 0)); });
     $id_cita = trim($_POST['id_cita'] ?? '');
     $tipoCorte = trim($_POST['Tipo'] ?? '');
     $Longitud = trim($_POST['Longitud'] ?? '');

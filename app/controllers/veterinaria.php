@@ -153,7 +153,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     if (!ctype_digit($idMascota) || (int)$idMascota <= 0) {
-        errorSessionMascota("El id de la mascota debe de ser un numero valido mayor a 0");
+        errorSessionMascota("El id de la mascota debe ser un número válido mayor a 0");
     }
 
     $listaPermitida = Veterinaria::listaMascotas(

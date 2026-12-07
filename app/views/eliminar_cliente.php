@@ -47,7 +47,7 @@ if (!$id_cliente || $id_cliente <= 0 || $nombre_cliente === '' || $apellido_clie
           <p>
             ¿Está seguro de que desea eliminar al cliente
             <strong><?= htmlspecialchars((string)$nombre_cliente) . ' ' . htmlspecialchars((string)$apellido_cliente) . ' (ID: ' . htmlspecialchars((string)$id_cliente) . ')' ?></strong>?
-            Esta acción no se puede deshacer.
+            Podrás reactivarlo desde «Clientes eliminados».
           </p>
         </fieldset>
 

@@ -26,7 +26,7 @@ function validar_datos_hotel(array $datos) {
     if (empty($datos['id_cliente'])) {
         $errores[] = "El id del cliente es obligatorio.";
     }else if(!(int)$datos['id_cliente']){
-        $errores[] = "El id del cliente debe ser un valor numerico.";
+        $errores[] = "El id del cliente debe ser un valor numérico.";
     }else if ((int)$datos['id_cliente'] < 1) {
         $errores[] = "El id del cliente debe ser un valor mayor a 0.";
     }else if (!Hotel::existeCliente((int)$datos['id_cliente'])) {
@@ -37,7 +37,7 @@ function validar_datos_hotel(array $datos) {
     if (empty($datos['id_mascota'])) {
         $errores[] = "El id de la mascota es obligatorio.";
     }else if(!(int)$datos['id_mascota']){
-        $errores[] = "El id de la mascota debe ser un valor numerico.";
+        $errores[] = "El id de la mascota debe ser un valor numérico.";
     }else if ((int)$datos['id_mascota'] < 1) {
         $errores[] = "El id de la mascota debe ser un valor mayor a 0.";
     }else if (!Hotel::existeMascota((int)$datos['id_mascota'])) {
@@ -61,7 +61,7 @@ function validar_datos_hotel(array $datos) {
     if (empty($datos['id_jaula'])) {
         $errores[] = "El id de la jaula es obligatorio.";
     }else if(!(int)$datos['id_jaula']){
-        $errores[] = "El id de la jaula debe ser un valor numerico.";
+        $errores[] = "El id de la jaula debe ser un valor numérico.";
     }else if ((int)$datos['id_jaula'] < 1) {
         $errores[] = "El id de la jaula debe ser un valor mayor a 0.";
     }else if (!Hotel::existeJaula((int)$datos['id_jaula'])) {
@@ -161,11 +161,11 @@ function validar_datos_hotel(array $datos) {
 
     //El numero de noches es obligatoria
     if (empty($datos['num_noches'])) {
-        $errores[] = "El numero de noches es obligatorio.";
+        $errores[] = "El número de noches es obligatorio.";
     }else if(!(int)$datos['num_noches']){
-        $errores[] = "El numero de noches debe ser un valor numerico.";
+        $errores[] = "El número de noches debe ser un valor numérico.";
     }else if ((int)$datos['num_noches'] < 1) {
-        $errores[] = "El numero de noches debe ser un valor mayor a 0.";
+        $errores[] = "El número de noches debe ser un valor mayor a 0.";
     }
 
     //El precio por noche es obligatorio
@@ -173,7 +173,7 @@ function validar_datos_hotel(array $datos) {
     if (trim((string)$datos['precio_noche']) === '') {
         $errores[] = "El precio por noche es obligatorio.";
     }else if(!is_numeric($datos['precio_noche'])){
-        $errores[] = "El precio por noche debe ser un valor numerico.";
+        $errores[] = "El precio por noche debe ser un valor numérico.";
     }else if ((float)$datos['precio_noche'] < Hotel::PRECIO_NOCHE_MINIMO) {
         $errores[] = "El precio por noche debe ser mayor a $0.";
     }else if (!preg_match('/^\d+(?:\.\d{1,2})?$/D', $datos['precio_noche'])) {
@@ -186,7 +186,7 @@ function validar_datos_hotel(array $datos) {
     }else if (empty($datos['saldo'])) {
         $errores[] = "El total a pagar es obligatorio.";
     }else if(!(float)$datos['saldo']){
-        $errores[] = "El total a pagar debe ser un valor numerico.";
+        $errores[] = "El total a pagar debe ser un valor numérico.";
     }else if ((float)$datos['saldo'] <= 0) {
         $errores[] = "El total a pagar debe ser un valor mayor a 0.";
     }else if (!preg_match('/^\d+(?:\.\d{1,2})?$/D', $datos['saldo'])) {

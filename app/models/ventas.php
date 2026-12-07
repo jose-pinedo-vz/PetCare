@@ -434,7 +434,7 @@ class Ventas
             );
             $stmt->execute();
         } catch (Exception $e) {
-            error_log("No se pudo crear el cliente publico: " . $e->getMessage());
+            error_log("No se pudo crear el cliente público: " . $e->getMessage());
             throw new Exception('No existe el cliente "Público en general" (id 11) en la base de datos.');
         }
     }

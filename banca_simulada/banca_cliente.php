@@ -16,7 +16,7 @@
 
   <div class="portal-container card">
     <h3>Portal banca en línea</h3>
-    <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 15px;">Consulta tus credenciales y tu CVV Dinámico (se renueva cada 5 min).</p>
+    <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 15px;">Consulta tus credenciales y tu CVV dinámico (cambia cada 5 minutos).</p>
 
     <form id="search-card-form">
       <div class="form-group">
@@ -50,7 +50,7 @@
         </div>
       </div>
       <div class="data-row">
-        <span>CVV Dinámico:</span>
+        <span>CVV dinámico:</span>
         <div style="text-align: right;">
           <strong id="res-cvv">•••</strong>
           <button type="button" class="toggle-btn" onclick="toggleField('res-cvv', 'cvv', this)">Mostrar</button>

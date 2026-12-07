@@ -9,6 +9,9 @@ if (file_exists(__DIR__ . '/conexion_db.php')) {
 
 class Cliente
 {
+    // Cliente que usa el punto de venta para "Publico en general" (ver controllers/ventas.php):
+    // no sale en las listas ni se edita, elimina o se le dan mascotas o citas
+    public const ID_PUBLICO = 11;
 
     public static function estaRegistrado(string $correo, string $telefono, ?int $id_cliente = null): bool {
         try {
@@ -89,7 +92,7 @@ class Cliente
     {
         try {
             $db = ConexionDB::obtenerConexion();
-            $query = "SELECT * FROM clientes where esta_activo=1 ORDER BY id_cliente DESC";
+            $query = "SELECT * FROM clientes where esta_activo=1 AND id_cliente <> " . self::ID_PUBLICO . " ORDER BY id_cliente DESC";
             $stmt = $db->query($query);
             return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         } catch (Exception $e) {
@@ -140,7 +143,7 @@ class Cliente
     {
         try {
             $db = ConexionDB::obtenerConexion();
-            $stmt = $db->query("SELECT * FROM clientes WHERE esta_activo = 0 ORDER BY id_cliente DESC");
+            $stmt = $db->query("SELECT * FROM clientes WHERE esta_activo = 0 AND id_cliente <> " . self::ID_PUBLICO . " ORDER BY id_cliente DESC");
             return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         } catch (Exception $e) {
             return [];

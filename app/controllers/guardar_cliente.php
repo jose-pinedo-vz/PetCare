@@ -159,13 +159,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         errorSession("El teléfono solo puede contener números.");
     } elseif (strlen($telefono) !== 10) {
         errorSession("El teléfono debe tener exactamente 10 dígitos.");
+    } elseif (preg_match('/^(\d)\1+$/', $telefono)) {
+        // Igual que en Empleados y en el portal
+        errorSession("El teléfono no puede tener todos los dígitos iguales.");
     }
 
     if ($telefono_alternativo !== '') {
         if (!preg_match('/^[0-9]+$/', $telefono_alternativo)) {
             errorSession("El teléfono alternativo solo puede contener números.");
         } elseif (strlen($telefono_alternativo) !== 10) {
-            errorSession("El teléfono alternativo debe de tener exactamente 10 dígitos.");
+            errorSession("El teléfono alternativo debe tener exactamente 10 dígitos.");
+        } elseif (preg_match('/^(\d)\1+$/', $telefono_alternativo)) {
+            errorSession("El teléfono alternativo no puede tener todos los dígitos iguales.");
         }
     }
 
@@ -247,6 +252,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         //$errores[] = "El código postal es obligatorio.";
     }
 
+    // Igual que en Empleados: el código postal debe existir y la colonia debe ser una de las suyas
+    $datosCP = Cliente::obtenerCodigoPostal($codigo_postal);
+    if (empty($datosCP)) {
+        errorSession("El código postal ingresado no existe en el catálogo postal.");
+    }
+    $coloniasCP = array_map(function ($c) { return mb_strtolower(trim((string)$c['colonia'])); }, $datosCP);
+    if (!in_array(mb_strtolower(html_entity_decode($colonia, ENT_QUOTES, 'UTF-8')), $coloniasCP, true)) {
+        errorSession("La colonia seleccionada no corresponde al código postal " . $codigo_postal . ".");
+    }
+
     if (empty($contacto_emergencia)) {
         errorSession("El nombre del contacto de emergencia es obligatorio.");
         //$errores[] = "El nombre del contacto de emergencia es obligatorio.";
@@ -260,6 +275,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         errorSession("El teléfono de emergencia solo puede contener números.");
     } elseif (strlen($telefono_emergencia) !== 10) {
         errorSession("El teléfono de emergencia debe tener exactamente 10 dígitos.");
+    } elseif (preg_match('/^(\d)\1+$/', $telefono_emergencia)) {
+        errorSession("El teléfono de emergencia no puede tener todos los dígitos iguales.");
     } elseif ($telefono_emergencia === $telefono) {
         errorSession("El teléfono de emergencia debe ser distinto al teléfono del cliente.");
     }
@@ -270,6 +287,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if ($telefono_alternativo === $telefono_emergencia) {
         errorSession("El teléfono alternativo y el télefono de emergencia no pueden ser iguales.");
+    }
+
+    if ($id_cliente === Cliente::ID_PUBLICO) {
+        errorSession("El cliente Público en general no se puede editar.");
     }
 
     if (Cliente::estaRegistrado($correo, $telefono, $id_cliente)) {

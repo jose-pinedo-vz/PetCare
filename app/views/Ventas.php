@@ -38,8 +38,8 @@ require_once __DIR__ . '/../models/PagosAdmin.php';
 // La nomina se paga por quincena: 1 al 15 (Q1) y 16 a fin de mes (Q2)
 $periodoNomina = PagosAdmin::periodoQuincena();
 $mesesEs = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-$etiquetaPeriodo = ((int)date('j') <= 15 ? '1ª quincena (1 al 15) de ' : '2ª quincena (16 al ' . date('t') . ') de ')
-    . $mesesEs[(int)date('n') - 1] . ' ' . date('Y');
+$etiquetaPeriodo = 'Pago por quincena (' . ((int)date('j') <= 15 ? '1 al 15' : '16 al ' . date('t')) . ' de '
+    . $mesesEs[(int)date('n') - 1] . ' de ' . date('Y') . ')';
 $pagosServicios = [];
 $pedidosPorPagar = [];
 $nominaFilas = [];

@@ -19,6 +19,9 @@ require_once __DIR__ . '/requiere_personal.php'; // solo personal con sesion
         header("Location: ../views/citas.php");
         exit();
     }
+    // Solo se abre el formulario del servicio si la cita sigue pendiente
+    require_once __DIR__ . '/cita_pendiente.php';
+    exigirCitaPendiente((int)$id_consulta);
         redireccion($id_consulta);
     
 

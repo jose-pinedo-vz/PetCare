@@ -43,7 +43,7 @@ function validar_datos($datos){
     $errores = [];
     // La razon social es obligatorio
     if (empty($datos['razon_social'])) {
-        $errores[] = "La razon social es obligatoria.";
+        $errores[] = "La razón social es obligatoria.";
     }else if (mb_strlen($datos['razon_social']) > 30) {
         $errores[] = "La razón social no puede tener más de 30 letras";
     }else if (is_numeric($datos['razon_social'])) {
@@ -61,7 +61,7 @@ function validar_datos($datos){
 
     // Nombre comercial es obligatorio
     if (empty($datos['nombre_comercial'])) {
-        $errores[] = "El nombre comercial es obligatoria.";
+        $errores[] = "El nombre comercial es obligatorio.";
     }else if (mb_strlen($datos['nombre_comercial']) > 30) {
         $errores[] = "El nombre comercial no puede tener más de 30 letras.";
     }else if (is_numeric($datos['nombre_comercial'])) {
@@ -91,7 +91,7 @@ function validar_datos($datos){
 
     // El telefono es obligatorio
     if (empty($datos['telefono'])) {
-        $errores[] = "El telefono es obligatoria.";
+        $errores[] = "El teléfono es obligatorio.";
     }else if (preg_match('/[a-zA-Z]/', $datos['telefono'])) {
         $errores[] = "El teléfono no puede contener letras.";
     } else {
@@ -114,7 +114,7 @@ function validar_datos($datos){
 
     // El correo es obligatorio
     if (empty($datos['correo'])) {
-        $errores[] = "El correo es obligatoria.";
+        $errores[] = "El correo es obligatorio.";
         //$datos['correo'] = NULL;
     }else if (strlen($datos['correo']) > 100) {
         $errores[] = "El correo no puede tener más de 100 letras";   
@@ -132,7 +132,7 @@ function validar_datos($datos){
 
     //El domicilio es obligatorio
     if (empty($datos['domicilio'])) {
-        $errores[] = "El domicilio es obligatoria.";
+        $errores[] = "El domicilio es obligatorio.";
         //$datos['domicilio'] = NULL;
     }else if (strlen($datos['domicilio']) > 35) {
         $errores[] = "El domicilio no puede tener más de 35 letras";
@@ -160,7 +160,7 @@ function validar_datos($datos){
 
     //El estado es obligatorio
     if (empty($datos['estado'])) {
-        $errores[] = "El estado es obligatoria.";
+        $errores[] = "El estado es obligatorio.";
         //$datos['estado'] = NULL;
     }else if (mb_strlen($datos['estado']) > 100) {
         $errores[] = "El estado no puede tener más de 100 letras";
@@ -170,12 +170,12 @@ function validar_datos($datos){
 
     //El Codigo postal es obligatorio
     if (empty($datos['codigo_postal'])) {
-        $errores[] = "El codigo postal es obligatoria.";
+        $errores[] = "El código postal es obligatorio.";
         //$datos['codigo_postal'] = NULL;
     }else if (strlen($datos['codigo_postal']) != 5) {
-        $errores[] = "El codigo postal debe tener exactamente 5 caracteres";
+        $errores[] = "El código postal debe tener exactamente 5 números.";
     }else if(!is_numeric($datos['codigo_postal'])){
-        $errores[] = "El codigo postal debe de ser puros numeros";
+        $errores[] = "El código postal debe tener solo números.";
     }
 
     //La condicion de pago es obligatorio
@@ -265,7 +265,7 @@ function actualizar_proveedor(int $id, array $datos) {
     }
 
     if (empty($datos['nombre_comercial'])) {
-        $errores[] = "El nombre comercial es obligatoria.";
+        $errores[] = "El nombre comercial es obligatorio.";
     } else if (mb_strlen($datos['nombre_comercial']) > 30) {
         $errores[] = "El nombre comercial no puede tener más de 30 letras.";
     } else if (is_numeric($datos['nombre_comercial'])) {
@@ -286,7 +286,7 @@ function actualizar_proveedor(int $id, array $datos) {
     }
 
     if (empty($datos['telefono'])) {
-        $errores[] = "El telefono es obligatoria.";
+        $errores[] = "El teléfono es obligatorio.";
     } else if (preg_match('/[a-zA-Z]/', $datos['telefono'])) {
         $errores[] = "El teléfono no puede contener letras.";
     } else {
@@ -306,7 +306,7 @@ function actualizar_proveedor(int $id, array $datos) {
     }
 
     if (empty($datos['correo'])) {
-        $errores[] = "El correo es obligatoria.";
+        $errores[] = "El correo es obligatorio.";
     } else if (mb_strlen($datos['correo']) > 100) {
         $errores[] = "El correo no puede tener más de 100 letras";
     } else if (!filter_var($datos['correo'], FILTER_VALIDATE_EMAIL)) {
@@ -324,7 +324,7 @@ function actualizar_proveedor(int $id, array $datos) {
     }
 
     if (empty($datos['domicilio'])) {
-        $errores[] = "El domicilio es obligatoria.";
+        $errores[] = "El domicilio es obligatorio.";
     } else if (mb_strlen($datos['domicilio']) > 35) {
         $errores[] = "El domicilio no puede tener más de 35 letras";
     } else if (!preg_match('/[a-zA-ZáéíóúÁÉÍÓÚñÑ]/u', $datos['domicilio'])) {
@@ -340,7 +340,7 @@ function actualizar_proveedor(int $id, array $datos) {
     }
 
     if (empty($datos['estado'])) {
-        $errores[] = "El estado es obligatoria.";
+        $errores[] = "El estado es obligatorio.";
     } else if (mb_strlen($datos['estado']) > 100) {
         $errores[] = "El estado no puede tener más de 100 letras";
     } else if (preg_match('/\d/', $datos['estado'])) {
@@ -348,7 +348,7 @@ function actualizar_proveedor(int $id, array $datos) {
     }
 
     if (empty($datos['codigo_postal'])) {
-        $errores[] = "El código postal es obligatoria.";
+        $errores[] = "El código postal es obligatorio.";
     } else if (strlen($datos['codigo_postal']) != 5) {
         $errores[] = "El código postal debe tener exactamente 5 caracteres";
     } else if (!is_numeric($datos['codigo_postal'])) {

@@ -295,7 +295,7 @@ function avisarCancelacionProveedor(int $idPedido): bool
         $mail->send();
         return true;
     } catch (Throwable $e) {
-        error_log('No se pudo avisar la cancelacion al proveedor: ' . $e->getMessage());
+        error_log('No se pudo avisar la cancelación al proveedor: ' . $e->getMessage());
         return false;
     }
 }

@@ -56,7 +56,7 @@ $razon_social = $_GET['razon_social'];
           <p>
             ¿Está seguro de que desea eliminar al proveedor
             <strong><?= htmlspecialchars((string)$razon_social) . ' (ID: ' . htmlspecialchars((string)$id_proveedor) . ')' ?></strong>?
-            Esta acción no se puede deshacer.
+            Podrás reactivarlo desde «Proveedores eliminados».
           </p>
 
         </fieldset>

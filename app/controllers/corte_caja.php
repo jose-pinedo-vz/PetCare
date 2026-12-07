@@ -95,6 +95,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new DomainException('Tu usuario no está asociado a un empleado.');
                 }
                 $fondoPost = $_POST['fondo_inicial'] ?? null;
+                // Vacio = fondo por defecto; letras u otro texto = error (antes abria la caja con $0)
+                if (is_scalar($fondoPost) && trim((string) $fondoPost) !== '' && !is_numeric($fondoPost)) {
+                    throw new DomainException('El fondo inicial debe ser un monto en números, por ejemplo 500.00.');
+                }
                 $fondoInicial = (is_scalar($fondoPost) && is_numeric($fondoPost)) ? (float)$fondoPost : CorteCaja::FONDO_INICIAL;
                 CorteCaja::crearCorte($db, $idEmpleado, $leerTexto($_POST, 'turno'), $fondoInicial);
                 unset($_SESSION['corte_arqueo']);
