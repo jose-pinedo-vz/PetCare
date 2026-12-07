@@ -10,6 +10,7 @@ $mcModulos = [
     'citas'     => ['Mis citas',      'mis_citas.php',    true],
     //'reservaciones' => ['Mis reservaciones', 'mis_reservaciones.php', true],
     'productos' => ['Productos',      'productos.php',    false],
+    'adopcion'  => ['Adopción y venta', 'adopcion_venta.php', false],
     'servicios' => ['Servicios',      'servicios.php',    false],
     'equipo'    => ['Nuestro equipo', 'nuestro_equipo.php',       false],
 ];
