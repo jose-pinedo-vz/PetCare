@@ -120,6 +120,11 @@ $estadosReservacion = [
             <div class="encabezado-pagina">
                 <h1>Hotel de mascotas</h1>
             </div>
+            <?php if (!empty($_SESSION['exito_hotel'])): ?>
+                <div class="msg-success" role="status"><?= htmlspecialchars((string)$_SESSION['exito_hotel'], ENT_QUOTES, 'UTF-8') ?></div>
+                <?php unset($_SESSION['exito_hotel']); ?>
+            <?php endif; ?>
+            <div class="msg-success" role="status" id="avisoHotel" hidden></div>
             <nav class="inventario-pestanas" aria-label="Secciones del hotel">
                 <a href="#hotel" class="activa" id="pestanaHotel" aria-controls="panel-hotel" aria-current="page">1. Hotel</a>
                 <a href="#detalles" id="pestanaDetalles" aria-controls="panel-detalles">2. Detalles hotel</a>

@@ -325,6 +325,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     if ($res['exito']) {
+        $_SESSION['exito_cliente'] = $id_cliente ? 'Cliente actualizado con éxito.' : 'Cliente registrado con éxito.';
         header("Location: ../views/clientes.php");
         exit();
 

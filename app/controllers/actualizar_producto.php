@@ -298,6 +298,7 @@ if (session_status() === PHP_SESSION_NONE) {
             } else {
                 // Éxito: redirige a la lista de productos
                 unset($_SESSION['imagen_producto_pendiente_editar'][$id]);
+                $_SESSION['exito_producto'] = 'Producto actualizado con éxito.';
                 header('Location: ../views/inventario.php');
                 exit;
             }
