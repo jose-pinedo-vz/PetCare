@@ -119,16 +119,16 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
     }
     // Edad obligatoria
     if (empty(trim($datos['edad']))) {
-        $errores[] = "Debe especificar la edad.";
+        $errores[] = "Debe especificar la fecha de nacimiento.";
     } else {
         try {
             $fechaActual    = new DateTime('today');
             $fechaIngresada = new DateTime($datos['edad']);
             if ($fechaIngresada > $fechaActual) {
-                $errores[] = "Edad: No puede ser una fecha posterior a hoy.";
+                $errores[] = "Fecha de nacimiento: no puede ser posterior a hoy.";
             }
         } catch (Exception $e) {
-            $errores[] = "Edad: Formato de fecha no válido.";
+            $errores[] = "Fecha de nacimiento: formato de fecha no válido.";
         }
 
         // Edad máxima según la especie (la misma regla que el portal del cliente)
@@ -136,7 +136,7 @@ function validacion(array $datos, bool $actualizacion, int $idMascota, string $s
         if ($fechaNacimiento && trim($datos['especie']) !== '') {
             $edadMaxima = Mascota::edadMaxima($datos['especie']);
             if ($datos['edad'] < Mascota::fechaNacimientoMinima($datos['especie'])) {
-                $errores[] = "Edad: la edad máxima para " . $datos['especie'] . " es de " . $edadMaxima . " años.";
+                $errores[] = "Fecha de nacimiento: la edad máxima para " . $datos['especie'] . " es de " . $edadMaxima . " años.";
             }
         }
     }

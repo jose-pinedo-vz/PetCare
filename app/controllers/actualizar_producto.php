@@ -216,39 +216,27 @@ if (session_status() === PHP_SESSION_NONE) {
             . number_format($precioCompraLote, 2, '.', ',') . ").";
     }
 
-    //La existencia minima es obligatorio
-    if (empty($datos['existencia_minima'])) {
-        $errores[] = "La existencia minima es obligatoria.";
-    }else if(!(int)$datos['existencia_minima']){
-        $errores[] = "La existencia minima debe ser un valor numerico.";
+    // Mismas reglas que al registrar (la minima puede ser 0)
+    if ($datos['existencia_minima'] === '') {
+        $errores[] = "La existencia mínima es obligatoria.";
+    }else if (filter_var($datos['existencia_minima'], FILTER_VALIDATE_INT) === false) {
+        $errores[] = "La existencia mínima debe ser un número entero.";
     }else if ((int)$datos['existencia_minima'] < 0) {
-        $errores[] = "La existencia minima debe ser un valor mayor a 0.";
+        $errores[] = "La existencia mínima no puede ser negativa.";
     }else{
         $datos['existencia_minima']=(int)$datos['existencia_minima'];
     }
 
-    //La existencia maxima es obligatorio
-    if (empty($datos['existencia_maxima'])) {
-        $errores[] = "La existencia maxima es obligatoria.";
-    }else if(!(int)$datos['existencia_maxima']){
-        $errores[] = "La existencia maxima debe ser un valor numerico.";
-    }else if ((int)$datos['existencia_maxima'] < 0) {
-        $errores[] = "La existencia maxima debe ser un valor mayor a 0.";
-    }
-    else if ((int)$datos['existencia_maxima'] < (int)$datos['existencia_minima']) 
-    {
+    if ($datos['existencia_maxima'] === '') {
+        $errores[] = "La existencia máxima es obligatoria.";
+    }else if (filter_var($datos['existencia_maxima'], FILTER_VALIDATE_INT) === false) {
+        $errores[] = "La existencia máxima debe ser un número entero.";
+    }else if ((int)$datos['existencia_maxima'] <= (int)$datos['existencia_minima']) {
         $errores[] = "La existencia máxima debe ser mayor a la existencia mínima.";
-    }
-    else if ((int)$datos['existencia_maxima'] > 1000) {
+    }else if ((int)$datos['existencia_maxima'] > 1000) {
         $errores[] = "La existencia máxima no puede ser mayor a 1,000.";
     }else{
         $datos['existencia_maxima']=(int)$datos['existencia_maxima'];
-    }
-
-    if (isset($datos['existencia_minima']) && isset($datos['existencia_maxima'])) {
-        if ((int)$datos['existencia_minima'] >= (int)$datos['existencia_maxima']) {
-            $errores[] = "La existencia mínima no puede ser mayor o igual que la existencia máxima.";
-        }
     }
 
     //La fecha de ingreso es obligatorio

@@ -150,11 +150,11 @@ function validar_datos(array $datos) {
 
     // Los límites de inventario pueden ser cero, pero deben ser enteros no negativos.
     if ($datos['existencia_minima'] === '') {
-        $errores[] = "La existencia minima es obligatoria.";
+        $errores[] = "La existencia mínima es obligatoria.";
     }else if (filter_var($datos['existencia_minima'], FILTER_VALIDATE_INT) === false) {
-        $errores[] = "La existencia minima debe ser un valor numerico.";
+        $errores[] = "La existencia mínima debe ser un número entero.";
     }else if ((int)$datos['existencia_minima'] < 0) {
-        $errores[] = "La existencia minima debe ser un valor mayor a 0.";
+        $errores[] = "La existencia mínima no puede ser negativa.";
     }else{
         $datos['existencia_minima']=(int)$datos['existencia_minima'];
     }
@@ -162,9 +162,9 @@ function validar_datos(array $datos) {
     if ($datos['existencia_maxima'] === '') {
         $errores[] = "La existencia máxima es obligatoria.";
     }else if (filter_var($datos['existencia_maxima'], FILTER_VALIDATE_INT) === false) {
-        $errores[] = "La existencia máxima debe ser un valor numerico.";
+        $errores[] = "La existencia máxima debe ser un número entero.";
     }else if ((int)$datos['existencia_maxima'] < 0) {
-        $errores[] = "La existencia máxima debe ser un valor mayor a 0.";
+        $errores[] = "La existencia máxima no puede ser negativa.";
     }else if ((int)$datos['existencia_maxima'] <= (int)$datos['existencia_minima']) {
         $errores[] = "La existencia máxima debe ser mayor a la existencia mínima.";
     }else if ((int)$datos['existencia_maxima'] > 1000) {

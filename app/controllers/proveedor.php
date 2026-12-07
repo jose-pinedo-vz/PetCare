@@ -77,9 +77,9 @@ function validar_datos($datos){
 
     // El RFC es obligatorio
     if (empty($datos['rfc'])) {
-        $errores[] = "El RFC es obligatoria.";
+        $errores[] = "El RFC es obligatorio.";
     }else if (strlen($datos['rfc']) > 13) {
-        $errores[] = "El RFC no puede tener más de 13 letras.";
+        $errores[] = "El RFC no puede tener más de 13 caracteres.";
     }else {
         $erroresRfc = validarRfc($datos['rfc']);
         if (!empty($erroresRfc)) {
@@ -187,16 +187,16 @@ function validar_datos($datos){
     }
 
     // El tiempo de entrega debe ser obligatorio
-    if (empty($datos['tiempo_entrega']) || !is_numeric($datos['tiempo_entrega'])) {
-        $errores[] = "El tiempo de entrega es obligatorio y debe ser un valor numerico.";
-    }else{
-        $ent= $datos['tiempo_entrega'];
-        $datos['tiempo_entrega'] = (int)$ent;
-        
-        if ($datos['tiempo_entrega'] < 0){
-            $errores[] = "El tiempo de entrega debe ser un numero mayor a 0.";
-        }else if ($datos['tiempo_entrega'] > 30){
-            $errores[] = "El tiempo de entrega debe ser un limite de 30(1 mes).";
+    if (trim((string)$datos['tiempo_entrega']) === '') {
+        $errores[] = "El tiempo de entrega es obligatorio.";
+    } elseif (!ctype_digit(trim((string)$datos['tiempo_entrega']))) {
+        $errores[] = "El tiempo de entrega debe ser un número entero de días.";
+    } else {
+        $datos['tiempo_entrega'] = (int)$datos['tiempo_entrega'];
+        if ($datos['tiempo_entrega'] < 1) {
+            $errores[] = "El tiempo de entrega debe ser de al menos 1 día.";
+        } elseif ($datos['tiempo_entrega'] > 30) {
+            $errores[] = "El tiempo de entrega no puede ser mayor a 30 días.";
         }
     }
 
@@ -273,9 +273,9 @@ function actualizar_proveedor(int $id, array $datos) {
     }
 
     if (empty($datos['rfc'])) {
-        $errores[] = "El RFC es obligatoria.";
+        $errores[] = "El RFC es obligatorio.";
     } else if (strlen($datos['rfc']) > 13) {
-        $errores[] = "El RFC no puede tener más de 13 letras.";
+        $errores[] = "El RFC no puede tener más de 13 caracteres.";
     } else {
         $erroresRfc = validarRfc($datos['rfc']);
         if (!empty($erroresRfc)) {
@@ -361,14 +361,16 @@ function actualizar_proveedor(int $id, array $datos) {
         $errores[] = "La condición de pago no puede tener más de 30 caracteres";
     }
 
-    if (empty($datos['tiempo_entrega']) || !is_numeric($datos['tiempo_entrega'])) {
-        $errores[] = "El tiempo de entrega es obligatorio y debe ser un valor númerico.";
+    if (trim((string)$datos['tiempo_entrega']) === '') {
+        $errores[] = "El tiempo de entrega es obligatorio.";
+    } elseif (!ctype_digit(trim((string)$datos['tiempo_entrega']))) {
+        $errores[] = "El tiempo de entrega debe ser un número entero de días.";
     } else {
         $datos['tiempo_entrega'] = (int)$datos['tiempo_entrega'];
-        if ($datos['tiempo_entrega'] <= 0) {
-            $errores[] = "El tiempo de entrega debe ser un número mayor a 0.";
-        }else if ($datos['tiempo_entrega'] > 60){
-            $errores[] = "El tiempo de entrega debe ser un limite de 60(2 meses).";
+        if ($datos['tiempo_entrega'] < 1) {
+            $errores[] = "El tiempo de entrega debe ser de al menos 1 día.";
+        } elseif ($datos['tiempo_entrega'] > 30) {
+            $errores[] = "El tiempo de entrega no puede ser mayor a 30 días.";
         }
     }
 
