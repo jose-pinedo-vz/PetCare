@@ -228,6 +228,12 @@ foreach ($especies as $registroEspecie) {
                 <input type="number" step="0.01" min="0.01" max="100" class="campo" id="peso" name="peso" value="<?= htmlspecialchars($old['peso'] ?? '') ?>">
               </div>
 
+              <?php if (puedeEditarSeguroMascota()): ?>
+              <div>
+                <label class="label-campo" for="seguro">Seguro ($):</label>
+                <input type="number" step="0.01" min="0" max="999999.99" class="campo" id="seguro" name="seguro" value="<?= htmlspecialchars((string)(array_key_exists('seguro', $old) ? ($old['seguro'] ?? '') : number_format(Parametros::seguroMascota(), 2, '.', ''))) ?>">
+              </div>
+              <?php endif; ?>
 
               <div>
                 <label class="label-campo" for="tamanio" >Tamaño *:</label>
