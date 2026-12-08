@@ -78,7 +78,7 @@ class ImagenController
 
         return [
             'exito' => true,
-            'mensaje' => 'se subio la imagen correctamente.',
+            'mensaje' => 'Se subió la imagen correctamente.',
             'ruta' => $rutaRelativaBD,
             'nombre_archivo' => $nombreUnico
         ];

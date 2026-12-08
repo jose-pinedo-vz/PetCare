@@ -21,6 +21,7 @@ requiereRol(['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero']);
                 <h1>Historial de ventas</h1>
                 <a class="btn-secundario" href="Ventas.php">&larr; Regresar a ventas</a>
             </div>
+            <p id="avisoFacturaHistorial" role="status" hidden></p>
 
             <section class="historial-filtros" aria-label="Filtros del historial de ventas">
                 <div class="historial-filtro historial-filtro-busqueda">
@@ -113,6 +114,6 @@ requiereRol(['admin', 'gerente', 'vendedor', 'recepcionista', 'cajero']);
             </dialog>
         </main>
     </div>
-    <script src="js/historial_ventas.js?v=20261207b"></script>
+    <script src="js/historial_ventas.js?v=20261207d"></script>
 </body>
 </html>

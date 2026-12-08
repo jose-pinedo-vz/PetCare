@@ -161,9 +161,21 @@ function old(string $clave): string
 
       <fieldset>
           <div class="campo-completo">
-            <label class="label-campo" for="accesorios">Accesorios: *</label>
-            <input type="text" class="campo" id="accesorios" name="accesorios" maxlength="100"
-              placeholder="Ej. Moño, pañoleta o ninguno" value="<?= old('oldAccesorios'); unset($_SESSION['oldAccesorios']);?>">
+            <?php
+              // Accesorio de cortesia: se descuenta una pieza del inventario
+              require_once __DIR__ . '/../models/UsoInterno.php';
+              $cortesias = UsoInterno::cortesias();
+              $accesorioPrevio = (int)($_SESSION['oldAccesorios'] ?? 0);
+              unset($_SESSION['oldAccesorios']);
+            ?>
+            <label class="label-campo" for="accesorios">Accesorio de cortesía: *</label>
+            <select class="campo" id="accesorios" name="accesorios" required>
+              <option value="0">Ninguno</option>
+              <?php foreach ($cortesias as $c): ?>
+                <option value="<?= (int)$c['id_producto'] ?>" <?= $accesorioPrevio === (int)$c['id_producto'] ? 'selected' : '' ?>><?= htmlspecialchars($c['nombre']) ?> (<?= (int)$c['existencia'] ?> disp.)</option>
+              <?php endforeach; ?>
+            </select>
+            <small class="nota-campo">Se regala una pieza y se descuenta del inventario.</small>
           </div>
 
         <div class="campo-completo">

@@ -972,7 +972,9 @@
                 const r = await resp.json();
 
                 if (r.ok) {
-                    avisarFactura('Factura solicitada para la venta ' + folio + '.');
+                    avisarFactura('Factura solicitada para la venta ' + folio + '.' + (r.correo_enviado
+                        ? ' Se envió al correo ' + datosFactura.correo + '.'
+                        : ' No se pudo enviar por correo; descarga el PDF.'));
                     window.open('../controllers/pdf_factura.php?id=' + encodeURIComponent(ultimaVentaId), '_blank');
                 } else {
                     errorFactura(r.error || 'No se pudo guardar la factura.');

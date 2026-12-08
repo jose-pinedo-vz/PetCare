@@ -352,7 +352,7 @@ function actualizar_proveedor(int $id, array $datos) {
     } else if (strlen($datos['codigo_postal']) != 5) {
         $errores[] = "El código postal debe tener exactamente 5 caracteres";
     } else if (!is_numeric($datos['codigo_postal'])) {
-        $errores[] = "El código postal debe de ser puros números";
+        $errores[] = "El código postal debe tener solo números.";
     }
 
     if (empty($datos['condicion_pago'])) {

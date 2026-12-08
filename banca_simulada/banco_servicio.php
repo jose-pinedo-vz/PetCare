@@ -50,7 +50,7 @@ function bancoAutorizarCobro(string $tarjeta, string $vencimiento, string $cvv, 
 {
     $monto = round($monto, 2);
     if ($monto <= 0 || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $vencimiento)) {
-        return ['ok' => false, 'codigo' => '14', 'error' => 'Datos de tarjeta o monto invalidos.'];
+        return ['ok' => false, 'codigo' => '14', 'error' => 'Datos de tarjeta o monto inválidos.'];
     }
     $expiracion = substr($vencimiento, 5, 2) . '/' . substr($vencimiento, 2, 2); // MM/AA
 
@@ -78,7 +78,7 @@ function bancoAutorizarCobro(string $tarjeta, string $vencimiento, string $cvv, 
             $mensaje = 'Datos de la tarjeta incorrectos: revisa el número, el vencimiento y el CVV.';
         } elseif ((float)$cuenta['saldo'] < $monto) {
             $codigo = '51';
-            $mensaje = 'Transaccion rechazada: fondos insuficientes.';
+            $mensaje = 'Transacción rechazada: fondos insuficientes.';
         }
 
         $autorizado = ($codigo === '00');
@@ -89,7 +89,7 @@ function bancoAutorizarCobro(string $tarjeta, string $vencimiento, string $cvv, 
             $stmt->execute([$monto, $cuenta['id'], $monto]);
             if ($stmt->rowCount() !== 1) {
                 $pdo->rollBack();
-                return ['ok' => false, 'codigo' => '51', 'error' => 'Transaccion rechazada: fondos insuficientes.'];
+                return ['ok' => false, 'codigo' => '51', 'error' => 'Transacción rechazada: fondos insuficientes.'];
             }
         }
         bancoRegistrar($pdo, $folio, $tarjeta, $monto, $comercio, $codigo, $autorizado ? 'Autorizado' : 'Rechazado');

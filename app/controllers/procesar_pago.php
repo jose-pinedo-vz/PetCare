@@ -51,7 +51,7 @@ if ($resultadoPasarela['estatus'] === 'Aprobado') {
 if ($estado_pago === 'Aprobado') {
     echo json_encode([
         'success' => true,
-        'mensaje' => 'Pago aprobado exitosamente',
+        'mensaje' => 'Pago aprobado con éxito.',
         'folio' => $referencia_pago,
         'ultimos_digitos' => $ultimos_digitos
     ]);

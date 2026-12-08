@@ -41,7 +41,7 @@ function validar_datos(array $datos) {
     }
 
     if (is_string($datos['imagen']) && strlen($datos['imagen']) > 50) {
-        $errores[] = "La imagen no puede tener mas de 50 caracteres.";
+        $errores[] = "La imagen no puede tener más de 50 caracteres.";
     }
 
     if (empty($datos['imagen'])) {
@@ -61,7 +61,7 @@ function validar_datos(array $datos) {
     if (empty($datos['nombre'])) {
         $errores[] = "El nombre es obligatorio.";
     }else if (strlen($datos['nombre']) > 50) {
-        $errores[] = "El nombre no puede tener mas de 50 letras";
+        $errores[] = "El nombre no puede tener más de 50 letras.";
     }else if (is_numeric($datos['nombre'])) {
         $errores[] = "El nombre no puede ser solo números.";
     }else if (!preg_match('/^[a-zA-ZñÑáéíóúÁÉÍÓÚ0-9\s]+$/', $datos['nombre'])) {
@@ -117,7 +117,7 @@ function validar_datos(array $datos) {
     if (empty($datos['unidad_medida'])) {
         $errores[] = "La unidad de medida es obligatoria.";
     }else if (strlen($datos['unidad_medida']) > 5) {
-        $errores[] = "La unidad de medida no puede tener mas de 5 caracteres";
+        $errores[] = "La unidad de medida no puede tener más de 5 caracteres.";
     }
 
     if (isset($datos['contenido']) && isset($datos['unidad_medida'])) {

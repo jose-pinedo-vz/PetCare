@@ -42,6 +42,14 @@ function validar_datos_hotel(array $datos) {
         $errores[] = "El id de la mascota debe ser un valor mayor a 0.";
     }else if (!Hotel::existeMascota((int)$datos['id_mascota'])) {
         $errores[] = "El id de la mascota no existe en la base de datos.";
+    }else if ((int)($datos['id_cliente'] ?? 0) === 11) {
+        $errores[] = "Elige un cliente registrado; Público en general no puede reservar en el hotel.";
+    }else {
+        $duenoMascota = ConexionDB::obtenerConexion()->prepare("SELECT id_cliente FROM mascotas WHERE id_mascota = ? AND esta_activo + 0 = 1");
+        $duenoMascota->execute([(int)$datos['id_mascota']]);
+        if ((int)$duenoMascota->fetchColumn() !== (int)($datos['id_cliente'] ?? 0)) {
+            $errores[] = "La mascota no pertenece al cliente seleccionado o ya no está activa.";
+        }
     }
 
     // La mascota puede tener varias reservaciones si las fechas no se empalman
@@ -207,11 +215,11 @@ function validar_datos_hotel(array $datos) {
     //La alimentacion habitual no es obligatoria
     if (!empty($datos['alimentacion_habitual'])) {
         if (mb_strlen($datos['alimentacion_habitual']) > 100) {
-            $errores[] = "La alimentacion habitual no puede exceder los 100 caracteres.";
+            $errores[] = "La alimentación habitual no puede exceder los 100 caracteres.";
         }else if (!preg_match('/^[\p{L}0-9\s.,;:()\-]*$/u', $datos['alimentacion_habitual'])) {
-            $errores[] = "La alimentacion habitual contiene caracteres no permitidos.";
+            $errores[] = "La alimentación habitual contiene caracteres no permitidos.";
         }else if (preg_match('/^\d+(?:\.\d+)?$/', $datos['alimentacion_habitual'])){
-            $errores[] = "La alimentacion habitual no puede ser un valor numérico.";
+            $errores[] = "La alimentación habitual no puede ser un valor numérico.";
         }
     }
 

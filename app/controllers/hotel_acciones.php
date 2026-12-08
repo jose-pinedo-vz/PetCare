@@ -182,7 +182,7 @@ try {
                         . 'De lo contrario, su mascota será puesta en adopción y venta dentro del negocio.'
                 );
             } catch (Throwable $e) {
-                error_log('No se pudo enviar el aviso de estadia: ' . $e->getMessage());
+                error_log('No se pudo enviar el aviso de estadía: ' . $e->getMessage());
                 errorHotelAccion(502, 'No se pudo enviar el correo al dueño: ' . $e->getMessage());
             }
             Hotel::marcarAvisoEnviado($id);

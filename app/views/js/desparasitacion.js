@@ -11,14 +11,15 @@ document.addEventListener("DOMContentLoaded", async function ()
         const opcion = producto.selectedOptions[0];
         if (!piezas || !costo) return;
         if (!opcion || !opcion.dataset.precio) {
-            costo.textContent = 'Se suma al total de la cita.';
+            // Antes decia: Se suma al total de la cita.
+            costo.textContent = 'Incluido en el precio del servicio.';
             return;
         }
         const existencia = Number(opcion.dataset.existencia);
         piezas.max = String(Math.min(99, existencia));
         const cantidad = Number(piezas.value) || 0;
         piezas.setCustomValidity(cantidad > existencia ? 'Solo hay ' + existencia + ' pieza(s) disponibles.' : '');
-        costo.textContent = 'Costo del producto: $' + (cantidad * Number(opcion.dataset.precio)).toFixed(2) + ' (se suma al total de la cita).';
+        costo.textContent = 'Costo del producto: $' + (cantidad * Number(opcion.dataset.precio)).toFixed(2) + ' (incluido en el precio del servicio).'; // antes: se suma al total de la cita
     }
     producto.addEventListener('change', actualizarCosto);
     if (piezas) piezas.addEventListener('input', actualizarCosto);

@@ -201,10 +201,10 @@ $vieneDeVeterinaria = ($_SESSION['origen_agendar_cita'] ?? '') === 'veterinaria'
                 unset($_SESSION['oldResponsable']); 
                 
 
-                if (!empty($valorOldResponsable))
+                $datosOldResponsable = !empty($valorOldResponsable) ? consultarResponsable((int)$valorOldResponsable) : false;
+                if (is_array($datosOldResponsable))
                 { 
-                  $responsable = consultarResponsable((int)$valorOldResponsable);
-                  $responsable = $responsable['nombre'] . " " . $responsable['apellido'];
+                  $responsable = $datosOldResponsable['nombre'] . " " . $datosOldResponsable['apellido'];
                   ?> 
                   <option value="<?php echo htmlspecialchars((string)$valorOldResponsable); ?>" selected>
                     <?php echo htmlspecialchars($responsable); ?>

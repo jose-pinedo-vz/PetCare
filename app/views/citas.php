@@ -42,7 +42,7 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
         $esFutura = !empty($d['fecha']) && (strtotime((string)$d['fecha']) > time());
         $onclickConsulta = $esFutura ? 'onclick="return confirm(\'Esta cita está programada para una fecha futura (' . htmlspecialchars($d['fecha']) . '). ¿Desea iniciar la atención ahora?\');"' : '';
       ?>
-        <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
+        <tr data-nombre="<?php echo htmlspecialchars(mb_strtolower((string)$d['nombre'])); ?>" data-fecha="<?php echo htmlspecialchars(strtolower((string)$d['fecha'])); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
           <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td>
@@ -57,7 +57,7 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
 
           <?php if (($miNombre !== '' && strtolower($responsables[$d['empleado']] ?? '') === $miNombre) || strtolower((string)($_SESSION['rol'] ?? '')) === 'admin') { ?>
           <td>
-            <a class="btn btn-chico" href="../controllers/redireccionarCita.php?id_consulta=<?php echo urlencode((string)$d['id_consulta']); ?>" <?php echo $onclickConsulta; ?>>Consulta</a>
+            <a class="btn btn-chico" href="../controllers/atender_cita.php?id_consulta=<?php echo urlencode((string)$d['id_consulta']); ?>" <?php echo $onclickConsulta; ?>>Consulta</a>
             <a class="btn btn-chico btn-peligro" onclick="cancelarCita(<?php echo $d['id_consulta']; ?>, event)">Cancelar</a>
             <a class="btn btn-chico btn-aviso btn-chico" href="reprogramar_cita.php?id_consulta=<?php echo urlencode((string)$d['id_consulta']); ?>">Reprogramar</a>
             <?php if ($esVencida): // solo cuando la hora de la cita ya paso ?>
@@ -90,7 +90,7 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
       $estadocita = trim($d['estado_cita'] ?? '');
       if ($estadocita == "atendida" && in_array((int)$d['id_consulta'], $porCobrar))
       {?>
-        <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
+        <tr data-nombre="<?php echo htmlspecialchars(mb_strtolower((string)$d['nombre'])); ?>" data-fecha="<?php echo htmlspecialchars(strtolower((string)$d['fecha'])); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
           <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td><?php echo htmlspecialchars($d['fecha']); ?> </td>
@@ -114,7 +114,7 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
       $estadocita = trim($d['estado_cita'] ?? '');
       if ($estadocita == "cancelada" && $d['estado'] !== 'No asistio' && $d['estado'] !== 'No asistió')
       {?>
-        <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
+        <tr data-nombre="<?php echo htmlspecialchars(mb_strtolower((string)$d['nombre'])); ?>" data-fecha="<?php echo htmlspecialchars(strtolower((string)$d['fecha'])); ?>">
           <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
           <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
           <td><?php echo htmlspecialchars($d['fecha']); ?> </td>
@@ -134,7 +134,7 @@ $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(
       {
         if ($d['estado'] === 'No asistio' || $d['estado'] === 'No asistió')
         {?>
-          <tr data-nombre="<?php echo strtolower($d['nombre']); ?>" data-fecha="<?php echo strtolower($d['fecha']); ?>">
+          <tr data-nombre="<?php echo htmlspecialchars(mb_strtolower((string)$d['nombre'])); ?>" data-fecha="<?php echo htmlspecialchars(strtolower((string)$d['fecha'])); ?>">
             <td><?php echo htmlspecialchars($d['nombre']); ?> </td>
             <td><?php echo htmlspecialchars($d['mascota']); ?> </td>
             <td><?php echo htmlspecialchars($d['fecha']); ?> </td>

@@ -1,3 +1,4 @@
+<?php if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'] ?? '')) { header('Location: login.php'); exit(); } ?>
 <dialog class="inventario-dialog producto-dialog" id="modalBuscarProducto" aria-labelledby="tituloBuscarProducto" style="width: 92vw; max-width: 1200px;">
     <div class="producto-dialog-encabezado">
         <h1 id="tituloBuscarProducto"> Buscar producto</h1>

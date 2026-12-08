@@ -4,6 +4,27 @@ require_once __DIR__ . '/conexion_db.php';
 // Productos que la veterinaria saca del inventario para su propio uso
 class UsoInterno
 {
+    // Juguetes y accesorios con existencia, para regalar en el corte de pelo
+    public static function cortesias(): array
+    {
+        try {
+            return ConexionDB::obtenerConexion()->query(
+                "SELECT p.id_producto, p.nombre, SUM(l.cantidad) AS existencia
+                 FROM productos p
+                 JOIN categoria_productos c ON c.id_categoria = p.id_categoria
+                 JOIN lote_productos l ON l.id_producto = p.id_producto
+                   AND l.cantidad > 0 AND (l.fecha_caducidad IS NULL OR l.fecha_caducidad >= CURDATE())
+                 WHERE p.estado = 1 AND (c.nombre LIKE '%juguete%' OR c.nombre LIKE '%accesorio%')
+                 GROUP BY p.id_producto, p.nombre
+                 HAVING existencia > 0
+                 ORDER BY p.nombre"
+            )->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            error_log('Cortesías: ' . $e->getMessage());
+            return [];
+        }
+    }
+
     // Descuenta piezas de los lotes (primero el que caduca antes) y registra la salida
     public static function extraer(int $idProducto, int $piezas, string $motivo, int $empleado): array
     {

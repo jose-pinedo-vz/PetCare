@@ -33,7 +33,7 @@ class Imagen
                 ':ruta'       => $ruta
             ]);
         } catch (Exception $e) {
-            error_log("Tabla imagenes no disponible: " . $e->getMessage());
+            error_log("Tabla de imágenes no disponible: " . $e->getMessage());
             return false;
         }
     }

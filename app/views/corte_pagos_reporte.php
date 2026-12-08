@@ -1,3 +1,4 @@
+<?php if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'] ?? '')) { header('Location: login.php'); exit(); } ?>
 <div class="corte-tabla-envoltura">
     <table class="corte-tabla">
         <thead><tr><th>Fecha</th><th>Corte</th><th>Venta</th><th>Cliente</th><th>Forma de pago</th><th>Referencia</th><th>Importe</th><th>Total de venta</th></tr></thead>

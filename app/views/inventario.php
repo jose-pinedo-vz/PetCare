@@ -168,8 +168,8 @@ if (empty($_SESSION['csrf_inventario'])) {
                             </div>
                             </div>
                           </td>
-                          <td><?= $producto['codigo'] ?></td>
-                          <td><?= $producto['nombre'] ?></td>
+                          <td><?= htmlspecialchars((string)$producto['codigo']) ?></td>
+                          <td><?= htmlspecialchars((string)$producto['nombre']) ?></td>
                           <td><span class="estado-chip estado-espera"><?= $producto['existencia'] ?> (bajo)</span></td>
                           <td>$<?= $producto['precio_venta'] ?></td>
                           <td class="acciones">

@@ -5,6 +5,11 @@
         header('Location: ../views/login.php');
         exit;
     }
+    if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente'], true)) {
+        $_SESSION['error'] = 'Solo el administrador o el gerente pueden eliminar clientes.';
+        header('Location: ../views/clientes.php');
+        exit;
+    }
     require_once __DIR__ . '/../models/Cliente.php';
 
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

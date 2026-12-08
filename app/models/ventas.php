@@ -148,7 +148,12 @@ class Ventas
             $subtotalVenta = 0;
             $ivaVenta = 0;
 
+            $esEntero = static fn($v): bool => is_int($v) || (is_string($v) && ctype_digit($v)) || (is_float($v) && floor($v) === $v);
+            $esNumero = static fn($v): bool => $v === null || $v === '' || (is_numeric($v) && is_finite((float)$v));
             foreach ($items as $item) {
+                if (!is_array($item) || !$esEntero($item['id_producto'] ?? null) || !$esEntero($item['cantidad'] ?? null) || !$esNumero($item['descuento'] ?? null)) {
+                    throw new Exception('Producto, cantidad o descuento no válidos.');
+                }
                 $idProducto = (int)($item['id_producto'] ?? 0);
                 $cantidad = (int)($item['cantidad'] ?? 0);
                 $descuento = (float)($item['descuento'] ?? 0);
@@ -229,6 +234,9 @@ class Ventas
             $vistosServ = [];
             foreach ($servicios as $serv) {
                 if (!is_array($serv)) {
+                    throw new Exception('Servicio o descuento no válidos.');
+                }
+                if (!$esEntero($serv['id_servicio'] ?? null) || !$esEntero($serv['id_cita'] ?? 0) || !$esNumero($serv['descuento'] ?? null)) {
                     throw new Exception('Servicio o descuento no válidos.');
                 }
                 $idServicio = (int)($serv['id_servicio'] ?? 0);
@@ -429,7 +437,7 @@ class Ventas
                 "INSERT INTO clientes
                  (id_cliente, nombre, apellido, telefono, correo, calle, numero_exterior, colonia, ciudad, estado,
                   codigo_postal, contacto_emergencia, telefono_emergencia, esta_activo)
-                 VALUES (11, 'Publico', 'en general', '0000000000', 'publico@petcare.local', 'N/A', 'S/N', 'N/A', 'N/A', 'N/A',
+                 VALUES (11, 'Público', 'en general', '0000000000', 'publico@petcare.local', 'N/A', 'S/N', 'N/A', 'N/A', 'N/A',
                          '00000', 'N/A', '0000000000', 1)"
             );
             $stmt->execute();
@@ -552,7 +560,7 @@ class Ventas
             // Ventas de la pagina pedida
             $stmt = $db->prepare(
                 "SELECT v.id_venta, v.folio, v.fecha,
-                        CASE WHEN c.id_cliente IS NULL THEN 'Publico en general'
+                        CASE WHEN c.id_cliente IS NULL OR c.id_cliente = 11 THEN 'Público en general'
                              ELSE TRIM(CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''))) END AS cliente_nombre,
                         c.telefono AS cliente_telefono,
                         TRIM(CONCAT(COALESCE(e.nombre, ''), ' ', COALESCE(e.apellido, ''))) AS empleado_nombre,
@@ -618,7 +626,7 @@ class Ventas
             // Encabezado con el primer pago de la venta
             $stmt = $db->prepare(
                 "SELECT v.id_venta, v.folio, v.fecha,
-                        CASE WHEN c.id_cliente IS NULL THEN 'Publico en general'
+                        CASE WHEN c.id_cliente IS NULL OR c.id_cliente = 11 THEN 'Público en general'
                              ELSE TRIM(CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''))) END AS cliente_nombre,
                         c.telefono AS cliente_telefono,
                         TRIM(CONCAT(COALESCE(e.nombre, ''), ' ', COALESCE(e.apellido, ''))) AS empleado_nombre,

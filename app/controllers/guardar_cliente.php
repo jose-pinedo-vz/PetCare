@@ -286,7 +286,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     if ($telefono_alternativo === $telefono_emergencia) {
-        errorSession("El teléfono alternativo y el télefono de emergencia no pueden ser iguales.");
+        errorSession("El teléfono alternativo y el teléfono de emergencia no pueden ser iguales.");
     }
 
     if ($id_cliente === Cliente::ID_PUBLICO) {

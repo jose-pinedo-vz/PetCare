@@ -45,6 +45,10 @@ if ($errorHospedadas) {
     $mensajeErrorHospedadas = $hospedadas['error'];
     $hospedadas = [];
 }
+$fichasHotel = Hotel::fichasReservaciones(array_merge(
+    array_column($reservaciones, 'id_reservacion'),
+    array_column($hospedadas, 'id_reservacion')
+));
 $seguroMascota = Parametros::seguroMascota();
 // El seguro lo ven admin, gerente, hotelero y veterinario; solo admin y gerente lo cambian
 $puedeVerSeguro = in_array($rolSesion, ['admin', 'gerente', 'hotelero', 'veterinario'], true);
@@ -79,7 +83,7 @@ $estadosReservacion = [
     'por pagar' => 'Por pagar',
     'pagado' => 'Pagado',
     'cancelado' => 'Cancelado',
-    'no asistio' => 'No asistio',
+    'no asistio' => 'No asistió',
     'finalizado' => 'Finalizado',
     //'cancelada' => 'Cancelada',
     //'pendiente cartilla' => 'Pendiente cartilla',
@@ -107,6 +111,19 @@ $estadosReservacion = [
             border-radius: 10px;
             overflow-x: auto;
             overflow-y: hidden;
+        }
+        .link-ficha-hotel {
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--primary-dark);
+            font: inherit;
+            font-weight: 600;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .link-ficha-hotel:hover {
+            color: var(--primary);
         }
     </style>
 </head>
@@ -301,7 +318,7 @@ $estadosReservacion = [
                                         >
                                             <td><?= $escapar('HT-' . $reservacion['id_reservacion']) ?></td>
                                             <td><?= $escapar($reservacion['cliente']) ?></td>
-                                            <td><?= $escapar($reservacion['mascota']) ?></td>
+                                            <td><button type="button" class="link-ficha-hotel" data-ficha-hotel="<?= (int) $reservacion['id_reservacion'] ?>"><?= $escapar($reservacion['mascota']) ?></button></td>
                                             <td>
                                                 <?= $escapar('J-' . $reservacion['id_jaula']) ?>
                                                 <?php if (!empty($reservacion['tamano_jaula'])): ?>
@@ -390,7 +407,7 @@ $estadosReservacion = [
                                     ?>
                                         <tr>
                                             <td><?= $escapar('HT-' . $h['id_reservacion']) ?></td>
-                                            <td><strong><?= $escapar($h['mascota']) ?></strong><br><small><?= $escapar(trim(($h['especie'] ?? '') . ' ' . ($h['raza'] ?? ''))) ?></small></td>
+                                            <td><strong><button type="button" class="link-ficha-hotel" data-ficha-hotel="<?= (int) $h['id_reservacion'] ?>"><?= $escapar($h['mascota']) ?></button></strong><br><small><?= $escapar(trim(($h['especie'] ?? '') . ' ' . ($h['raza'] ?? ''))) ?></small></td>
                                             <td><?= $escapar($h['cliente']) ?><br><small><?= $escapar($h['correo'] ?? '') ?></small></td>
                                             <td><?= $fechaCorta($h['fecha_entrada']) ?></td>
                                             <td><?= $fechaCorta($h['fecha_salida']) ?></td>
@@ -470,6 +487,15 @@ $estadosReservacion = [
             </div>
         </div>
     </dialog>
+    <dialog class="producto-dialog" id="modal-ficha-hotel" style="max-width: 700px; width: 90%; max-height: 85vh; overflow-y: auto; padding: 2px;">
+        <div class="producto-dialog-encabezado">
+            <h1>Detalle de la mascota</h1>
+            <form method="dialog"><button class="producto-dialog-cerrar" aria-label="cerrar">&times;</button></form>
+        </div>
+        <div class="detalle-cuerpo grid-formulario" id="contenido-ficha-hotel" style="text-align: center;"></div>
+    </dialog>
+    <script type="application/json" id="datos-fichas-hotel"><?= json_encode($fichasHotel, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+    <script src="js/hotel_ficha.js?v=<?= filemtime(__DIR__ . '/js/hotel_ficha.js') ?>"></script>
     <script src="js/hotel_detalles.js?v=<?= filemtime(__DIR__ . '/js/hotel_detalles.js') ?>"></script>
     <script src="js/buscador_inteligente.js?v=<?= filemtime(__DIR__ . '/js/buscador_inteligente.js') ?>"></script>
     <script src="js/hotel_filtros.js?v=<?= filemtime(__DIR__ . '/js/hotel_filtros.js') ?>"></script>

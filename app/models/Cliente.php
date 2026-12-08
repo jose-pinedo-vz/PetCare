@@ -50,7 +50,7 @@ class Cliente
             }
 
         } catch (Exception $error) {
-            error_log("Error en la funcion de que si esta registrado " . $error -> getMessage());
+            error_log("Error al revisar si el cliente está registrado: " . $error -> getMessage());
             return false;
         }
     }

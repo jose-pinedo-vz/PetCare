@@ -1,4 +1,16 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+if (!isset($_SESSION['usuario'])) {
+    header("Location: login.php");
+    exit();
+}
+if (!in_array(strtolower(trim((string)($_SESSION['rol'] ?? ''))), ['admin', 'gerente'], true)) {
+    $_SESSION['error'] = 'Solo el administrador o el gerente pueden eliminar clientes.';
+    header("Location: clientes.php");
+    exit();
+}
 $id_cliente = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 $nombre_cliente = isset($_GET['nombre']) ? trim((string)$_GET['nombre']) : '';
 $apellido_cliente = isset($_GET['apellido']) ? trim((string)$_GET['apellido']) : '';
