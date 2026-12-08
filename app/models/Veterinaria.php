@@ -116,27 +116,95 @@ function obtenerDatosPropietario(int $id_mascota): array {
     }
 }
 
+/* function citasHoyVeterinaria(string $fecha, ?int $idVeterinario = null): array { */
+/*     try { */
+/*         $conexion = ConexionDB::obtenerConexion(); */
+/*         $sql = " */
+/*             SELECT cv.id_consulta, cv.fecha, c.nombre AS cliente, */
+/*                    cv.motivo_de_consulta, cv.atendido */
+/*             FROM consulta_veterinaria cv */
+/*             INNER JOIN clientes c ON cv.id_cliente = c.id_cliente */
+/*             WHERE DATE(cv.fecha) = ? */
+/*         "; */
+/*         $parametros = [$fecha]; */
+/**/
+/*         if ($idVeterinario !== null) { */
+/*             $sql .= " */
+/*               AND EXISTS ( */
+/*                 SELECT 1 FROM citas ci */
+/*                 WHERE ci.cliente = cv.id_cliente */
+/*                   AND ci.fecha = cv.fecha */
+/*                   AND ci.empleado = ? */
+/*               ) */
+/*             "; */
+/*             $parametros[] = $idVeterinario; */
+/*         } */
+/**/
+/*         $sql .= " ORDER BY cv.fecha ASC"; */
+/**/
+/*         $consulta = $conexion->prepare($sql); */
+/*         $consulta->execute($parametros); */
+/*         return $consulta->fetchAll(PDO::FETCH_ASSOC); */
+/**/
+/*     } catch (Exception $error) { */
+/*         error_log("Error al obtener las citas de hoy en veterinaria " . $error->getMessage()); */
+/*         return []; */
+/*     } */
+/* } */
 
-function citasHoyVeterinaria(string $fecha): array {
+function citasHoyVeterinaria(string $fecha, ?int $idVeterinario = null): array {
     try {
         $conexion = ConexionDB::obtenerConexion();
         $sql = "
-            SELECT cv.id_consulta, cv.fecha, c.nombre AS cliente, cv.motivo_de_consulta, cv.atendido
-            FROM consulta_veterinaria cv, clientes c
-            WHERE DATE(cv.fecha) = ? AND cv.id_cliente = c.id_cliente
+            SELECT ci.id_cita,
+                   ci.fecha,
+                   ci.observacion AS motivo_de_consulta,
+                   (ci.estado_cita = 'atendida') AS atendido,
+                   cl.nombre AS cliente
+            FROM citas ci
+            INNER JOIN clientes cl ON ci.cliente = cl.id_cliente
+            WHERE DATE(ci.fecha) = ?
+              AND ci.estado_cita != 'cancelada'
         ";
-        $consulta = $conexion -> prepare($sql);
-        $consulta -> execute([$fecha]);
+        $parametros = [$fecha];
 
-        $resultado = $consulta -> fetchAll(PDO::FETCH_ASSOC);
+        if ($idVeterinario !== null) {
+            $sql .= " AND ci.empleado = ?";
+            $parametros[] = $idVeterinario;
+        }
 
-        return $resultado;
+        $sql .= " ORDER BY ci.id_cita ASC";
+
+        $consulta = $conexion->prepare($sql);
+        $consulta->execute($parametros);
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
 
     } catch (Exception $error) {
-        error_log("Error al obtener las citas de hoy en veterinaria " . $error -> getMessage());
+        error_log("Error al obtener las citas de hoy en veterinaria " . $error->getMessage());
         return [];
     }
 }
+
+/* function citasHoyVeterinaria(string $fecha): array { */
+/*     try { */
+/*         $conexion = ConexionDB::obtenerConexion(); */
+/*         $sql = " */
+/*             SELECT cv.id_consulta, cv.fecha, c.nombre AS cliente, cv.motivo_de_consulta, cv.atendido */
+/*             FROM consulta_veterinaria cv, clientes c */
+/*             WHERE DATE(cv.fecha) = ? AND cv.id_cliente = c.id_cliente */
+/*         "; */
+/*         $consulta = $conexion -> prepare($sql); */
+/*         $consulta -> execute([$fecha]); */
+/**/
+/*         $resultado = $consulta -> fetchAll(PDO::FETCH_ASSOC); */
+/**/
+/*         return $resultado; */
+/**/
+/*     } catch (Exception $error) { */
+/*         error_log("Error al obtener las citas de hoy en veterinaria " . $error -> getMessage()); */
+/*         return []; */
+/*     } */
+/* } */
 
 function obtenerVacunas(): array{
     try{
@@ -571,8 +639,8 @@ class Veterinaria {
     }
 
 
-    public static function citasHoyVeterinaria(string $fecha): array {
-        return citasHoyVeterinaria($fecha);
+    public static function citasHoyVeterinaria(string $fecha, ?int $idVeterinario = null): array {
+        return citasHoyVeterinaria($fecha, $idVeterinario);
     }
 
     public static function obtenerVacunas(): array {

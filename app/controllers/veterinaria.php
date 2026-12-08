@@ -134,8 +134,12 @@ function extraerDatosMascota(): array {
     ];
 }
 
+/* function extraerCitasHoy(): array { */
+/*     return Veterinaria::citasHoyVeterinaria(date('Y-m-d')); */
+/* } */
+
 function extraerCitasHoy(): array {
-    return Veterinaria::citasHoyVeterinaria(date('Y-m-d'));
+    return Veterinaria::citasHoyVeterinaria(date('Y-m-d'), veterinarioConsultado());
 }
 
 /* function historialDesparasitaciones(): array { */

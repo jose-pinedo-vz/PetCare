@@ -53,31 +53,36 @@ $citas = extraerCitasHoy();
             <table> <!-- En esta tabla se muestran las citas del veterinario, no se si eso tambien me tocaba a mi desde front, si fuera asi avisame porfas -->
               <thead>
                 <tr>
-                  <th>Dueño</th>
                   <th>Fecha</th>
+                  <th>Dueño</th>
                   <th>Motivo</th>
-                  <th> </th>
+                  <th>Estado</th>
                 </tr>
               </thead>
               <tbody id="tablaCitas">
                 <?php if (count($citas) > 0) { ?>
                     <?php foreach ($citas as $c): ?>
-                      <tr>
-                        <td><?= htmlspecialchars(formatearFechaEsp((string)$c['fecha'])) ?></td>
-                        <td><?= htmlspecialchars($c['cliente']) ?></td>
-                        <td><?= htmlspecialchars($c['motivo_de_consulta']) ?></td>
-                        <td><?= (int)$c['atendido'] ===1 ? 'Atendida': 'Pendiente'?></td>
-                        <td> <a class="btn" href="../controllers/FichaMedicaController.php?id_consulta=<?= urlencode((string)$c['id_consulta']) ?>">Ficha médica</a></td>
-                      </tr>
+                        <?php $atendida = (int)$c['atendido'] === 1; ?>
+                          <tr>
+                            <td><?= htmlspecialchars($c['fecha']) ?></td>
+                            <td><?= htmlspecialchars($c['cliente']) ?></td>
+                            <td><?= htmlspecialchars($c['motivo_de_consulta']) ?></td>
+                            <td>
+                                <span class="estado-chip <?= $atendida ? 'estado-atendida' : 'estado-espera' ?>">
+                                    <?= $atendida ? 'Atendida' : 'Pendiente' ?>
+                                </span>
+                            </td>
+                          </tr>
                     <?php endforeach; ?>
                 <?php } else { ?>
                     <tr>
-                        <td colspan="5" style="text-align: center;">No hay citas para el día de hoy en este momento</td>
+                        <td colspan="4" style="text-align: center;">No hay citas para el día de hoy en este momento</td>
                     </tr>
                 <?php } ?>
               </tbody>
             </table>
           </div>
+        <a class="enlace-pie" href="citas.php">Ver todas las citas</a>
         </div>
 
         <div class="columna-lateral">
