@@ -456,9 +456,7 @@ foreach ($especies as $registroEspecie) {
 
     if (previewImg && contenedorNuevo) {
         const observador = new MutationObserver(() => {
-            if (previewImg.getAttribute('src')) {
-                contenedorNuevo.style.display = 'block';
-            }
+            contenedorNuevo.style.display = previewImg.getAttribute('src') ? 'block' : 'none';
         });
         observador.observe(previewImg, { attributes: true, attributeFilter: ['src'] });
     }

@@ -105,17 +105,12 @@
     Array.from(dtFinal.files).forEach(function (file, index) {
       var itemCard = document.createElement('div');
       itemCard.className = 'preview-radio-card';
-      itemCard.style.cssText = 'position: relative; width: 110px; background: rgba(0,0,0,0.3); padding: 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); text-align: center;';
+      itemCard.style.cssText = 'position: relative; display: inline-block; width: fit-content;';
 
       var thumb = document.createElement('img');
-      thumb.style.cssText = 'width: 100%; height: 85px; object-fit: cover; border-radius: 5px; display: block;';
+      thumb.style.cssText = 'max-width: 200px; border-radius: 8px; display: block;';
       thumb.src = URL.createObjectURL(file);
       thumb.alt = file.name;
-
-      var nameLabel = document.createElement('div');
-      nameLabel.style.cssText = 'font-size: 0.72rem; color: #cfd8dc; margin-top: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
-      nameLabel.textContent = file.name;
-      nameLabel.title = file.name;
 
       var btnQuitar = document.createElement('button');
       btnQuitar.type = 'button';
@@ -129,7 +124,6 @@
       });
 
       itemCard.appendChild(thumb);
-      itemCard.appendChild(nameLabel);
       itemCard.appendChild(btnQuitar);
       contenedorPreviews.appendChild(itemCard);
     });

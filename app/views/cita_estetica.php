@@ -167,6 +167,10 @@
                 <div class="campo-completo">
                   <label class="label-campo" for="foto_referencia">Fotografía de referencia:</label>
                   <input type="file" class="campo" id="foto_referencia" name="foto_referencia" accept="image/jpeg,image/png">
+                  <div id="wrap-foto-ref" style="position: relative; display: none; width: fit-content; margin-top: 8px;">
+                    <img id="preview-foto-ref" alt="Vista previa" style="max-width: 200px; border-radius: 8px; display: block;">
+                    <button type="button" id="btn-quitar-ref" title="Quitar imagen" style="position: absolute; top: -6px; right: -6px; background: #e53935; color: #ffffff; border: 2px solid #ffffff; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; font-size: 13px; line-height: 18px; padding: 0; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.5);">&times;</button>
+                  </div>
                 </div>
               </div>
             </fieldset>
@@ -212,6 +216,28 @@
   <footer>
     <p>&copy; 2026 Veterinaria PetCare. Todos los derechos reservados.</p>
   </footer>
+  <script>
+    (function () {
+      var input = document.getElementById('foto_referencia');
+      var wrap = document.getElementById('wrap-foto-ref');
+      var img = document.getElementById('preview-foto-ref');
+      var btn = document.getElementById('btn-quitar-ref');
+      if (!input || !wrap || !img || !btn) return;
+      input.addEventListener('change', function () {
+        var f = input.files && input.files[0];
+        if (!f) { wrap.style.display = 'none'; img.removeAttribute('src'); return; }
+        if (img.src && img.src.indexOf('blob:') === 0) URL.revokeObjectURL(img.src);
+        img.src = URL.createObjectURL(f);
+        wrap.style.display = 'inline-block';
+      });
+      btn.addEventListener('click', function () {
+        if (img.src && img.src.indexOf('blob:') === 0) URL.revokeObjectURL(img.src);
+        img.removeAttribute('src');
+        wrap.style.display = 'none';
+        input.value = '';
+      });
+    })();
+  </script>
 
 </body>
 
