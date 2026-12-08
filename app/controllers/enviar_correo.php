@@ -125,6 +125,7 @@ try {
         . "\nUbicación: {$ubicacion}\n\n"
         . "Atentamente, \nPetCare";
 
+    ConexionDB::cerrarConexion();
     $mail->send();
 
     $enviado = true;

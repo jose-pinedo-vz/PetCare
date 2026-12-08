@@ -35,9 +35,12 @@ function mostrarDivs(datos)
 
 document.addEventListener("DOMContentLoaded", async function() 
 {
-    const respuesta = await fetch('../controllers/inicio.php?inicio=inicio', {method: "POST", headers: {'Content-Type': 'application/json'},
-       body: JSON.stringify()});
-    const datos = await respuesta.json();
+    let datos = window.__INICIO_DATOS__;
+    if (!datos) {
+        const respuesta = await fetch('../controllers/inicio.php?inicio=inicio', {method: "POST", headers: {'Content-Type': 'application/json'},
+           body: JSON.stringify()});
+        datos = await respuesta.json();
+    }
 
 
     document.getElementById('citas-hoy').textContent = datos.citas[0][0] ?? datos.citas[0].citas;

@@ -46,9 +46,13 @@ class ConexionDB
         if (session_status() !== PHP_SESSION_ACTIVE || empty($_SESSION['usuario']) || empty($_SESSION['id_usuario'])) {
             return;
         }
+        if (isset($_SESSION['_estado_verificado_en']) && (time() - (int)$_SESSION['_estado_verificado_en']) < 60) {
+            return;
+        }
         $stmt = $conexion->prepare("SELECT estado FROM usuarios WHERE id_usuario = ?");
         $stmt->execute([(int)$_SESSION['id_usuario']]);
         if (strtolower(trim((string)$stmt->fetchColumn())) === 'activo') {
+            $_SESSION['_estado_verificado_en'] = time();
             return;
         }
         $_SESSION = [];
@@ -107,6 +111,11 @@ class ConexionDB
         } catch (PDOException $e) {
             throw new Exception("Error de conexión a la Base de Datos: " . $e->getMessage());
         }
+    }
+
+    public static function cerrarConexion(): void
+    {
+        self::$conexion = null;
     }
 
 

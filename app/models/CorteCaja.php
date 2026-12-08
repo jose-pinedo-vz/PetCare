@@ -5,6 +5,25 @@ final class CorteCaja
 {
     public const FONDO_INICIAL = 0.00;
     private const IMPORTE_MAXIMO = 99999999.99;
+    private static array $cacheTablas = [];
+    private static array $cacheColumnas = [];
+
+    private static function existeTabla(PDO $db, string $tabla): bool
+    {
+        if (!isset(self::$cacheTablas[$tabla])) {
+            self::$cacheTablas[$tabla] = (bool)$db->query("SHOW TABLES LIKE '$tabla'")->fetch();
+        }
+        return self::$cacheTablas[$tabla];
+    }
+
+    private static function existeColumna(PDO $db, string $tabla, string $columna): bool
+    {
+        $clave = "$tabla.$columna";
+        if (!isset(self::$cacheColumnas[$clave])) {
+            self::$cacheColumnas[$clave] = (bool)$db->query("SHOW COLUMNS FROM $tabla LIKE '$columna'")->fetch();
+        }
+        return self::$cacheColumnas[$clave];
+    }
 
     public static function puedeOperarCaja(PDO $db, int $empleado, string $rol): bool
     {
@@ -170,7 +189,7 @@ final class CorteCaja
         ];
         foreach ($consultas as $tabla => $sql) {
             try {
-                if (!$db->query("SHOW TABLES LIKE '$tabla'")->fetch()) {
+                if (!self::existeTabla($db, $tabla)) {
                     continue;
                 }
                 $s = $db->prepare($sql);
@@ -786,8 +805,8 @@ final class CorteCaja
         $res = ['efectivo' => 0.0, 'tarjeta' => 0.0, 'transferencia' => 0.0, 'pagos' => 0];
         try {
             foreach (['pagos_cita', 'pagos_hotel'] as $tabla) {
-                if (!$db->query("SHOW TABLES LIKE '$tabla'")->fetch()
-                    || !$db->query("SHOW COLUMNS FROM $tabla LIKE 'devuelto'")->fetch()) {
+                if (!self::existeTabla($db, $tabla)
+                    || !self::existeColumna($db, $tabla, 'devuelto')) {
                     continue;
                 }
                 $stmt = $db->prepare(
@@ -840,10 +859,10 @@ final class CorteCaja
     public static function cobrosEnLinea(PDO $db, string $desde, ?string $hasta = null): array
     {
         try {
-            if (!$db->query("SHOW TABLES LIKE 'pagos_cita'")->fetch()) {
+            if (!self::existeTabla($db, 'pagos_cita')) {
                 return [];
             }
-            $conDevuelto = (bool)$db->query("SHOW COLUMNS FROM pagos_cita LIKE 'devuelto'")->fetch();
+            $conDevuelto = self::existeColumna($db, 'pagos_cita', 'devuelto');
             $sql = "SELECT p.fecha, p.id_cita, p.monto, p.referencia,
                            COALESCE(CONCAT_WS(' ', cl.nombre, cl.apellido), 'Cliente') AS cliente,
                            COALESCE(s.nombre, 'Servicio') AS servicio

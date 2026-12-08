@@ -323,6 +323,7 @@ function enviarCorreoHotel(string $correo, string $nombre, string $asunto, strin
         . '<p>' . nl2br(htmlspecialchars($texto, ENT_QUOTES, 'UTF-8')) . '</p>'
         . '<p>Atentamente,<br>Veterinaria PetCare</p>';
     $mail->AltBody = 'Hola, ' . $nombre . ".\n" . $texto . "\n\nAtentamente,\nVeterinaria PetCare";
+    ConexionDB::cerrarConexion();
     $mail->send();
 }
 
@@ -374,5 +375,6 @@ function enviarAvisoSalidaHotel(array $aviso): void
         . $mascota . ". Por favor, acude por tu mascota.\n"
         . 'Si necesitas extender su estadía, comunícate con la veterinaria PetCare para solicitarlo.'
         . "\n\nAtentamente,\nVeterinaria PetCare";
+    ConexionDB::cerrarConexion();
     $mail->send();
 }

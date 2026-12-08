@@ -98,6 +98,7 @@ function enviarFacturaPorCorreo(int $idVenta): bool
         $mail->AltBody = 'Hola, ' . $razon . ".\nTe enviamos adjunta la factura de tu compra " . $folio
             . ' por ' . mf($d['total']) . " MXN.\n\nGracias por tu preferencia.\nVeterinaria PetCare";
         $mail->addStringAttachment($pdf, 'Factura_' . $folio . '.pdf', 'base64', 'application/pdf');
+        ConexionDB::cerrarConexion();
         $mail->send();
         return true;
     } catch (Throwable $e) {

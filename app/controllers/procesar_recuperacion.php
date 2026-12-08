@@ -56,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
             $mail->Body    = "Hola, <b>" . htmlspecialchars($usuario['nombre']) . "</b>.<br>Has solicitado restablecer tu contraseña. Haz clic en el siguiente enlace para cambiarla (expira en 1 hora):<br><br><a href='" . $enlace . "'>" . $enlace . "</a>";
             $mail->CharSet = 'UTF-8';
 
+            ConexionDB::cerrarConexion();
             $mail->send();
             $_SESSION['mensaje'] = "Se han enviado las instrucciones a tu correo electrónico.";
         } 

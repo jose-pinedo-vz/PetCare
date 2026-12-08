@@ -12,7 +12,16 @@
   // "+ Agendar cita" solo para quien puede cobrar el anticipo en caja
   require_once __DIR__ . '/../models/conexion_db.php';
   require_once __DIR__ . '/../models/CorteCaja.php';
+  require_once __DIR__ . '/../models/inicio.php';
   $puedeOperarCajaSesion = CorteCaja::puedeOperarCaja(ConexionDB::obtenerConexion(), (int)($_SESSION['id_empleado'] ?? 0), (string)($_SESSION['rol'] ?? ''));
+  $fechaHoyInicio = (new DateTime())->format('Y-m-d');
+  $datosInicio = [
+    'citas' => inicio::cantidadCitas($fechaHoyInicio),
+    'numCitasPagos' => inicio::cantidadCitasPorCobrar(),
+    'numMascotas' => inicio::cantidaDeMascotas(),
+    'numProductosStockBajo' => inicio::cantidadProductosStockBajo(),
+    'citasHoy' => inicio::citasDeHoy($fechaHoyInicio),
+  ];
 ?>
 
 <!DOCTYPE html>
@@ -23,6 +32,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Veterinaria PetCare - Inicio</title>
   <link rel="stylesheet" href="css/estilos_base_v2.css?v=20261206">
+  <script>window.__INICIO_DATOS__ = <?= json_encode($datosInicio, JSON_UNESCAPED_UNICODE) ?>;</script>
   <script src="js/inicio.js?v=20261206"></script>
 </head>
 

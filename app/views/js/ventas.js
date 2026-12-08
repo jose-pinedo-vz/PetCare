@@ -42,6 +42,9 @@
     // Cliente de la venta: solo numeros y se muestra su nombre antes de cobrar
     let clienteVenta = null;
     const avisoCliente = document.createElement('small');
+    const cacheClientes = {};
+    const cacheProductos = {};
+    const cacheServicios = {};
     avisoCliente.style.display = 'block';
     if (inputCliente) {
         inputCliente.maxLength = 10;
@@ -54,8 +57,12 @@
             if (inputCliente.value.length !== 10) return;
             const tel = inputCliente.value;
             try {
-                const resp = await fetch(URL_VENTAS + '?accion=cliente_por_telefono&telefono=' + encodeURIComponent(tel));
-                const r = await resp.json();
+                let r = cacheClientes[tel];
+                if (!r) {
+                    const resp = await fetch(URL_VENTAS + '?accion=cliente_por_telefono&telefono=' + encodeURIComponent(tel));
+                    r = await resp.json();
+                    cacheClientes[tel] = r;
+                }
                 if (inputCliente.value !== tel) return;
                 if (r.ok) {
                     clienteVenta = r.nombre;
@@ -220,9 +227,12 @@
     async function buscar(termino) {
         mensajeBusqueda.textContent = '';
         try {
-            const resp = await fetch(URL_VENTAS + '?accion=buscar_productos&q=' + encodeURIComponent(termino));
-            const datos = await resp.json();
-            // Si ya escribio otra cosa, ignora esta respuesta
+            let datos = cacheProductos[termino];
+            if (!datos) {
+                const resp = await fetch(URL_VENTAS + '?accion=buscar_productos&q=' + encodeURIComponent(termino));
+                datos = await resp.json();
+                if (Array.isArray(datos)) cacheProductos[termino] = datos;
+            }
             if (termino !== inputBuscar.value.trim()) return;
             dibujarResultados(datos);
         } catch (e) {
@@ -282,9 +292,12 @@
     async function buscarServicios(termino) {
         mensajeBusquedaServ.textContent = '';
         try {
-            const resp = await fetch(URL_VENTAS + '?accion=buscar_servicios&q=' + encodeURIComponent(termino));
-            const datos = await resp.json();
-            // Si ya escribio otra cosa, ignora esta respuesta
+            let datos = cacheServicios[termino];
+            if (!datos) {
+                const resp = await fetch(URL_VENTAS + '?accion=buscar_servicios&q=' + encodeURIComponent(termino));
+                datos = await resp.json();
+                if (Array.isArray(datos)) cacheServicios[termino] = datos;
+            }
             if (termino !== inputBuscarServ.value.trim()) return;
             dibujarServicios(datos);
         } catch (e) {

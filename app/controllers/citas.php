@@ -666,6 +666,33 @@ if ($accion === "mostrarCliente")
     exit();
 }
 
+if ($accion === "datosIniciales")
+{
+    header('Content-Type: application/json');
+    echo json_encode([
+        'clientes' => ConexionesClientes::idConCliente(),
+        'servicios' => ConexionesClientes::mostrarServicios()
+    ]);
+    exit();
+}
+
+if ($accion === "infoServicio")
+{
+    $idServicio = $_GET['servicio'] ?? '';
+    $servicioCat = ConexionesClientes::consultarServicioPorCategoria($idServicio);
+    $categoria = $servicioCat['categoria'] ?? '';
+    $equivalente = '';
+    if ($categoria === 'Estética') $equivalente = 'Estilista';
+    if ($categoria === 'Salud') $equivalente = 'Veterinario';
+    header('Content-Type: application/json');
+    echo json_encode([
+        'responsables' => ConexionesClientes::consultarEmpleadoPorPuesto($equivalente),
+        'duracion' => ConexionesClientes::consutltarDuracinoServicio($idServicio),
+        'datos' => ConexionesClientes::datosServicio((int)$idServicio)
+    ]);
+    exit();
+}
+
 
 
 function obtenerdatoscita(int $idCita)

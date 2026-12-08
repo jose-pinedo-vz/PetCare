@@ -1,3 +1,7 @@
+const cacheHorarios = {};
+const cacheMascotas = {};
+const cacheInfoServicio = {};
+
 document.addEventListener("DOMContentLoaded", async function()
 {
     const fecha = document.getElementById('fecha');
@@ -25,10 +29,15 @@ document.addEventListener("DOMContentLoaded", async function()
             try {
                 // El servicio decide la duracion (catalogo) y con ella las horas libres
                 const servicioVal = (document.getElementById('servicio')?.value || '').trim();
-                const respuesta = await fetch(`../controllers/citas.php?accion=horario&fecha=${encodeURIComponent(fechaVal)}&responsable=${encodeURIComponent(respVal)}&servicio=${encodeURIComponent(servicioVal)}`, {
-                    method: "GET"
-                });
-                const datos = await respuesta.json();
+                const claveHorario = `${fechaVal}|${respVal}|${servicioVal}`;
+                let datos = cacheHorarios[claveHorario];
+                if (!datos) {
+                    const respuesta = await fetch(`../controllers/citas.php?accion=horario&fecha=${encodeURIComponent(fechaVal)}&responsable=${encodeURIComponent(respVal)}&servicio=${encodeURIComponent(servicioVal)}`, {
+                        method: "GET"
+                    });
+                    datos = await respuesta.json();
+                    if (Array.isArray(datos)) cacheHorarios[claveHorario] = datos;
+                }
 
                 selectHorarios.innerHTML = "";
 
@@ -66,11 +75,9 @@ document.addEventListener("DOMContentLoaded", async function()
             timerActualizar = setTimeout(actualizarHorarios, 300);
         };
 
-        fecha.addEventListener('input', debouncedActualizarHorarios);
-        fecha.addEventListener('change', actualizarHorarios);
+        fecha.addEventListener('change', debouncedActualizarHorarios);
 
-        responsable.addEventListener('input', debouncedActualizarHorarios);
-        responsable.addEventListener('change', actualizarHorarios);
+        responsable.addEventListener('change', debouncedActualizarHorarios);
         document.getElementById('servicio')?.addEventListener('change', debouncedActualizarHorarios);
     }
 });
@@ -111,10 +118,15 @@ document.addEventListener("DOMContentLoaded", async function()
 
             try
             {
-                const respuesta = await fetch(`../controllers/citas.php?accion=mostrarMascota&id_cliente=${encodeURIComponent(mostrarMascotas)}`, {
-                    method: "GET"
-                });
-                datos = await respuesta.json();
+                if (cacheMascotas[mostrarMascotas]) {
+                    datos = cacheMascotas[mostrarMascotas];
+                } else {
+                    const respuesta = await fetch(`../controllers/citas.php?accion=mostrarMascota&id_cliente=${encodeURIComponent(mostrarMascotas)}`, {
+                        method: "GET"
+                    });
+                    datos = await respuesta.json();
+                    if (Array.isArray(datos)) cacheMascotas[mostrarMascotas] = datos;
+                }
 
                 console.log(datos);
             }
@@ -181,194 +193,107 @@ document.addEventListener("DOMContentLoaded", async function()
     }
 });
 
-// mostrar los clientes
+// mostrar los clientes y servicios en una sola peticion
 document.addEventListener("DOMContentLoaded", async function()
 {
-    //console.log("se ejecuta");
     const cliente = document.getElementById('cliente');
-
-    if (cliente)
-    {
-        const mas_servicios = async (masServicios) =>
-        {
-            let datos = [];
-
-            try
-            {
-                const respuesta = await fetch('../controllers/citas.php?accion=mostrarCliente',
-                    {method: "GET"
-                });
-
-                datos = await respuesta.json();
-
-                for (const item of datos)
-                {
-
-                    // ===============================================================================================================
-
-                    // cambio anterior
-                    // no habia nada
-                    
-                    // cambio nuevo
-                    if (cliente.querySelector(`option[value="${item.id_cliente}"]`)) continue;
-
-                    // ===============================================================================================================
-
-                    const option = document.createElement("option");
-                    option.value = item.id_cliente;
-                    option.textContent = item.id_cliente + " - " + item.nombre + " " + item.apellido ;
-                    cliente.appendChild(option);
-                }
-            }
-            catch (error)
-            {
-
-            }
-        }
-        mas_servicios();
-    }
-});
-
-
-
-
-
-
-
-
-
-
-// mostrar todos los servicios en el select de servicios
-document.addEventListener("DOMContentLoaded", async function()
-{
-    //console.log("se ejecuta");
     const servicio = document.getElementById('servicio');
+    if (!cliente && !servicio) return;
 
-    if (servicio)
+    try
     {
-        const mas_servicios = async (masServicios) =>
+        const respuesta = await fetch('../controllers/citas.php?accion=datosIniciales', { method: "GET" });
+        const inicial = await respuesta.json();
+
+        if (cliente && Array.isArray(inicial.clientes))
         {
-            let datos = [];
-
-            try
+            for (const item of inicial.clientes)
             {
-                const respuesta = await fetch('../controllers/citas.php?accion=mostrarServicio',
-                    {method: "GET"
-                });
-
-                datos = await respuesta.json();
-
-                // servicio que ya viene elegido desde Servicios
-                const elegido = servicio.value;
-
-                for (const item of datos)
-                {
-                    if (elegido !== '' && String(item.id_servicio) === elegido) continue;
-                    const option = document.createElement("option");
-                    option.value = item.id_servicio;
-                    option.textContent = item.nombre;
-                    servicio.appendChild(option);
-                }
-
-                // carga duracion y responsables del servicio elegido
-                if (elegido !== '') servicio.dispatchEvent(new Event('change'));
-            }
-            catch (error)
-            {
-
+                if (cliente.querySelector(`option[value="${item.id_cliente}"]`)) continue;
+                const option = document.createElement("option");
+                option.value = item.id_cliente;
+                option.textContent = item.id_cliente + " - " + item.nombre + " " + item.apellido;
+                cliente.appendChild(option);
             }
         }
-        mas_servicios();
+
+        if (servicio && Array.isArray(inicial.servicios))
+        {
+            const elegido = servicio.value;
+            for (const item of inicial.servicios)
+            {
+                if (elegido !== '' && String(item.id_servicio) === elegido) continue;
+                const option = document.createElement("option");
+                option.value = item.id_servicio;
+                option.textContent = item.nombre;
+                servicio.appendChild(option);
+            }
+            if (elegido !== '') servicio.dispatchEvent(new Event('change'));
+        }
+    }
+    catch (error)
+    {
     }
 });
 
 
 
-// mostrar responsable
+// mostrar responsable y duracion en una sola peticion
 document.addEventListener("DOMContentLoaded", async function()
 {
-    //const valorAnterior = responsable.value();
     const servicio_listo = document.getElementById('servicio');
     const responsable = document.getElementById('responsable');
-
-    if (servicio_listo)
-    {
-        const responsables = async (evet) =>
-        {
-            const valorAnterior = responsable.value;
-            let datos = [];
-            try
-            {
-                responsable.innerHTML = '<option value="">Seleccione un responsable</option>';
-                const respuesta = await fetch(`../controllers/citas.php?accion=mostrarResponsable&servicio=${encodeURIComponent(evet)}`, {
-                    method: "GET"
-                });
-                datos = await respuesta.json();
-                console.log(datos);
-
-
-                for (const item of datos)
-                {
-                    const option = document.createElement('option');
-                    option.value = item.id_empleado;
-                    option.textContent = item.nombre;
-                    responsable.appendChild(option);
-                }
-
-                if ([...responsable.options].some(o => o.value === valorAnterior))
-                {
-                    responsable.value = valorAnterior;
-                    responsable.dispatchEvent(new Event('change'));
-                }
-
-            }
-            catch (error)
-            {
-                console.log(error);
-                responsable.innerHTML = '<option value="">Error al cargar los responsables</option>';
-            }
-        }
-
-        servicio_listo.addEventListener('change', (event) =>
-        {
-            responsables(event.target.value.trim());
-        });
-    }
-});
-
-
-
-// duracion del servicio
-document.addEventListener("DOMContentLoaded", async function()
-{
-    const servicio_listo = document.getElementById('servicio');
     const duracion = document.getElementById('duracion');
 
     if (servicio_listo)
     {
-        const consultarDuracion = async (evet) =>
+        const cargarInfoServicio = async (evet) =>
         {
-            let datos = [];
+            if (!evet) {
+                if (responsable) responsable.innerHTML = '<option value="">Seleccione un responsable</option>';
+                if (duracion) duracion.value = '';
+                return;
+            }
+            const valorAnterior = responsable ? responsable.value : '';
             try
             {
-                duracion.innerHTML = '';
-                const respuesta = await fetch(`../controllers/citas.php?accion=mostrarDuracion&servicio=${encodeURIComponent(evet)}`, {
-                    method: "GET"
-                });
-                datos = await respuesta.json();
-                console.log("duracino" + datos);
-                duracion.value = datos.duracion || '';
+                if (responsable) responsable.innerHTML = '<option value="">Seleccione un responsable</option>';
+                let info = cacheInfoServicio[evet];
+                if (!info) {
+                    const respuesta = await fetch(`../controllers/citas.php?accion=infoServicio&servicio=${encodeURIComponent(evet)}`, {
+                        method: "GET"
+                    });
+                    info = await respuesta.json();
+                    cacheInfoServicio[evet] = info;
+                }
 
+                if (responsable && Array.isArray(info.responsables))
+                {
+                    for (const item of info.responsables)
+                    {
+                        const option = document.createElement('option');
+                        option.value = item.id_empleado;
+                        option.textContent = item.nombre;
+                        responsable.appendChild(option);
+                    }
+                    if ([...responsable.options].some(o => o.value === valorAnterior))
+                    {
+                        responsable.value = valorAnterior;
+                        responsable.dispatchEvent(new Event('change'));
+                    }
+                }
+                if (duracion) duracion.value = info.duracion || '';
             }
             catch (error)
             {
-               duracion.value = '';
+                if (responsable) responsable.innerHTML = '<option value="">Error al cargar los responsables</option>';
+                if (duracion) duracion.value = '';
             }
         }
 
         servicio_listo.addEventListener('change', (event) =>
         {
-            consultarDuracion(event.target.value.trim());
+            cargarInfoServicio(event.target.value.trim());
         });
     }
 });
@@ -464,14 +389,14 @@ document.addEventListener("DOMContentLoaded", async function()
 
 async function datosServicio(idServicio)
 {
-    console.log("se mandan llamar los datos");
+    if (cacheInfoServicio[idServicio] && cacheInfoServicio[idServicio].datos !== undefined) {
+        return cacheInfoServicio[idServicio].datos;
+    }
     const respuesta = await fetch(`../controllers/citas.php?accion=datos_Servicio&id_Servicio=${encodeURIComponent(idServicio)}`, {
         method: "GET"
     });
     const datos = await respuesta.json();
-    console.log(datos);
     return datos;
-
 }
 
 

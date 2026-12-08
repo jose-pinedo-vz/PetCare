@@ -292,6 +292,7 @@ function avisarCancelacionProveedor(int $idPedido): bool
             . 'Por favor no la surta. Si ya la envió, comuníquese con nosotros.</p><p>Atentamente,<br>Veterinaria PetCare</p>';
         $mail->AltBody = 'Estimado/a ' . $nombre . ': la orden de compra ORD-' . $idPedido
             . ' fue cancelada. Por favor no la surta. Si ya la envió, comuníquese con nosotros. Veterinaria PetCare';
+        ConexionDB::cerrarConexion();
         $mail->send();
         return true;
     } catch (Throwable $e) {

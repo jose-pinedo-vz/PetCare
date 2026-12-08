@@ -181,6 +181,7 @@ function enviarCorreoRecuperacion(array $cliente, string $correo, string $token)
             throw new \Exception('No se pudo conectar al servidor SMTP.');
         }
 
+        ConexionDB::cerrarConexion();
         $mail->send();
         $mail->smtpClose();
     } catch (\Exception $e) {
