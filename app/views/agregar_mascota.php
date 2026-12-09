@@ -187,7 +187,7 @@ foreach ($especies as $registroEspecie) {
 
               <div>
                 <label class="label-campo" for="edad" >Edad / Fecha nacimiento *:</label>
-                <input type="date" class="campo" id="edad" name="edad" value="<?= htmlspecialchars($old['edad'] ?? '') ?>" required >
+                <input type="date" class="campo" id="edad" name="edad" max="<?=date('Y-m-d') ?>" value="<?= htmlspecialchars($old['edad'] ?? '') ?>" required >
               </div>
 
               <div>

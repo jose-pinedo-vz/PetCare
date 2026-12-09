@@ -66,8 +66,32 @@ try {
             $datos['ultima_desparasitacion'] = $_POST['ultima_desparasitacion'];
         }
 
-        if (isset($_POST['vacunas']) && is_array($_POST['vacunas'])) {
-            $datos['vacunas'] = $_POST['vacunas'];
+        /* if (isset($_POST['vacunas']) && is_array($_POST['vacunas'])) { */
+        /*     $datos['vacunas'] = $_POST['vacunas']; */
+        /*     $datos['fechas_vacunas'] = (array)($_POST['fechas_vacunas'] ?? []); */
+        /* } */
+
+        $norm = static fn(string $t): string => strtr(mb_strtolower(trim($t)), ['á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'=>'u','ü'=>'u']);
+
+        $cambioEspecie = $norm((string)($datosActuales['especie'] ?? '')) !== $norm($datos['especie']);
+        $cambioFecha = $datos['edad'] !== substr((string)($datosActuales['edad'] ?? ''), 0, 10);
+
+        $tineVacunasClinica = Mascota::tieneVacunasPetCare($idMascota);
+
+        if ($cambioEspecie && $tineVacunasClinica) {
+            $_SESSION['errores'] = ["No se puede cambiar la especie por que la mascota ya tiene vacunas puestas en la veterinaria."];
+            header("Location: ../views/editar_mascota.php?id_mascota=" . $idMascota);
+            exit();
+        }
+
+        if ($cambioFecha && $tineVacunasClinica) {
+            $_SESSION['errores'] = ["No se puede cambiar la fecha de nacimiento por que la mascota ya tiene vacunas puestas en la veterinaria."];
+            header("Location: ../views/editar_mascota.php?id_mascota=" . $idMascota);
+            exit();
+        }
+
+        if ($cambioEspecie) {
+            $datos['vacunas'] = array_values((array)($_POST['vacunas'] ?? []));
             $datos['fechas_vacunas'] = (array)($_POST['fechas_vacunas'] ?? []);
         }
 

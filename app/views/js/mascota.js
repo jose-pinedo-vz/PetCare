@@ -148,11 +148,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Muestra solo las vacunas relacionadas con el ID de la especie seleccionada.
+    const especieOriginal = contenedorVacunas ? contenedorVacunas.dataset.especieOriginal : undefined;
+
     function filtrarVacunas() {
         if (!contenedorVacunas) return;
 
         const especieSeleccionada = especie.options[especie.selectedIndex];
         const especieId = especieSeleccionada ? especieSeleccionada.dataset.especieId : '';
+
+        const esEditar = especieOriginal !== undefined;
+        const mostrar = !esEditar || (especieId !== '' && especieId !== especieOriginal);
+
+        contenedorVacunas.classList.toggle('oculto', !mostrar); 
+
         let hayVacunas = false;
 
         contenedorVacunas.querySelectorAll('label[data-especie-id]').forEach((etiqueta) => {
@@ -169,9 +177,15 @@ document.addEventListener('DOMContentLoaded', () => {
             casilla.onchange = () => actualizarFechaVacuna(casilla, fecha);
         });
 
+        // if (notaVacunas) {
+        //     notaVacunas.textContent = especieId === ''
+        //         ? 'Selecciona primero una especie...'
+        //         : (hayVacunas ? '' : 'No hay vacunas registradas para esta especie.');
+        // }
+
         if (notaVacunas) {
-            notaVacunas.textContent = especieId === ''
-                ? 'Selecciona primero una especie...'
+            notaVacunas.textContent = !mostrar || especieId === ''
+                ? (esEditar ? '' :  'Selecciona primero una especie...' )
                 : (hayVacunas ? '' : 'No hay vacunas registradas para esta especie.');
         }
     }

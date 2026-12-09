@@ -284,6 +284,28 @@ function obtenerVacunasMascota(int $idMascota): array {
     }
 }
 
+function tieneVacunasPetCare (int $idMascota): bool {
+    try {
+        $conexion = ConexionDB::obtenerConexion();
+        $sql = "
+            SELECT 1
+            FROM vacunas
+            WHERE id_mascota = ? AND veterinario IS NOT NULL
+            LIMIT 1
+        ";
+        $consulta =  $conexion -> prepare($sql);
+        $consulta -> execute([$idMascota]);
+
+        $resultado = $consulta -> fetchColumn();
+
+        return $resultado !== false;
+
+    } catch (Exception $error) {
+        error_log("Error en verificar si las mascota tiene vacunas en la clinica " . $error -> getMessage());
+        return true;
+    }
+}
+
 function sincronizarVacunasMascota(int $idMascota, array $ids, array $fechas): bool {
     try {
         $conexion = ConexionDB::obtenerConexion();
@@ -570,6 +592,9 @@ class Mascota {
     }
     public static function obtenerVacunasMascota(int $idMascota): array {
         return obtenerVacunasMascota($idMascota);
+    }
+    public static function tieneVacunasPetCare (int $idMascota): bool {
+        return tieneVacunasPetCare($idMascota);
     }
     public static function sincronizarVacunasMascota(int $idMascota, array $ids, array $fechas): bool {
         return sincronizarVacunasMascota($idMascota, $ids, $fechas);

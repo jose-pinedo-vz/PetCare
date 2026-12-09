@@ -114,6 +114,17 @@ foreach ($especies as $registroEspecie) {
   }
 }
 
+$catalogoVacunas = Mascota::catalogoVacunasMascota();
+$bloqueado = Mascota::tieneVacunasPetCare($idMascota);
+
+$especieOriginalId = '';
+foreach ($especies as $registroEspecie) {
+  if ($normalizar((string) $registroEspecie['especie']) === $normalizar((string) ($mascota['especie'] ?? ''))) {
+    $especieOriginalId = (string) $registroEspecie['id'];
+    break;
+  }
+}
+
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -145,6 +156,34 @@ foreach ($especies as $registroEspecie) {
     .switch input:checked + .slider { background-color: var(--accent-teal); }
     .switch input:checked + .slider::before { transform: translateX(20px); }
     .switch input:focus-visible + .slider { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
+
+
+      .rejilla-vacunas {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 12px 16px;
+        margin-top: 8px;
+      }
+
+      .tarjeta-vacuna {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px 12px;
+        border: 1px solid var(--border-light);
+        border-radius: 6px;
+      }
+
+      .tarjeta-vacuna .titulo-vacuna {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+      }
+
+      .tarjeta-vacuna input[type="date"] {
+        padding: 6px 10px;
+      }
 
   </style>
 </head>
@@ -188,18 +227,22 @@ foreach ($especies as $registroEspecie) {
           <div>
             <label class="label-campo" for="especie">Especie *:</label>
             <select class="campo" id="especie" name="especie" required>
-              <option value="">Seleccionar...</option>
+              <option value="" disabled>Seleccionar...</option>
               <?php foreach ($especies as $registroEspecie): ?>
                 <option 
                 value="<?= $escapar($registroEspecie['especie']) ?>" 
                 data-especie-id="<?= (int) $registroEspecie['id'] ?>"
                 <?= $especieActual === (string) $registroEspecie['especie'] ? 'selected' : '' ?>
+                <?= $bloqueado && $especieActual !== (string) $registroEspecie['especie'] ? 'disabled' : '' ?>
                 ><?= $escapar($registroEspecie['especie']) ?></option>
               <?php endforeach; ?>
             <?php if (!$especies): ?>
                 <small>No hay especies registradas en el catálogo.</small>
             <?php endif; ?>
             </select>
+            <?php if ($bloqueado): ?>
+                <small class="nota-campo">Especie bloqueada por que tiene vacunas puestas en la veterinaria.</small>
+            <?php endif; ?>
           </div>
 
           <div>
@@ -235,7 +278,10 @@ foreach ($especies as $registroEspecie) {
 
           <div>
             <label class="label-campo" for="edad">Edad / Fecha nacimiento *:</label>
-            <input type="date" class="campo" id="edad" name="edad" value="<?= dato($old, $mascota, 'edad') ?>" required>
+            <input type="date" class="campo" id="edad" name="edad" max="<?= date('Y-m-d') ?>" value="<?= dato($old, $mascota, 'edad') ?>" required <?= $bloqueado ? 'readonly' : '' ?>> 
+            <?php if ($bloqueado): ?>
+                <small class="nota-campo">Fecha bloqueada porque tiene vacunas puestas en la veterinaria.</small>
+            <?php endif; ?>
           </div>
 
           <div>
@@ -400,6 +446,26 @@ foreach ($especies as $registroEspecie) {
           <div>
             <label class="label-campo" for="condiciones_especiales">Condiciones especiales *:</label>
             <textarea class="campo" id="condiciones_especiales" name="condiciones_especiales" rows="2" maxlength="500"><?= dato($old, $mascota, 'condiciones_especiales') ?></textarea>
+          </div>
+
+          <div class="campo-completo oculto" id="contenedorVacunas" data-especie-original="<?= $escapar($especieOriginalId) ?>">
+            <label class="label-campo">Vacunas:</label>
+            <small class="nota-campo" id="notaVacunas"></small>
+            <small class="nota-campo">Cambiaste la especie: las vacunas anteriores se eliminarán. Marca las que ya tiene la mascota; la fecha es opcional.</small>
+
+            <div class="rejilla-vacunas">
+                <?php foreach ($catalogoVacunas as $vac): ?>
+                    <label class="oculto tarjeta-vacuna" data-especie-id="<?= (int)$vac['especie']?>">
+                    <span class="titulo-vacuna">
+                        <input type="checkbox" name="vacunas[]" value="<?= (int)$vac['id'] ?>" disabled
+                        <?= in_array((string)$vac['id'], array_map('strval', (array)($old['vacunas'] ?? [])), true) ? 'checked' : '' ?>>
+                        <?= $escapar($vac['nombre']) ?>
+                    </span>
+                    <input type="date" class="campo" name="fechas_vacunas[<?= (int)$vac['id'] ?>]" max="<?= date('Y-m-d') ?>"
+                      value="<?= $escapar($old['fechas_vacunas'][$vac['id']] ?? '') ?>" disabled>
+                    </label>
+                <?php endforeach; ?>
+            </div>
           </div>
 
           <div>
